@@ -16,3 +16,12 @@
 - The UI only talks to Android through `apps/web/src/bridge.ts` ↔ `apps/android/.../bridge/Bridge.kt`;
   change both sides together.
 - All input goes through `apps/web/src/input/pad.ts`; every screen must work with a gamepad alone.
+
+## UI is data
+- Screens are json-render specs: bundled defaults in `apps/web/src/specs/*.json`, overridden on the device by
+  `/sdcard/kasetka/ui/<screen>.json`. Theme colors/fonts: `theme.json` (bundled default + `/sdcard/kasetka/theme.json`).
+- Only the catalog (`apps/web/src/catalog/catalog.ts`) and its implementations (`registry.tsx`) are code.
+  To change layout, wording, controls or look, edit a spec, not code. Add a catalog component only when no
+  combination of existing ones can express it.
+- Gamepad buttons arrive as events on the `Screen` root; map them to actions in the spec's `on` field.
+- State paths for specs: `/view/shelves`, `/view/items`, `/view/index`, `/view/current/label`, `/ui/shelf` (see `src/state/store.ts`).

@@ -19,7 +19,7 @@ agent to do over adb — see [AGENTS.md](AGENTS.md).
 | Path | What |
 |---|---|
 | `apps/android` | Kotlin shell: home-screen activity, full-screen WebView, native bridge, gamepad forwarding |
-| `apps/web` | The interface: Three.js + TypeScript (Vite); builds into the Android assets |
+| `apps/web` | The interface: React + Vite, screens as [json-render](https://json-render.dev) JSON specs, 3D via React Three Fiber, [UI SDK](https://ui-sdk.dev) behaviors, Panda CSS; builds into the Android assets |
 | `apps/cli` | `kasetka` CLI over adb, for people and agents |
 | `packages/schema` | Types of the on-device config files |
 | `packages/emulators` | How to launch each emulator |

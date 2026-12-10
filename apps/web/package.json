@@ -3,17 +3,32 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "prepare": "panda codegen",
+    "dev": "panda codegen && vite",
+    "build": "panda codegen && vite build",
+    "typecheck": "panda codegen && tsc --noEmit"
   },
   "dependencies": {
+    "@json-render/core": "^0.24.0",
+    "@json-render/react": "^0.24.0",
+    "@json-render/react-three-fiber": "^0.24.0",
+    "@kasetka/schema": "workspace:*",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/react": "0.1.0-beta.24",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.171.0",
-    "@kasetka/schema": "workspace:*"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@pandacss/dev": "^2.6.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.171.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "typescript": "^5.7.2",
-    "vite": "^6.0.5"
+    "vite": "^8.4.2"
   }
 }

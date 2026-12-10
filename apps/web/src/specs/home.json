@@ -1,0 +1,62 @@
+{
+  "root": "screen",
+  "elements": {
+    "screen": {
+      "type": "Screen",
+      "props": { "direction": "column", "gap": "12px", "padding": "16px 20px" },
+      "children": ["tabs", "carousel", "title", "footer"],
+      "on": {
+        "left": { "action": "moveItem", "params": { "delta": -1 } },
+        "right": { "action": "moveItem", "params": { "delta": 1 } },
+        "l1": { "action": "moveShelf", "params": { "delta": -1 } },
+        "r1": { "action": "moveShelf", "params": { "delta": 1 } },
+        "a": { "action": "launchSelected", "params": {} },
+        "select": { "action": "reload", "params": {} }
+      }
+    },
+    "tabs": {
+      "type": "ShelfTabs",
+      "props": {
+        "shelves": { "$state": "/view/shelves" },
+        "value": { "$bindState": "/ui/shelf" },
+        "label": "Shelves"
+      }
+    },
+    "carousel": {
+      "type": "Carousel",
+      "props": {
+        "items": { "$state": "/view/items" },
+        "selected": { "$state": "/view/index" },
+        "spacing": 2.4,
+        "tilt": 0.35,
+        "focusScale": 1.15,
+        "focusDepth": 1.2,
+        "cardSize": [1.6, 1.8, 0.25],
+        "camera": { "position": [0, 0.3, 7], "fov": 40 },
+        "light": { "ambient": 1.6, "key": 1.4, "keyPosition": [2, 3, 5] },
+        "saturation": 0.35,
+        "lightness": 0.55
+      },
+      "on": { "activate": { "action": "launchSelected", "params": {} } }
+    },
+    "title": {
+      "type": "Text",
+      "props": { "text": { "$state": "/view/current/label" }, "size": "lg", "tone": "fg", "align": "center" }
+    },
+    "footer": {
+      "type": "Row",
+      "props": { "justify": "between", "align": "center", "gap": null, "grow": null },
+      "children": ["hints"]
+    },
+    "hints": {
+      "type": "HintBar",
+      "props": {
+        "hints": [
+          { "button": "a", "label": "Play" },
+          { "button": "l1", "label": "Shelf" },
+          { "button": "select", "label": "Reload" }
+        ]
+      }
+    }
+  }
+}

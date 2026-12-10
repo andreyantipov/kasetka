@@ -1,0 +1,8 @@
+{
+  "bg": "#101014",
+  "fg": "#f4f1ea",
+  "muted": "#9a978f",
+  "accent": "#e8b04a",
+  "surface": "#26262d",
+  "font": "system-ui, sans-serif"
+}

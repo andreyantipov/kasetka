@@ -11,3 +11,4 @@ local.properties
 *.keystore
 apps/android/app/src/main/assets/web/
 .DS_Store
+styled-system/
