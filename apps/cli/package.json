@@ -1,0 +1,9 @@
+{
+  "name": "@kasetka/cli",
+  "private": true,
+  "type": "module",
+  "bin": { "kasetka": "./src/main.ts" },
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "dependencies": { "@kasetka/schema": "workspace:*" },
+  "devDependencies": { "typescript": "^5.7.2", "@types/node": "^22.10.2" }
+}
