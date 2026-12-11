@@ -221,6 +221,12 @@ importers:
       '@pandacss/dev':
         specifier: ^2.6.0
         version: 2.6.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(postcss@8.5.34)
+      '@pandacss/preset-base':
+        specifier: 2.6.0
+        version: 2.6.0
+      '@pandacss/preset-panda':
+        specifier: 2.6.0
+        version: 2.6.0
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
@@ -396,6 +402,14 @@ packages:
     engines: {node: '>=22'}
     peerDependencies:
       postcss: '>=8'
+
+  '@pandacss/preset-base@2.6.0':
+    resolution: {integrity: sha512-42CRHHe/PPhjqTSsnQuGNjuLhRPjJk4NTTlqN7lQAtpvGzzAqB9EnYFEkb3faVZozSZKwfbo8Rqv1Kquv/1Muw==}
+    engines: {node: '>=22'}
+
+  '@pandacss/preset-panda@2.6.0':
+    resolution: {integrity: sha512-4c886GuibLkSqSlISkwvxiHLld7M7tYbHBQKT9s0BsZNRZ8phFrYBJJE0NcCgUi94udDMbYk+fQwUxrRN2b+eg==}
+    engines: {node: '>=22'}
 
   '@pandacss/types@2.6.0':
     resolution: {integrity: sha512-8Z0/n/5GNPt7lQcpC/qJHkcEtMKf7GvxYlJGY5kgOuOxLEhTAEhazfp69rnx1iD2uqnKHSWKMaiOXpMwE0V2LQ==}
@@ -1470,6 +1484,14 @@ snapshots:
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
+
+  '@pandacss/preset-base@2.6.0':
+    dependencies:
+      '@pandacss/types': 2.6.0
+
+  '@pandacss/preset-panda@2.6.0':
+    dependencies:
+      '@pandacss/types': 2.6.0
 
   '@pandacss/types@2.6.0': {}
 

@@ -3,6 +3,7 @@ import { defineConfig } from "@pandacss/dev";
 // Colors are semantic tokens backed by CSS variables, so a theme.json on the device
 // (applied at runtime by src/theme.ts) restyles the launcher without a rebuild.
 export default defineConfig({
+  presets: ["@pandacss/preset-base", "@pandacss/preset-panda"],
   preflight: true,
   include: ["./src/**/*.{ts,tsx}"],
   outdir: "styled-system",

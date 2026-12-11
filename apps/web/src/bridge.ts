@@ -4,7 +4,7 @@ import type { AndroidApp } from "@kasetka/schema";
 interface NativeBridge {
   listApps(): string;
   launchApp(packageName: string): boolean;
-  readConfig(name: string): string | null;
+  readConfig(name: string): string | null | undefined;
 }
 
 declare global {
@@ -43,5 +43,5 @@ export function launchApp(packageName: string): boolean {
 
 export function readConfig<T>(name: string): T | null {
   const text = native().readConfig(name);
-  return text === null ? null : (JSON.parse(text) as T);
+  return text == null ? null : (JSON.parse(text) as T); // the Android bridge returns undefined for a Java null
 }

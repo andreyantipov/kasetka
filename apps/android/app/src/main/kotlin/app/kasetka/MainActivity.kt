@@ -1,12 +1,16 @@
 package app.kasetka
 
 import android.annotation.SuppressLint
+import android.content.pm.ApplicationInfo
 import android.app.Activity
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.util.Log
+import android.webkit.ConsoleMessage
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
@@ -31,6 +35,9 @@ class MainActivity : Activity() {
             .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
+        // Debug builds expose the page to chrome://inspect over adb.
+        WebView.setWebContentsDebuggingEnabled(applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0)
+
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -38,6 +45,17 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClientCompat() {
                 override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
                     assets.shouldInterceptRequest(request.url)
+            }
+            // Page console → logcat (tag "kasetka"), so the CLI and agents can see UI errors.
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    Log.println(
+                        if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) Log.ERROR else Log.INFO,
+                        "kasetka",
+                        "${message.message()} (${message.sourceId()}:${message.lineNumber()})",
+                    )
+                    return true
+                }
             }
             addJavascriptInterface(Bridge(this@MainActivity), "KasetkaNative")
         }
