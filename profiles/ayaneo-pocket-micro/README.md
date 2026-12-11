@@ -22,8 +22,9 @@ changing the UI for this device; add to it when a decision is made. (No personal
 - Building a PMREM environment per 3D card stalls 100–400 ms on this GPU: share one per renderer.
 - `screenrecord` starts late (~0.5 s): the first press looks lost in recordings but is not.
 
-- Android's shade/status icons are switched off with `cmd statusbar send-disable-flag` (profile); this does not
-  survive a reboot yet. Never test-launch games on the device while the user is using it.
+- Nothing of Android on screen, only kasetka or the running game: the `kasetka-shell` Magisk module
+  (`magisk/`) sets `qemu.hw.mainkeys=1` (no navigation bar), and at boot switches to three-button navigation (so no
+  edge/bottom swipe gestures) and turns off the shade and status icons. Leaving a game: hardware Back or AYA. Never test-launch games on the device while the user is using it.
 
 ## UX decisions (from use on the device)
 
@@ -40,7 +41,8 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Favorites are gold metal cartridges (a "special" finish), not just a badge; unfavoriting restores the plastic.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards drop and new ones arrive from above.
   Switching must not stall (measure the worst frame on the device, not on desktop).
-- kasetka is the only shell: no AYANEO launcher or overlay; the AYA button opens kasetka's menu from any app.
+- kasetka is the only shell: no AYANEO launcher or overlay, no Android bars, shade or swipe gestures; the AYA
+  button opens kasetka's menu from any app.
 - Light touches over heavy ones: when asked for symmetry or alignment, change that only — don't restyle.
 - Spacing comes from the layout grid tokens, never from numbers picked by eye.
 
@@ -52,8 +54,6 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 
 ## Open
 
-- Android's shade stays off only until reboot; making kasetka a privileged system app (Magisk module) would let it
-  switch the shade and the navigation bar off itself.
 - AYA button → kasetka menu: the service is on, the press on real hardware is not confirmed yet.
 - Fallout 2 (fallout2-ce fork): the cursor/touch work stopped halfway; the build on the device may be an
   intermediate one with a cropped picture.

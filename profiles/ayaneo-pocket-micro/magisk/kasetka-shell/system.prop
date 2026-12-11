@@ -1,0 +1,2 @@
+# No navigation bar, so no bottom/edge swipe gestures; the device has hardware Back and the AYA buttons.
+qemu.hw.mainkeys=1

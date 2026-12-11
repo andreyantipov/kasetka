@@ -55,8 +55,18 @@
     ],
     "commands": [
       {
+        "run": "cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton",
+        "why": "no gesture navigation: edge and bottom swipes do nothing (undo: …navbar.gestural)"
+      },
+      {
         "run": "cmd statusbar send-disable-flag statusbar-expansion notification-alerts notification-peek system-icons clock notification-icons",
         "why": "no Android shade, icons or clock over kasetka or games (lost on reboot until kasetka runs it itself; undo: cmd statusbar send-disable-flag none)"
+      }
+    ],
+    "magisk": [
+      {
+        "module": "magisk/kasetka-shell",
+        "why": "no navigation bar or swipe gestures, no shade, after every boot (needs a reboot)"
       }
     ]
   }

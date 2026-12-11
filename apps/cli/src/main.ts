@@ -6,6 +6,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
 import type { ExtensionManifest } from "@kasetka/schema";
 
 const APK = "apps/android/app/build/outputs/apk/debug/app-debug.apk";
@@ -29,6 +30,8 @@ interface Profile {
     settings?: Array<{ namespace: "global" | "system" | "secure"; key: string; value: string; why?: string }>;
     /** Packages turned off for this user (pm disable-user; undo with pm enable). Applied after kasetka is home. */
     disable?: Array<{ package: string; why?: string }>;
+    /** Magisk modules (folders in the profile), zipped and installed; they take effect after a reboot. */
+    magisk?: Array<{ module: string; why?: string }>;
     /** adb shell commands run last (fixed strings from the profile, in the repo). */
     commands?: Array<{ run: string; why?: string }>;
     home?: boolean;
@@ -137,6 +140,14 @@ const commands: Record<string, (args: string[]) => void> = {
       if (!/^[\w.]+$/.test(d.package)) throw new Error(`bad package name ${d.package}`);
       adb("shell", "pm", "disable-user", "--user", "0", d.package);
       console.log(`disabled ${d.package}${d.why ? `  (${d.why})` : ""}`);
+    }
+    for (const m of profile.android?.magisk ?? []) {
+      const dir = join(PROFILES, id, m.module);
+      const zip = join(tmpdir(), `${m.module.replace(/\W/g, "_")}.zip`);
+      execFileSync("sh", ["-c", `rm -f "$1" && cd "$2" && zip -qr "$1" .`, "sh", zip, dir]);
+      adb("push", zip, "/data/local/tmp/kasetka-module.zip");
+      adb("shell", "su", "-c", "magisk --install-module /data/local/tmp/kasetka-module.zip");
+      console.log(`magisk module ${m.module} installed${m.why ? `  (${m.why})` : ""} — reboot to apply`);
     }
     for (const c of profile.android?.commands ?? []) {
       adb("shell", c.run);

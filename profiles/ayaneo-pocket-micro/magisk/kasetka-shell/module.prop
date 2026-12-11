@@ -1,0 +1,6 @@
+id=kasetka-shell
+name=kasetka shell
+version=1
+versionCode=1
+author=kasetka
+description=Only kasetka or the running game on screen: no navigation bar or gestures, no notification shade.
