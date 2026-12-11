@@ -58,12 +58,21 @@ export function currentShelf(): Shelf | undefined {
 export function filtersOf(shelf: Shelf): FilterView[] {
   const counts = new Map<string, number>();
   for (const item of shelf.items) counts.set(item.platform ?? "", (counts.get(item.platform ?? "") ?? 0) + 1);
-  if (counts.size < 2) return [];
+  // Marks that ask for a filter (e.g. ▶ Running) come right after All, when any item here has them.
+  const byMark = Object.entries(markStyles).flatMap(([mark, style]) => {
+    const ids = marks.get(mark);
+    const count = style.filter && ids ? shelf.items.filter((i) => ids.has(itemId(i))).length : 0;
+    return count ? [{ id: `${MARK_FILTER}${mark}`, title: style.filter as string, count }] : [];
+  });
+  if (counts.size < 2 && byMark.length === 0) return [];
   return [
     { id: "", title: "All", count: shelf.items.length },
-    ...[...counts].map(([id, count]) => ({ id, title: platforms[id]?.short ?? (id || "Other"), count })),
+    ...byMark,
+    ...(counts.size < 2 ? [] : [...counts].map(([id, count]) => ({ id, title: platforms[id]?.short ?? (id || "Other"), count }))),
   ];
 }
+/** Filter ids for marks start with this (platform ids never do). */
+const MARK_FILTER = "mark:";
 
 const filterOf = (shelf: Shelf) => {
   const f = filters.get(shelf.id) ?? "";
@@ -72,6 +81,10 @@ const filterOf = (shelf: Shelf) => {
 /** The items the open filter lets through. */
 export const visible = (shelf: Shelf): ReadonlyArray<Item> => {
   const f = filterOf(shelf);
+  if (f.startsWith(MARK_FILTER)) {
+    const ids = marks.get(f.slice(MARK_FILTER.length));
+    return shelf.items.filter((i) => ids?.has(itemId(i)));
+  }
   return f ? shelf.items.filter((i) => (i.platform ?? "") === f) : shelf.items;
 };
 const focusKey = (shelf: Shelf) => `${shelf.id}|${filterOf(shelf)}`;

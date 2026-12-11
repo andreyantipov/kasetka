@@ -55,6 +55,8 @@ export interface ShelfView {
 export interface MarkStyle {
   badge?: boolean;
   finish?: "gold" | "silver" | "clear";
+  /** Also offer a filter chip with this title, listing only the marked items (e.g. "Running"). */
+  filter?: string;
 }
 
 /** One platform filter of a shelf ("" = All), with how many items it shows. */

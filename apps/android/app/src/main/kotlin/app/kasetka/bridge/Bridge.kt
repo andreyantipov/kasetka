@@ -86,6 +86,51 @@ class Bridge(
     }
 
     /**
+     * Packages with a live process, among the apps the launcher can start. Reading other apps' processes needs root
+     * (granted to kasetka by the device profile); without it this is empty.
+     */
+    @JavascriptInterface
+    fun runningPackages(): String {
+        val out = JSONArray()
+        val ps = root("ps -A -o NAME") ?: return out.toString()
+        val launchable = context.packageManager
+            .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
+            .map { it.activityInfo.packageName }.toSet()
+        ps.lineSequence().map { it.trim().substringBefore(':') }
+            .filter { it in launchable && it != context.packageName }
+            .distinct().forEach { out.put(it) }
+        return out.toString()
+    }
+
+    /** Stops an app: force-stop with root; otherwise Android lets the launcher kill it only while it is in the background. */
+    @JavascriptInterface
+    fun stopApp(packageName: String): Boolean {
+        if (!PACKAGE_NAME.matches(packageName)) return false
+        if (root("am force-stop $packageName") != null) return true
+        (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
+            .killBackgroundProcesses(packageName)
+        return true
+    }
+
+    /** Runs a command as root (Magisk's su), or null when root is not granted or it fails/times out. */
+    private fun root(command: String): String? = if (rootRefused) null else try {
+        // Wait first (output is small, well under a pipe's buffer), so a hung su never blocks the UI for long.
+        val p = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
+        if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) {
+            p.destroy()
+            null
+        } else if (p.exitValue() == 0) {
+            p.inputStream.bufferedReader().readText()
+        } else {
+            // Not granted: ask once per run, so Magisk is never asked (or prompts) again and again.
+            rootRefused = true
+            null
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    /**
      * Starts an arbitrary intent described as JSON — this is how emulators are launched, from
      * templates in emulators.json:
      * `{ package, activity?, action?, data?, type?, extras?: { key: string|number|boolean }, flags?: ["clear_task", ...] }`.
@@ -222,6 +267,9 @@ class Bridge(
     }
 
     private companion object {
+        @Volatile
+        var rootRefused = false
+        val PACKAGE_NAME = Regex("^[A-Za-z]\\w*(\\.[A-Za-z]\\w*)+$")
         const val MAX_TEXT = 8 * 1024 * 1024
         const val MAX_FILE = 16L * 1024 * 1024
 

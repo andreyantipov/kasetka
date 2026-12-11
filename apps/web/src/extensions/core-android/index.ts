@@ -1,4 +1,4 @@
-import { action, defineExtension, Launch } from "@kasetka/sdk";
+import { action, Apps, defineExtension, type Item, itemId, Launch, Library, Shell } from "@kasetka/sdk";
 import { Effect } from "effect";
 import { z } from "zod";
 
@@ -6,7 +6,23 @@ import { z } from "zod";
 export default defineExtension({
   id: "core.android",
   name: "Android apps",
-  permissions: ["launch"],
+  permissions: ["launch", "apps", "library", "shell"],
+  sources: {
+    running: {
+      description: "Apps running now (left open, or an emulator with a game in it). Marks them ▶ everywhere, with a Running filter.",
+      run: () =>
+        Effect.gen(function* () {
+          const apps = yield* Apps;
+          const running = new Set(yield* apps.running);
+          const items: Item[] = (yield* apps.list)
+            .filter((a) => running.has(a.package))
+            .map((a) => ({ kind: "app", title: a.label, package: a.package, icon: a.icon, platform: "android" }));
+          yield* (yield* Library).mark("▶", items.map(itemId), { badge: true, filter: "Running" });
+          return items;
+        }),
+    },
+  },
+  shelves: [{ id: "running", title: "Running", bar: false, source: { from: "core.android/running" } }],
   platforms: {
     android: {
       title: "Android",
@@ -41,6 +57,16 @@ export default defineExtension({
       description: "Open an app by package name (e.g. from a menu entry).",
       run: (p) => Effect.gen(function* () { yield* (yield* Launch).app(p.package); }),
     }),
+    stop: action({
+      params: z.object({ package: z.string() }),
+      description: "Stop a running app (what it had not saved is lost).",
+      run: (p) =>
+        Effect.gen(function* () {
+          yield* (yield* Apps).stop(p.package);
+          yield* (yield* Library).reload;
+          yield* (yield* Shell).notify("Stopped");
+        }),
+    }),
     info: action({
       params: z.object({ package: z.string() }),
       description: "Android's App info screen for a package (storage, permissions, force stop, uninstall).",
@@ -60,14 +86,15 @@ export default defineExtension({
   },
   itemMenu: {
     entries: (item) =>
-      Effect.succeed(
-        item.kind === "app"
-          ? [
-              { title: "App info", action: "core.android/info", params: { package: item.package } },
-              { title: "Uninstall…", action: "core.android/uninstall", params: { package: item.package } },
-            ]
-          : [],
-      ),
+      Effect.gen(function* () {
+        if (item.kind !== "app") return [];
+        const running = yield* (yield* Apps).running;
+        return [
+          ...(running.includes(item.package) ? [{ title: "Stop", action: "core.android/stop", params: { package: item.package } }] : []),
+          { title: "App info", action: "core.android/info", params: { package: item.package } },
+          { title: "Uninstall…", action: "core.android/uninstall", params: { package: item.package } },
+        ];
+      }),
   },
   menu: [{ section: "System", title: "Android settings", action: "core.android/open", params: { package: "com.android.settings" } }],
 });

@@ -7,6 +7,10 @@ export interface NativeApi {
   listApps(): string;
   listFiles(dir: string, extensionsJson: string): string;
   launchApp(packageName: string): boolean;
+  /** JSON array of packages with a live process (needs root; [] without). */
+  runningPackages(): string;
+  /** Stops an app (force-stop with root, else kills it if it is in the background). */
+  stopApp(packageName: string): boolean;
   launchIntent(json: string): boolean;
   readConfig(name: string): string | null | undefined;
   /** HTTPS GET in the background; answers through window.kasetka.onNet(id, ok, body). */
@@ -59,6 +63,8 @@ export class NativeBridge extends Context.Service<NativeBridge, {
   /** Paths relative to /sdcard. */
   listFiles(dir: string, extensions: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>>;
   launchApp(packageName: string): Effect.Effect<void, LaunchRefused>;
+  readonly runningApps: Effect.Effect<ReadonlyArray<string>>;
+  stopApp(packageName: string): Effect.Effect<void>;
   launchIntent(intent: IntentSpec): Effect.Effect<void, LaunchRefused>;
   /** Raw text of /sdcard/kasetka/<name>, if present. */
   readConfig(name: string): Effect.Effect<Option.Option<string>>;
@@ -71,6 +77,14 @@ export class NativeBridge extends Context.Service<NativeBridge, {
       listApps: Effect.sync(() => JSON.parse(api.listApps()) as AndroidApp[]),
       listFiles: (dir, extensions) => Effect.sync(() => JSON.parse(api.listFiles(dir, JSON.stringify(extensions))) as string[]),
       launchApp: (pkg) => (api.launchApp(pkg) ? Effect.void : Effect.fail(new LaunchRefused({ target: pkg }))),
+      runningApps: Effect.sync(() => {
+        try {
+          return JSON.parse(api.runningPackages?.() ?? "[]") as string[];
+        } catch {
+          return [];
+        }
+      }),
+      stopApp: (pkg) => Effect.sync(() => void api.stopApp?.(pkg)),
       launchIntent: (intent) =>
         api.launchIntent(JSON.stringify(intent)) ? Effect.void : Effect.fail(new LaunchRefused({ target: intent.package })),
       // The Android bridge returns undefined for a Java null.

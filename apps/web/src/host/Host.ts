@@ -77,7 +77,7 @@ export class Host extends Context.Service<Host, {
       const screensRef = yield* Ref.make<Readonly<Record<string, unknown>>>({});
 
       // Capability implementations; the per-extension ones are built in `contextFor`.
-      const apps = Apps.of({ list: native.listApps });
+      const apps = Apps.of({ list: native.listApps, running: native.runningApps, stop: native.stopApp });
       const files = Files.of({ list: native.listFiles, url: mediaUrl });
       const launchCap = Launch.of({ app: native.launchApp, intent: native.launchIntent });
       const configCap = Config.of({ read: config.read });

@@ -21,6 +21,10 @@ export class NetError extends Schema.TaggedError<NetError>()("NetError", { url: 
 /** permission "apps" — installed apps. */
 export class Apps extends Context.Service<Apps, {
   readonly list: Effect.Effect<ReadonlyArray<AndroidApp>>;
+  /** Packages running now (an app left open, an emulator with a game in it). */
+  readonly running: Effect.Effect<ReadonlyArray<string>>;
+  /** Stops a running app (its unsaved state is lost). */
+  stop(packageName: string): Effect.Effect<void>;
 }>()("kasetka/Apps") {}
 
 /** permission "files" — shared storage (/sdcard), read-only. */

@@ -22,6 +22,9 @@ export function mockDevice(): NativeApi {
     listApps: () => JSON.stringify(apps),
     listFiles: (dir) => JSON.stringify(files[dir] ?? []),
     launchApp: (pkg) => (console.info("[mock] launch", pkg), true),
+    // The desktop pretends the first app is running, so the indicator and the Running filter can be seen.
+    runningPackages: () => JSON.stringify(apps.slice(0, 1).map((a) => a.package)),
+    stopApp: (pkg) => (console.info("[mock] stop", pkg), true),
     launchIntent: (json) => (console.info("[mock] intent", json), true),
     readConfig: () => null,
     httpGet: (url, id) => answer(id, false, url),
