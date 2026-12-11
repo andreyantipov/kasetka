@@ -22,6 +22,9 @@ changing the UI for this device; add to it when a decision is made. (No personal
 - Building a PMREM environment per 3D card stalls 100–400 ms on this GPU: share one per renderer.
 - `screenrecord` starts late (~0.5 s): the first press looks lost in recordings but is not.
 
+- Android's shade/status icons are switched off with `cmd statusbar send-disable-flag` (profile); this does not
+  survive a reboot yet. Never test-launch games on the device while the user is using it.
+
 ## UX decisions (from use on the device)
 
 Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px rows. The platform row sits

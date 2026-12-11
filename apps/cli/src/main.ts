@@ -29,6 +29,8 @@ interface Profile {
     settings?: Array<{ namespace: "global" | "system" | "secure"; key: string; value: string; why?: string }>;
     /** Packages turned off for this user (pm disable-user; undo with pm enable). Applied after kasetka is home. */
     disable?: Array<{ package: string; why?: string }>;
+    /** adb shell commands run last (fixed strings from the profile, in the repo). */
+    commands?: Array<{ run: string; why?: string }>;
     home?: boolean;
   };
 }
@@ -135,6 +137,10 @@ const commands: Record<string, (args: string[]) => void> = {
       if (!/^[\w.]+$/.test(d.package)) throw new Error(`bad package name ${d.package}`);
       adb("shell", "pm", "disable-user", "--user", "0", d.package);
       console.log(`disabled ${d.package}${d.why ? `  (${d.why})` : ""}`);
+    }
+    for (const c of profile.android?.commands ?? []) {
+      adb("shell", c.run);
+      console.log(`ran ${c.run}${c.why ? `  (${c.why})` : ""}`);
     }
   },
   /** kasetka setup [profile] — install the launcher and apply the device's profile. */

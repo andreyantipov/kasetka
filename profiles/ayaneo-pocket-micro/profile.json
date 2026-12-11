@@ -52,6 +52,12 @@
         "package": "com.ayaneo.gamelauncher",
         "why": "AYANEO's game launcher, replaced by kasetka (re-enable: pm enable com.ayaneo.gamelauncher)"
       }
+    ],
+    "commands": [
+      {
+        "run": "cmd statusbar send-disable-flag statusbar-expansion notification-alerts notification-peek system-icons clock notification-icons",
+        "why": "no Android shade, icons or clock over kasetka or games (lost on reboot until kasetka runs it itself; undo: cmd statusbar send-disable-flag none)"
+      }
     ]
   }
 }
