@@ -7,6 +7,10 @@ export function paintPalette(palette: Palette, dark: boolean): void {
   const root = document.documentElement;
   for (const [name, value] of Object.entries(palette)) root.style.setProperty(`--k-${name}`, value);
   root.dataset.theme = dark ? "dark" : "light";
+  // The in-game menu (overlay.html, same origin) paints itself with the launcher's palette.
+  try {
+    localStorage.setItem("kasetka.palette", JSON.stringify(palette));
+  } catch {}
   for (const listener of listeners) listener();
 }
 

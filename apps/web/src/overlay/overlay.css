@@ -1,0 +1,31 @@
+/* The in-game menu: a glass panel over the paused game (blurred by the window, see KeyService). */
+:root {
+  --k-bar: #15141a;
+  --k-bar-fg: #f2f0f7;
+  --k-bar-edge: rgba(255, 255, 255, 0.1);
+  --k-accent: #6d5cff;
+  --k-font: ui-monospace, "JetBrains Mono", monospace;
+}
+html, body, #root { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+body { font-family: var(--k-font); color: var(--k-bar-fg); }
+.dim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.35); animation: dim-in 160ms ease-out both; }
+.panel {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  min-width: 300px; max-width: min(420px, 90vw); padding: 6px; border-radius: 12px; font-size: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 40%), color-mix(in srgb, var(--k-bar) 70%, transparent);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px rgba(255,255,255,0.07);
+  animation: panel-in 180ms cubic-bezier(.2,.9,.3,1.2) both;
+}
+.title { display: flex; align-items: center; gap: 10px; padding: 8px 10px; font-weight: 700; }
+.title img { width: 28px; height: 28px; border-radius: 6px; }
+.title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sep { height: 1px; margin: 4px 8px; background: var(--k-bar-edge); }
+.entry { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; white-space: nowrap; cursor: pointer; }
+.entry.active { background: var(--k-accent); color: #fff; }
+.entry .hint { margin-left: auto; opacity: 0.6; font-size: 12px; }
+.leaving .panel { animation: panel-out 120ms ease-in both; }
+.leaving .dim { animation: dim-out 120ms ease-in both; }
+@keyframes dim-in { from { opacity: 0; } }
+@keyframes dim-out { to { opacity: 0; } }
+@keyframes panel-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } }
+@keyframes panel-out { to { opacity: 0; transform: translate(-50%, -48%) scale(0.97); } }

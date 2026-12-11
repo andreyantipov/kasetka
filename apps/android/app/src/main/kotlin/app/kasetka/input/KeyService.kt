@@ -29,6 +29,11 @@ class KeyService : AccessibilityService() {
         SYSTEM_KEYS.associateBy { KeyEvent.keyCodeFromString(it) }.filterKeys { it != KeyEvent.KEYCODE_UNKNOWN }
     }
 
+    private val menu by lazy { GameMenu(this) }
+
+    /** The app in front now (kasetka included), from window changes. */
+    private var front: String? = null
+
     override fun onServiceConnected() {
         Log.i("kasetka", "KeyService connected; named system keys: $keys, max Android key code ${KeyEvent.getMaxKeyCode()}")
     }
@@ -36,9 +41,15 @@ class KeyService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
+        // kasetka is in front only when its activity is (the in-game menu is a window of kasetka's too).
+        if (pkg == packageName) {
+            if (event.className?.toString() == MainActivity::class.java.name) front = pkg
+            return
+        }
         // Only real apps (ones with a launcher entry): not kasetka, not the system UI, not input methods.
         if (pkg == packageName || packageManager.getLaunchIntentForPackage(pkg) == null) return
         lastApp = pkg
+        front = pkg
         app.kasetka.Running.add(this, pkg) // opened some other way (e.g. from a game's own launcher): running too
     }
 
@@ -48,6 +59,12 @@ class KeyService : AccessibilityService() {
             ?: if (event.keyCode > KeyEvent.getMaxKeyCode()) KeyEvent.keyCodeToString(event.keyCode) else return false
         if (event.action == KeyEvent.ACTION_UP && event.repeatCount == 0) {
             Log.i("kasetka", "system key $name")
+            // Over a game: the in-game menu, leaving the game where it is. In kasetka: its own menu.
+            val game = front?.takeIf { it != packageName }
+            if (game != null || menu.showing) {
+                menu.toggle(game ?: lastApp ?: return true)
+                return true
+            }
             startActivity(
                 Intent(this, MainActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
