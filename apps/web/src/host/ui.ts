@@ -40,15 +40,6 @@ export function applyBindings(spec: Spec, installed: ReadonlyArray<Installed>): 
   return { ...spec, elements: { ...spec.elements, [spec.root]: { ...root, on } } } as Spec;
 }
 
-/** The screen spec named `name` from the first extension that contributes one. */
-export function findScreen(installed: ReadonlyArray<Installed>, name: string): Spec | null {
-  for (const { extension } of installed) {
-    const screen = extension.screens?.[name];
-    if (screen) return screen as Spec;
-  }
-  return null;
-}
-
 /** json-render catalog + registry built from what the installed extensions contribute. */
 export function buildUi(installed: ReadonlyArray<Installed>, runAction: (name: string, params: unknown) => Promise<void>) {
   const widgets = collectWidgets(installed);

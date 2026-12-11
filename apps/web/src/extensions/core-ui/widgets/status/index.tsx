@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { css } from "styled-system/css";
 import { z } from "zod";
-import { Pill } from "../../../../shared/ui/Pill";
-import { statusTone, widget } from "../../../../shared/ui/widget";
+import { Pill, widget } from "@kasetka/sdk";
+import { statusTone } from "../props";
 
 /** A status value as a pill, or as bare text for bars. */
 function Status({ text, tone }: { text: ReactNode; tone: z.infer<typeof statusTone> }) {

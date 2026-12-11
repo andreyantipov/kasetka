@@ -11,53 +11,60 @@
       "children": [
         "carousel",
         "menubar",
+        "notice",
         "title",
         "bottomLeft",
         "bottomRight"
       ],
       "on": {
         "left": {
-          "action": "moveItem",
+          "action": "kasetka/step",
           "params": {
             "delta": -1
           }
         },
         "right": {
-          "action": "moveItem",
+          "action": "kasetka/step",
           "params": {
             "delta": 1
           }
         },
         "l1": {
-          "action": "moveShelf",
+          "action": "kasetka/stepShelf",
           "params": {
             "delta": -1
           }
         },
         "r1": {
-          "action": "moveShelf",
+          "action": "kasetka/stepShelf",
           "params": {
             "delta": 1
           }
         },
         "a": {
-          "action": "launchSelected",
+          "action": "kasetka/launch",
           "params": {}
         },
+        "start": {
+          "action": "kasetka/open",
+          "params": {
+            "screen": "core.ui/menu"
+          }
+        },
         "b": {
-          "action": "openShelf",
+          "action": "kasetka/openShelf",
+          "params": {
+            "id": "games"
+          }
+        },
+        "y": {
+          "action": "kasetka/openShelf",
           "params": {
             "id": "apps"
           }
         },
-        "y": {
-          "action": "openShelf",
-          "params": {
-            "id": "system"
-          }
-        },
         "select": {
-          "action": "reload",
+          "action": "kasetka/reload",
           "params": {}
         }
       }
@@ -66,27 +73,22 @@
       "type": "Carousel",
       "props": {
         "items": {
-          "$state": "/view/items"
+          "$state": "/library/current/items"
         },
         "selected": {
-          "$state": "/view/index"
+          "$state": "/library/current/index"
         },
-        "spacing": 2.35,
-        "sideTilt": 0.28,
-        "sideDepth": 0.4,
-        "focusScale": 1.25,
-        "focusDepth": 1.0,
-        "focusRotation": [
-          -0.12,
-          -0.18,
-          -0.06
-        ],
-        "cartridge": {
+        "platforms": {
+          "$state": "/library/platforms"
+        },
+        "fallback": {
           "width": 1.8,
           "height": 1.2,
           "depth": 0.22,
           "radius": 0.08,
+          "notch": 0,
           "shoulder": 0.14,
+          "ridges": 0,
           "color": "var(--k-cart)",
           "label": {
             "inset": [
@@ -96,9 +98,21 @@
               0.16
             ],
             "background": "var(--k-cart-label)",
-            "text": "var(--k-cart-label-fg)"
+            "text": "var(--k-cart-label-fg)",
+            "spine": 0,
+            "spineColor": "#000"
           }
         },
+        "gap": 0.55,
+        "sideTilt": 0.28,
+        "sideDepth": 0.4,
+        "focusScale": 1.3,
+        "focusDepth": 1.0,
+        "focusRotation": [
+          -0.12,
+          -0.18,
+          -0.06
+        ],
         "camera": {
           "position": [
             0,
@@ -120,8 +134,37 @@
       },
       "on": {
         "activate": {
-          "action": "launchSelected",
+          "action": "kasetka/launch",
           "params": {}
+        }
+      }
+    },
+    "menubar": {
+      "type": "MenuBar",
+      "props": {
+        "shelves": {
+          "$state": "/library/bar"
+        },
+        "value": {
+          "$bindState": "/focus/shelf"
+        },
+        "label": "Shelves",
+        "prevButton": "l1",
+        "nextButton": "r1",
+        "menuOpen": {
+          "$state": "/nav/overlay"
+        }
+      },
+      "children": [
+        "battery",
+        "clock"
+      ],
+      "on": {
+        "menu": {
+          "action": "kasetka/open",
+          "params": {
+            "screen": "core.ui/menu"
+          }
         }
       }
     },
@@ -139,11 +182,19 @@
         "tone": "plain"
       }
     },
+    "notice": {
+      "type": "Notice",
+      "props": {
+        "notice": {
+          "$state": "/notice"
+        }
+      }
+    },
     "title": {
       "type": "Corner",
       "props": {
         "position": "bottom",
-        "inset": "0 0 92px",
+        "inset": "0 0 72px",
         "gap": null
       },
       "children": [
@@ -154,11 +205,12 @@
       "type": "Pill",
       "props": {
         "text": {
-          "$state": "/view/current/label"
+          "$state": "/library/current/item/label"
         },
         "button": "a",
         "tone": "light",
-        "size": "md"
+        "size": "md",
+        "maxWidth": "70vw"
       }
     },
     "bottomLeft": {
@@ -178,11 +230,11 @@
         "tone": "light",
         "hints": [
           {
-            "button": "y",
-            "label": "System"
+            "button": "start",
+            "label": "Menu"
           },
           {
-            "button": "b",
+            "button": "y",
             "label": "Apps"
           }
         ]
@@ -210,25 +262,6 @@
           }
         ]
       }
-    },
-    "menubar": {
-      "type": "MenuBar",
-      "props": {
-        "brand": "kasetka",
-        "shelves": {
-          "$state": "/view/shelves"
-        },
-        "value": {
-          "$bindState": "/ui/shelf"
-        },
-        "label": "Shelves",
-        "prevButton": "l1",
-        "nextButton": "r1"
-      },
-      "children": [
-        "battery",
-        "clock"
-      ]
     }
   }
 }

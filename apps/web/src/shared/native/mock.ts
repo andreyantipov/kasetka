@@ -8,13 +8,23 @@ const apps: AndroidApp[] = [
   { package: "com.android.settings", label: "Settings", category: null, system: true, icon: "" },
 ];
 
+const files: Record<string, string[]> = {
+  "ROMs/gb": ["ROMs/gb/Deadeus.gb", "ROMs/gb/Libbet and the Magic Floor.gb"],
+  "ROMs/gbc": ["ROMs/gbc/Tobu Tobu Girl Deluxe.gbc"],
+  "ROMs/gba": ["ROMs/gba/Apotris.zip", "ROMs/gba/Goodboy Galaxy DEMO.zip"],
+  "ROMs/psx": ["ROMs/psx/Emotion.iso"],
+};
+
 /** What a desktop browser sees instead of Android. */
 export function mockDevice(): NativeApi {
+  const answer = (id: string, ok: boolean, payload: string) => setTimeout(() => window.kasetka?.onNet?.(id, ok, payload), 50);
   return {
     listApps: () => JSON.stringify(apps),
-    listFiles: (dir) => JSON.stringify(dir.endsWith("gba") ? [`${dir}/Apotris.zip`, `${dir}/Goodboy Galaxy.gba`] : []),
+    listFiles: (dir) => JSON.stringify(files[dir] ?? []),
     launchApp: (pkg) => (console.info("[mock] launch", pkg), true),
     launchIntent: (json) => (console.info("[mock] intent", json), true),
     readConfig: () => null,
+    httpGet: (url, id) => answer(id, false, url),
+    download: (url, _dest, id) => answer(id, false, url),
   };
 }

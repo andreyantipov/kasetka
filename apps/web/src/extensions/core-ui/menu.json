@@ -1,0 +1,73 @@
+{
+  "root": "overlay",
+  "elements": {
+    "overlay": {
+      "type": "Overlay",
+      "props": {
+        "dim": 0.18
+      },
+      "children": [
+        "menu"
+      ],
+      "on": {
+        "up": {
+          "action": "core.ui/menuMove",
+          "params": {
+            "delta": -1
+          }
+        },
+        "down": {
+          "action": "core.ui/menuMove",
+          "params": {
+            "delta": 1
+          }
+        },
+        "l1": {
+          "action": "core.ui/menuMove",
+          "params": {
+            "delta": -5
+          }
+        },
+        "r1": {
+          "action": "core.ui/menuMove",
+          "params": {
+            "delta": 5
+          }
+        },
+        "a": {
+          "action": "core.ui/menuActivate",
+          "params": {}
+        },
+        "b": {
+          "action": "core.ui/menuClose",
+          "params": {}
+        },
+        "start": {
+          "action": "core.ui/menuClose",
+          "params": {}
+        },
+        "dismiss": {
+          "action": "core.ui/menuClose",
+          "params": {}
+        }
+      }
+    },
+    "menu": {
+      "type": "Menu",
+      "props": {
+        "sections": {
+          "$state": "/menu/sections"
+        },
+        "index": {
+          "$bindState": "/ext/core.ui/menu"
+        }
+      },
+      "on": {
+        "select": {
+          "action": "core.ui/menuActivate",
+          "params": {}
+        }
+      }
+    }
+  }
+}

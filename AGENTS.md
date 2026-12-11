@@ -18,23 +18,25 @@
 - All input goes through `apps/web/src/shared/input/pad.ts`; every screen must work with a gamepad alone.
 
 ## UI is data
-- Screens are json-render specs: bundled default from the core.ui extension (`apps/web/src/extensions/core-ui/home.json`), overridden on the device by
+- Screens are json-render specs: layouts are extensions' `home` screens (default `extensions/core-carousel/home.json`), chosen in the menu or by ui.json, overridden on the device by
   `/sdcard/kasetka/ui/<screen>.json`. Theme colors/fonts: `theme.json` (themes contributed by extensions, e.g. `extensions/core-themes`, picked and overridden by `/sdcard/kasetka/theme.json`).
 - Only widgets (contributed by extensions, e.g. `extensions/core-ui/widgets/*`) are code.
   To change layout, wording, controls or look, edit a spec, not code. Add a catalog component only when no
   combination of existing ones can express it.
 - Gamepad buttons arrive as events on the `Screen` root; map them to actions in the spec's `on` field.
-- State paths for specs: `/view/shelves`, `/view/items`, `/view/index`, `/view/current/label`, `/ui/shelf` (see `src/host/store.ts`).
+- State paths for specs: `paths` in `@kasetka/sdk` (`/library/current/items`, `/library/current/index`, `/focus/shelf`, …), kept by `src/host/view.ts`.
 
 ## Frontend structure (apps/web/src)
 The shell is a kernel plus extensions (docs/extensions.md). Allowed imports, enforced by `src/architecture.test.ts`:
 - `shared/` — no product logic: `native/NativeBridge` (Effect service over Android, with mock and test layers),
-  `config/DeviceConfig`, `input/pad`, `ui/` primitives, `theme.ts` (CSS-variable helpers).
-- `host/` — the kernel, knows no particular extension: `Host` (install with capabilities, shelves from sources,
-  launch dispatch, actions), `Theme`, `loader` (third-party bundles from /sdcard/kasetka/extensions), `ui` (catalog
-  and registry from contributions), `store` (json-render state), pure `shelves.ts`.
-- `extensions/<id>/` — built-in extensions; use `@kasetka/sdk` and `shared/` only, like third-party code would.
-- `app/` — composition: `builtins.ts`, `runtime.ts` (layers → `ManagedRuntime`), `main.tsx`.
+  `config/DeviceConfig`, `input/pad` (a press goes to the top screen only), `theme.ts` (CSS-variable helpers).
+- `host/` — the kernel, knows no particular extension: `Host` (install with capabilities, library from sources and
+  artwork, launches, actions, the `kasetka/*` navigation actions, screens and home), `view.ts` (the state contract
+  layouts bind to: /library, /focus, /menu, /nav, /notice), `Theme`, `loader`, `ui`, pure `shelves.ts`.
+- `extensions/<id>/` — built-ins, using `@kasetka/sdk` and `shared/` only: core.ui (bar, menu, primitives),
+  core.carousel (default layout), core.android (apps as SD cards), core.roms (consoles: platforms + ROM sources),
+  core.covers (covers), core.themes.
+- `app/` — composition: `builtins.ts`, `runtime.ts` (layers → `ManagedRuntime`), `main.tsx` (home + screen stack).
 - New behaviour goes into an extension (new or existing), not into host. Extend `@kasetka/sdk` when an extension
   needs something the API lacks, and keep it small and documented.
 - Effect 4: services with `Context.Service`, functions with `Effect.fn`, errors as `Schema.TaggedError`, get a service

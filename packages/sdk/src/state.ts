@@ -1,0 +1,68 @@
+/**
+ * The state the shell keeps for screens, addressed by JSON Pointer from specs (`{ "$state": "/library/current/items" }`).
+ * This is the whole contract between the shell and a layout: a layout reads these and triggers actions,
+ * nothing else. Extensions keep their own UI state under /ext/<id>/ (the State capability).
+ */
+export const paths = {
+  /** ShelfView[] — every shelf. */
+  shelves: "/library/shelves",
+  /** ShelfView[] — the shelves shown in the bar. */
+  bar: "/library/bar",
+  /** CurrentShelf — the open shelf with its items and focus. */
+  current: "/library/current",
+  /** Record<platform id, PlatformView>. */
+  platforms: "/library/platforms",
+  /** string — id of the open shelf; writable (bind tabs to it with $bindState). */
+  shelf: "/focus/shelf",
+  /** MenuSection[] — the menu, built from extensions' entries, hidden shelves and layouts. */
+  menu: "/menu/sections",
+  /** boolean — a screen is open over home (e.g. the menu). */
+  overlay: "/nav/overlay",
+  /** Notice | null. */
+  notice: "/notice",
+} as const;
+
+export interface ItemView {
+  /** Stable id (itemId). */
+  id: string;
+  label: string;
+  kind: string;
+  platform: string;
+  /** App icon URL, or "". */
+  icon: string;
+  /** Cover image URL, or "" (layouts then generate one: see paintLabel). */
+  cover: string;
+}
+
+export interface ShelfView {
+  id: string;
+  title: string;
+  count: number;
+}
+
+export interface CurrentShelf extends ShelfView {
+  items: ItemView[];
+  /** Index of the focused item. */
+  index: number;
+  /** The focused item, with an empty label when the shelf is empty. */
+  item: ItemView;
+}
+
+export interface MenuEntry {
+  title: string;
+  action: string;
+  params?: Record<string, unknown>;
+  /** Shown checked (the current layout, the open shelf). */
+  checked?: boolean;
+}
+
+export interface MenuSection {
+  title: string;
+  entries: MenuEntry[];
+}
+
+export interface Notice {
+  text: string;
+  /** Changes with every notice, so the same text twice still shows. */
+  at: number;
+}

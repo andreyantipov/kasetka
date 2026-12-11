@@ -1,19 +1,38 @@
-import type { Item, Library } from "@kasetka/schema";
-import { launcherKey } from "@kasetka/schema";
-import { Apps, Config, type Extension, Files, Launch, type Permission, Shell, Storage } from "@kasetka/sdk";
+import type { Item, Library as LibraryFile, UiConfig } from "@kasetka/schema";
+import { itemId, launcherKey } from "@kasetka/schema";
+import {
+  action,
+  Apps,
+  Config,
+  defineExtension,
+  type Extension,
+  Files,
+  Launch,
+  Library,
+  type MenuSection,
+  Net,
+  NetError,
+  type Permission,
+  permissions as allPermissions,
+  type Platform,
+  Shell,
+  State,
+  Storage,
+} from "@kasetka/sdk";
 import { Context, Effect, Layer, Option, Ref } from "effect";
+import { z } from "zod";
 import { DeviceConfig } from "../shared/config/DeviceConfig";
-import { NativeBridge } from "../shared/native/NativeBridge";
+import { MEDIA_BASE, NativeBridge } from "../shared/native/NativeBridge";
 import defaultLibrary from "./library.json";
-import { buildShelves, sourceOf } from "./shelves";
-import { currentShelf, selectedItem, setShelves, shelfIds, store } from "./store";
+import { buildShelves, sourcesOf } from "./shelves";
+import * as view from "./view";
 
 /** An extension as installed: what it may use is fixed here, by the shell. */
 export interface Installed {
   extension: Extension;
   permissions: ReadonlySet<Permission>;
   builtin: boolean;
-  /** Its capabilities: only the permitted services, plus Storage scoped to it. */
+  /** Its capabilities: only the permitted services, plus Storage and State scoped to it. */
   context: Context.Context<never>;
 }
 
@@ -24,21 +43,30 @@ export interface Candidate {
   builtin: boolean;
 }
 
-const PERMISSIONS: ReadonlyArray<Permission> = ["apps", "files", "launch", "config", "shell"];
-export const isPermission = (p: string): p is Permission => (PERMISSIONS as ReadonlyArray<string>).includes(p);
+export const isPermission = (p: string): p is Permission => (allPermissions as ReadonlyArray<string>).includes(p);
+
+/** Id of the kernel's own actions ("kasetka/step", …): navigation primitives every layout binds to. */
+export const KERNEL = "kasetka";
+const HOME_KEY = "kasetka:kernel:home";
+
+const mediaUrl = (path: string) => MEDIA_BASE + path.split("/").map(encodeURIComponent).join("/");
 
 /**
- * The kernel: installs extensions, gives each its capabilities, and composes their contributions
- * into shelves, launching and actions. The shell has no features of its own beyond this.
+ * The kernel: installs extensions, gives each its capabilities, composes their contributions into the library
+ * (shelves, platforms, covers), runs actions and launches, and keeps the screen stack. No look and no features
+ * of its own: those are extensions.
  */
 export class Host extends Context.Service<Host, {
   install(candidates: ReadonlyArray<Candidate>): Effect.Effect<void>;
+  /** Installed extensions, the kernel's own first. */
   readonly installed: Effect.Effect<ReadonlyArray<Installed>>;
-  /** Rebuilds every shelf from library.json, extension shelves and sources. */
+  /** Rebuilds the library from library.json, extension shelves, sources and artwork. */
   readonly reload: Effect.Effect<void>;
   launch(item: Item): Effect.Effect<void>;
   /** Runs an action by "<extension>/<name>" or bare name; params are validated against its schema. */
   runAction(name: string, params: unknown): Effect.Effect<void>;
+  /** Every screen by "<extension>/<name>". */
+  readonly screens: Effect.Effect<Readonly<Record<string, unknown>>>;
 }>()("kasetka/host/Host") {
   static readonly layer = Layer.effect(
     Host,
@@ -46,11 +74,12 @@ export class Host extends Context.Service<Host, {
       const native = yield* NativeBridge;
       const config = yield* DeviceConfig;
       const installedRef = yield* Ref.make<ReadonlyArray<Installed>>([]);
+      const screensRef = yield* Ref.make<Readonly<Record<string, unknown>>>({});
 
-      // Capability implementations shared by every extension that is granted them.
+      // Capability implementations; the per-extension ones are built in `contextFor`.
       const apps = Apps.of({ list: native.listApps });
-      const files = Files.of({ list: native.listFiles });
-      const launch = Launch.of({ app: native.launchApp, intent: native.launchIntent });
+      const files = Files.of({ list: native.listFiles, url: mediaUrl });
+      const launchCap = Launch.of({ app: native.launchApp, intent: native.launchIntent });
       const configCap = Config.of({ read: config.read });
       const storageFor = (id: string) =>
         Storage.of({
@@ -65,6 +94,20 @@ export class Host extends Context.Service<Host, {
             }),
           set: (key, value) => Effect.sync(() => localStorage.setItem(`kasetka:${id}:${key}`, JSON.stringify(value))),
         });
+      const stateFor = (id: string) =>
+        State.of({
+          read: <T>(path: string) => Effect.sync(() => view.store.get(path) as T | undefined),
+          write: (key, value) => Effect.sync(() => view.store.set(`/ext/${id}/${key.replace(/^\//, "")}`, value)),
+        });
+      const netFor = (id: string) =>
+        Net.of({
+          get: (url) => native.httpGet(url).pipe(Effect.mapError(() => new NetError({ url }))),
+          download: (url, dest) => {
+            const clean = dest.replace(/^\/+/, "");
+            const ok = !clean.split("/").includes("..") && (clean.startsWith("covers/") || clean.startsWith(`data/${id}/`));
+            return ok ? native.download(url, clean).pipe(Effect.mapError(() => new NetError({ url }))) : Effect.fail(new NetError({ url }));
+          },
+        });
 
       /** Runs an extension's effect inside its own capability context; failures are logged, never fatal. */
       const runIn = <A>(ext: Installed, what: string, effect: Effect.Effect<A, unknown, any>, fallback: A) =>
@@ -76,7 +119,8 @@ export class Host extends Context.Service<Host, {
 
       const find = <K extends keyof Extension>(key: K, name: string) =>
         Effect.map(Ref.get(installedRef), (all) => {
-          const [extId, bare] = name.includes("/") ? [name.slice(0, name.lastIndexOf("/")), name.slice(name.lastIndexOf("/") + 1)] : [null, name];
+          const slash = name.lastIndexOf("/");
+          const [extId, bare] = slash >= 0 ? [name.slice(0, slash), name.slice(slash + 1)] : [null, name];
           for (const ext of all) {
             if (extId !== null && ext.extension.id !== extId) continue;
             const entry = (ext.extension[key] as Record<string, unknown> | undefined)?.[bare];
@@ -93,70 +137,77 @@ export class Host extends Context.Service<Host, {
           yield* runIn(ext, `launching ${item.title}`, entry.launch(item), undefined);
         });
 
+      const platformsOf = (all: ReadonlyArray<Installed>) => {
+        const out: Record<string, Platform> = {};
+        for (const { extension } of all) for (const [id, p] of Object.entries(extension.platforms ?? {})) out[id] ??= p;
+        return out;
+      };
+
+      const rebuildMenu = Effect.gen(function* () {
+        const all = yield* Ref.get(installedRef);
+        const sections: MenuSection[] = [];
+        const hidden = view.allShelves().filter((s) => !s.bar);
+        if (hidden.length) sections.push({ title: "Library", entries: hidden.map((s) => ({ title: s.title, action: `${KERNEL}/openShelf`, params: { id: s.id } })) });
+        for (const { extension } of all) {
+          for (const { section, ...entry } of extension.menu ?? []) {
+            const existing = sections.find((s) => s.title === section);
+            if (existing) existing.entries.push(entry);
+            else sections.push({ title: section, entries: [entry] });
+          }
+        }
+        const layouts = all.filter((e) => e.extension.screens?.home);
+        if (layouts.length > 1) {
+          sections.push({
+            title: "Layout",
+            entries: layouts.map((e) => ({ title: e.extension.name, action: `${KERNEL}/setHome`, params: { screen: `${e.extension.id}/home` } })),
+          });
+        }
+        view.setMenu(sections);
+      });
+
       const reload: Effect.Effect<void> = Effect.gen(function* () {
         const all = yield* Ref.get(installedRef);
-        const base = Option.getOrElse(yield* config.read<Library>("library.json"), () => defaultLibrary as Library);
+        const base = Option.getOrElse(yield* config.read<LibraryFile>("library.json"), () => defaultLibrary as LibraryFile);
         // Shelves contributed by extensions join the library unless it already has (or hides) that id.
         const known = new Set(base.shelves.map((s) => s.id));
         const extra = all.flatMap((e) => e.extension.shelves ?? []).filter((s) => !known.has(s.id));
-        const library: Library = { ...base, shelves: [...base.shelves, ...extra] };
+        const library: LibraryFile = { ...base, shelves: [...base.shelves, ...extra] };
 
         const installedApps = yield* native.listApps;
         const sourced = yield* Effect.forEach(library.shelves, (rule) =>
           Effect.gen(function* () {
-            const ref = sourceOf(rule);
-            if (!ref) return [rule.id, []] as const;
-            const found = yield* find("sources", ref.from);
-            if (Option.isNone(found)) {
-              yield* Effect.logWarning(`shelf ${rule.id}: no source "${ref.from}"`);
-              return [rule.id, []] as const;
-            }
-            const { ext, entry } = found.value as { ext: Installed; entry: NonNullable<Extension["sources"]>[string] };
-            return [rule.id, yield* runIn(ext, `source ${ref.from}`, entry.run(ref.params ?? {}), [] as ReadonlyArray<Item>)] as const;
+            const lists = yield* Effect.forEach(sourcesOf(rule), (ref) =>
+              Effect.gen(function* () {
+                const found = yield* find("sources", ref.from);
+                if (Option.isNone(found)) {
+                  yield* Effect.logWarning(`shelf ${rule.id}: no source "${ref.from}"`);
+                  return [] as ReadonlyArray<Item>;
+                }
+                const { ext, entry } = found.value as { ext: Installed; entry: NonNullable<Extension["sources"]>[string] };
+                return yield* runIn(ext, `source ${ref.from}`, entry.run(ref.params ?? {}), [] as ReadonlyArray<Item>);
+              }),
+            );
+            return [rule.id, lists.flat()] as const;
           }),
         );
-        setShelves(buildShelves(library, installedApps, Object.fromEntries(sourced)));
+        let shelves = buildShelves(library, installedApps, Object.fromEntries(sourced));
+
+        // Covers: every artwork provider sees every item; the first answer for an item wins, set covers stay.
+        const items = [...new Map(shelves.flatMap((s) => s.items).map((i) => [itemId(i), i])).values()];
+        const covers: Record<string, string> = {};
+        for (const ext of all) {
+          for (const [name, art] of Object.entries(ext.extension.artwork ?? {})) {
+            const found = yield* runIn(ext, `artwork ${name}`, art.resolve(items), {});
+            for (const [id, url] of Object.entries(found)) covers[id] ??= url;
+          }
+        }
+        shelves = shelves.map((s) => ({ ...s, items: s.items.map((i) => (i.cover || !covers[itemId(i)] ? i : { ...i, cover: covers[itemId(i)] })) }));
+
+        view.setLibrary(shelves, platformsOf(all));
+        yield* rebuildMenu;
       }).pipe(Effect.withSpan("Host.reload"));
 
-      const shell = Shell.of({
-        selected: Effect.sync(() => Option.fromNullishOr(selectedItem())),
-        currentShelf: Effect.sync(() => Option.fromNullishOr(currentShelf()?.id)),
-        moveItem: (delta) => Effect.sync(() => store.set("/ui/item", Number(store.get("/ui/item") ?? 0) + delta)),
-        moveShelf: (delta) =>
-          Effect.sync(() => {
-            const ids = shelfIds();
-            if (ids.length === 0) return;
-            const at = Math.max(0, ids.indexOf(currentShelf()?.id ?? ""));
-            store.set("/ui/shelf", ids[(at + delta + ids.length) % ids.length]);
-          }),
-        openShelf: (id) => Effect.sync(() => (shelfIds().includes(id) ? store.set("/ui/shelf", id) : undefined)),
-        launch: launchItem,
-        reload: Effect.suspend(() => reload),
-      });
-
-      const install = (candidates: ReadonlyArray<Candidate>) =>
-        Effect.gen(function* () {
-          const seen = new Set<string>();
-          const result: Installed[] = [];
-          for (const c of candidates) {
-            if (seen.has(c.extension.id)) {
-              yield* Effect.logWarning(`extension ${c.extension.id} is installed twice; keeping the first`);
-              continue;
-            }
-            seen.add(c.extension.id);
-            const permissions = new Set(c.permissions);
-            let context = Context.make(Storage, storageFor(c.extension.id)) as Context.Context<unknown>;
-            if (permissions.has("apps")) context = Context.add(context, Apps, apps);
-            if (permissions.has("files")) context = Context.add(context, Files, files);
-            if (permissions.has("launch")) context = Context.add(context, Launch, launch);
-            if (permissions.has("config")) context = Context.add(context, Config, configCap);
-            if (permissions.has("shell")) context = Context.add(context, Shell, shell);
-            result.push({ extension: c.extension, permissions, builtin: c.builtin, context: context as Context.Context<never> });
-          }
-          yield* Ref.set(installedRef, result);
-        });
-
-      const runAction = (name: string, params: unknown) =>
+      const runAction = (name: string, params: unknown): Effect.Effect<void> =>
         Effect.gen(function* () {
           const found = yield* find("actions", name);
           if (Option.isNone(found)) return yield* Effect.logError(`no action "${name}"`);
@@ -166,7 +217,110 @@ export class Host extends Context.Service<Host, {
           yield* runIn(ext, `action ${name}`, entry.run(parsed.data), undefined);
         });
 
-      return Host.of({ install, installed: Ref.get(installedRef), reload, launch: launchItem, runAction });
+      const library = Library.of({
+        shelves: Effect.sync(() => view.allShelves()),
+        platforms: Effect.map(Ref.get(installedRef), platformsOf),
+        focused: Effect.sync(() => Option.fromNullishOr(view.focusedItem())),
+        open: (id) => Effect.sync(() => view.openShelf(id)),
+        step: (delta) => Effect.sync(() => view.step(delta)),
+        stepShelf: (delta) => Effect.sync(() => view.stepShelf(delta)),
+        launch: launchItem,
+        reload: Effect.suspend(() => reload),
+      });
+
+      const setHome = (screen: string) =>
+        Effect.gen(function* () {
+          if (!(screen in (yield* Ref.get(screensRef)))) return yield* Effect.logWarning(`no screen "${screen}"`);
+          localStorage.setItem(HOME_KEY, screen);
+          view.setNav({ home: screen, stack: [] });
+        });
+
+      const shell = Shell.of({
+        run: (name, params) => Effect.suspend(() => runAction(name, params)),
+        open: (screen) =>
+          Effect.gen(function* () {
+            if (!(screen in (yield* Ref.get(screensRef)))) return yield* Effect.logWarning(`no screen "${screen}"`);
+            const nav = view.nav();
+            if (nav.stack.at(-1) !== screen) view.setNav({ ...nav, stack: [...nav.stack, screen] });
+          }),
+        back: Effect.sync(() => {
+          const nav = view.nav();
+          if (nav.stack.length) view.setNav({ ...nav, stack: nav.stack.slice(0, -1) });
+        }),
+        setHome,
+        notify: (text) => Effect.sync(() => view.notify(text)),
+      });
+
+      /** The kernel's own actions: navigation primitives, the same for every layout. */
+      const kernel = defineExtension({
+        id: KERNEL,
+        name: "kasetka",
+        actions: {
+          step: action({ params: z.object({ delta: z.number() }), description: "Move focus within the open shelf by delta (±1, or ±columns in a grid).", run: ({ delta }) => library.step(delta) }),
+          stepShelf: action({ params: z.object({ delta: z.number() }), description: "Open the previous (-1) or next (+1) shelf of the bar.", run: ({ delta }) => library.stepShelf(delta) }),
+          openShelf: action({ params: z.object({ id: z.string() }), description: "Open the shelf with this id.", run: ({ id }) => library.open(id) }),
+          launch: action({
+            params: z.object({}),
+            description: "Start the focused item.",
+            run: () => Effect.flatMap(library.focused, Option.match({ onNone: () => Effect.void, onSome: launchItem })),
+          }),
+          reload: action({ params: z.object({}), description: "Re-read the library, sources and covers from the device.", run: () => library.reload }),
+          open: action({ params: z.object({ screen: z.string() }), description: "Open a screen over home, e.g. core.ui/menu.", run: ({ screen }) => shell.open(screen) }),
+          back: action({ params: z.object({}), description: "Close the top screen.", run: () => shell.back }),
+          setHome: action({ params: z.object({ screen: z.string() }), description: "Switch the home layout.", run: ({ screen }) => setHome(screen) }),
+        },
+      });
+
+      const contextFor = (id: string, granted: ReadonlySet<Permission>) => {
+        let context = Context.make(Storage, storageFor(id)).pipe(Context.add(State, stateFor(id))) as Context.Context<unknown>;
+        if (granted.has("apps")) context = Context.add(context, Apps, apps);
+        if (granted.has("files")) context = Context.add(context, Files, files);
+        if (granted.has("launch")) context = Context.add(context, Launch, launchCap);
+        if (granted.has("config")) context = Context.add(context, Config, configCap);
+        if (granted.has("net")) context = Context.add(context, Net, netFor(id));
+        if (granted.has("library")) context = Context.add(context, Library, library);
+        if (granted.has("shell")) context = Context.add(context, Shell, shell);
+        return context as Context.Context<never>;
+      };
+
+      const install = (candidates: ReadonlyArray<Candidate>) =>
+        Effect.gen(function* () {
+          const seen = new Set<string>([KERNEL]);
+          const result: Installed[] = [{ extension: kernel, permissions: new Set(), builtin: true, context: contextFor(KERNEL, new Set()) }];
+          for (const c of candidates) {
+            if (seen.has(c.extension.id)) {
+              yield* Effect.logWarning(`extension ${c.extension.id} is installed twice (or uses a reserved id); keeping the first`);
+              continue;
+            }
+            seen.add(c.extension.id);
+            const granted = new Set(c.permissions);
+            result.push({ extension: c.extension, permissions: granted, builtin: c.builtin, context: contextFor(c.extension.id, granted) });
+          }
+          yield* Ref.set(installedRef, result);
+
+          // Screens: every extension's, plus a hand-written home from the device (ui/home.json) as "device/home".
+          const screens: Record<string, unknown> = {};
+          for (const { extension } of result) for (const [name, spec] of Object.entries(extension.screens ?? {})) screens[`${extension.id}/${name}`] = spec;
+          const custom = yield* config.read<unknown>("ui/home.json");
+          if (Option.isSome(custom)) screens["device/home"] = custom.value;
+          yield* Ref.set(screensRef, screens);
+
+          // Home: ui.json, else the last choice made in the menu, else the device's own, else the first layout.
+          const ui = Option.getOrNull(yield* config.read<UiConfig>("ui.json"));
+          const homes = Object.keys(screens).filter((s) => s.endsWith("/home"));
+          const wanted = [ui?.home, safeGet(HOME_KEY), Option.isSome(custom) ? "device/home" : undefined, ...homes];
+          view.setNav({ home: wanted.find((s): s is string => !!s && s in screens) ?? "", stack: [] });
+        });
+
+      return Host.of({ install, installed: Ref.get(installedRef), reload, launch: launchItem, runAction, screens: Ref.get(screensRef) });
     }),
   );
+}
+
+function safeGet(key: string): string | undefined {
+  try {
+    return localStorage.getItem(key) ?? undefined;
+  } catch {
+    return undefined;
+  }
 }

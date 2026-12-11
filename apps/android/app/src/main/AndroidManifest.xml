@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Only for what extensions with the "net" permission ask for, e.g. downloading covers on request. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="kasetka"

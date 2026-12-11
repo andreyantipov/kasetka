@@ -2,6 +2,20 @@
   "version": 1,
   "shelves": [
     {
+      "id": "games",
+      "title": "Games",
+      "apps": {
+        "category": [
+          "game"
+        ]
+      },
+      "sources": [
+        {
+          "from": "core.roms/all"
+        }
+      ]
+    },
+    {
       "id": "apps",
       "title": "Apps",
       "apps": {
@@ -10,8 +24,16 @@
       }
     },
     {
-      "id": "games",
-      "title": "Games",
+      "id": "system",
+      "title": "System",
+      "apps": {
+        "rest": true
+      }
+    },
+    {
+      "id": "android",
+      "title": "Android games",
+      "bar": false,
       "apps": {
         "category": [
           "game"
@@ -20,72 +42,46 @@
     },
     {
       "id": "gb",
-      "title": "GB",
-      "roms": {
-        "dir": "ROMs/gb",
-        "extensions": [
-          "gb",
-          "zip"
-        ],
-        "emulator": "retroarch",
-        "args": {
-          "core": "gambatte"
+      "title": "Game Boy",
+      "bar": false,
+      "source": {
+        "from": "core.roms/system",
+        "params": {
+          "id": "gb"
         }
       }
     },
     {
       "id": "gbc",
-      "title": "GBC",
-      "roms": {
-        "dir": "ROMs/gbc",
-        "extensions": [
-          "gbc",
-          "zip"
-        ],
-        "emulator": "retroarch",
-        "args": {
-          "core": "gambatte"
+      "title": "Game Boy Color",
+      "bar": false,
+      "source": {
+        "from": "core.roms/system",
+        "params": {
+          "id": "gbc"
         }
       }
     },
     {
       "id": "gba",
-      "title": "GBA",
-      "roms": {
-        "dir": "ROMs/gba",
-        "extensions": [
-          "gba",
-          "zip"
-        ],
-        "emulator": "retroarch",
-        "args": {
-          "core": "mgba"
+      "title": "Game Boy Advance",
+      "bar": false,
+      "source": {
+        "from": "core.roms/system",
+        "params": {
+          "id": "gba"
         }
       }
     },
     {
       "id": "psx",
-      "title": "PS1",
-      "roms": {
-        "dir": "ROMs/psx",
-        "extensions": [
-          "chd",
-          "cue",
-          "iso",
-          "pbp",
-          "m3u"
-        ],
-        "emulator": "retroarch",
-        "args": {
-          "core": "pcsx_rearmed"
+      "title": "PlayStation",
+      "bar": false,
+      "source": {
+        "from": "core.roms/system",
+        "params": {
+          "id": "psx"
         }
-      }
-    },
-    {
-      "id": "system",
-      "title": "System",
-      "apps": {
-        "rest": true
       }
     }
   ]

@@ -1,12 +1,14 @@
-import type { IntentSpec, Item } from "@kasetka/schema";
-import { action, defineExtension, Files, Launch, Shell, Storage } from "@kasetka/sdk";
+import { type IntentSpec, type Item, itemId } from "@kasetka/schema";
+import { action, defineExtension, Files, Launch, Library, Net, Storage } from "@kasetka/sdk";
 import { Effect, Layer, Option } from "effect";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { DeviceConfig } from "../shared/config/DeviceConfig";
 import { NativeBridge } from "../shared/native/NativeBridge";
 import { type Candidate, Host } from "./Host";
-import { selectedItem, shelfIds, store } from "./store";
+import { allShelves, focusedItem, store } from "./view";
+
+const shelfIds = () => allShelves().map((s) => s.id);
 
 const memory = new Map<string, string>();
 Object.assign(globalThis, {
@@ -34,7 +36,7 @@ const run = <A>(f: (host: Host["Service"]) => Effect.Effect<A>) =>
 const counter = defineExtension({
   id: "test.counter",
   name: "Counter",
-  permissions: ["shell"],
+  permissions: ["library"],
   sources: {
     items: {
       description: "one item per press",
@@ -54,7 +56,7 @@ const counter = defineExtension({
         Effect.gen(function* () {
           const storage = yield* Storage;
           yield* storage.set("n", Option.getOrElse(yield* storage.get<number>("n"), () => 0) + by);
-          yield* (yield* Shell).reload;
+          yield* (yield* Library).reload;
         }),
     }),
   },
@@ -82,8 +84,11 @@ describe("Host", () => {
         yield* host.runAction("test.counter/press", { by: 2 });
         expect(shelfIds()).toEqual(["apps", "counter"]);
         yield* host.runAction("press", { by: "nope" }); // rejected by the schema, logged
-        store.set("/ui/shelf", "counter");
-        expect(selectedItem()?.title).toBe("#0");
+        store.set("/focus/shelf", "counter");
+        expect(focusedItem()?.title).toBe("#0");
+        yield* host.runAction("kasetka/step", { delta: 5 }); // clamped to the last item
+        expect(focusedItem()?.title).toBe("#1");
+        expect(store.get("/library/current/index")).toBe(1);
       }),
     );
   });
@@ -98,6 +103,50 @@ describe("Host", () => {
         yield* host.launch({ kind: "custom", type: "test.count", id: "0", title: "x" });
         expect(intents).toEqual([]);
       }),
+    );
+  });
+
+  it("applies artwork, builds the menu, and keeps downloads inside the allowed folders", async () => {
+    const downloads: string[] = [];
+    const art = defineExtension({
+      id: "test.art",
+      name: "Art",
+      permissions: ["net"],
+      shelves: [
+        { id: "hidden", title: "Hidden", bar: false, items: [{ kind: "custom", type: "t", id: "1", title: "One", platform: "p" }] },
+      ],
+      artwork: { all: { description: "", resolve: (items) => Effect.succeed(Object.fromEntries(items.map((i) => [itemId(i), "cover.png"]))) } },
+      menu: [{ section: "Tools", title: "Do it", action: "test.art/grab" }],
+      actions: {
+        grab: action({
+          params: z.object({ dest: z.string() }),
+          description: "",
+          run: ({ dest }) => Effect.gen(function* () { downloads.push(yield* (yield* Net).download("https://x/y.png", dest)); }),
+        }),
+      },
+    });
+    const netLayer = Host.layer.pipe(
+      Layer.provideMerge(DeviceConfig.layer),
+      Layer.provideMerge(NativeBridge.layerTest({ download: (_u, dest, id) => setTimeout(() => window.kasetka?.onNet?.(id, true, `kasetka/${dest}`)) })),
+    );
+    Object.assign(globalThis, { window: globalThis });
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const host = yield* Host;
+        yield* host.install(candidates({ ext: art }));
+        yield* host.reload;
+        // A shelf kept out of the bar is reachable from the menu instead.
+        expect((store.get("/library/bar") as Array<{ id: string }>).map((s) => s.id)).not.toContain("hidden");
+        const menu = store.get("/menu/sections") as Array<{ title: string; entries: Array<{ title: string }> }>;
+        expect(menu.map((m) => m.title)).toEqual(["Library", "Tools"]);
+        expect(menu[0].entries.map((e) => e.title)).toContain("Hidden");
+        yield* host.runAction("kasetka/openShelf", { id: "hidden" });
+        expect(store.get("/library/current/item")).toMatchObject({ label: "One", platform: "p", cover: "cover.png" });
+        yield* host.runAction("test.art/grab", { dest: "covers/p/one.png" });
+        yield* host.runAction("test.art/grab", { dest: "extensions/evil/index.js" });
+        yield* host.runAction("test.art/grab", { dest: "covers/../library.json" });
+        expect(downloads).toEqual(["kasetka/covers/p/one.png"]);
+      }).pipe(Effect.provide(netLayer)),
     );
   });
 });

@@ -1,0 +1,264 @@
+import { type ItemView, loadImage, type Media, paintLabel } from "@kasetka/sdk";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { onThemeChange, resolveColor } from "../../shared/theme";
+
+type Vec3 = [number, number, number];
+
+export interface PlatformLook {
+  short: string;
+  media: Media;
+}
+
+interface CarouselProps {
+  items: ItemView[];
+  selected: number;
+  platforms: Record<string, PlatformLook>;
+  /** Media for items whose platform defines none. */
+  fallback: Media;
+  /** Gap between neighbouring media, in scene units. */
+  gap: number;
+  sideTilt: number;
+  sideDepth: number;
+  focusScale: number;
+  focusDepth: number;
+  focusRotation: Vec3;
+  camera: { position: Vec3; fov: number };
+  light: { ambient: number; key: number; keyPosition: Vec3 };
+  shadow: number;
+  onActivate: () => void;
+}
+
+/** Media further than this from the selection are not mounted, so long shelves stay cheap. */
+const WINDOW = 5;
+
+/**
+ * The 3D shelf: each item drawn as its platform's media (a Game Boy cartridge, a PS1 case, an SD card).
+ * Every look-and-feel number comes from the spec and the platforms; nothing here is a design decision.
+ */
+export function Carousel(props: CarouselProps) {
+  // Colors may be theme references ("var(--k-cart)"); re-resolve them when the palette changes.
+  const [themeVersion, setThemeVersion] = useState(0);
+  useEffect(() => onThemeChange(() => setThemeVersion((v) => v + 1)), []);
+  // The canvas measures itself on resize; under StrictMode's double mount the first measurement can be lost,
+  // leaving a 300×150 canvas until something resizes. Nudge it once after mounting.
+  useEffect(() => {
+    const t = setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+    return () => clearTimeout(t);
+  }, []);
+
+  const mediaOf = (item: ItemView): Media => props.platforms[item.platform]?.media ?? props.fallback;
+  const looks = useMemo(() => {
+    const out = new Map<Media, { media: Media; body: THREE.BufferGeometry }>();
+    for (const item of props.items) {
+      const m = mediaOf(item);
+      if (out.has(m)) continue;
+      const media: Media = {
+        ...m,
+        color: resolveColor(m.color),
+        label: { ...m.label, background: resolveColor(m.label.background), text: resolveColor(m.label.text), spineColor: resolveColor(m.label.spineColor) },
+      };
+      out.set(m, { media, body: mediaGeometry(media) });
+    }
+    return out;
+  }, [props.items, props.platforms, props.fallback, themeVersion]);
+  useEffect(() => () => looks.forEach((l) => l.body.dispose()), [looks]);
+
+  // Centers along x relative to the selected item: media differ in width, so positions accumulate.
+  const xs = useMemo(() => {
+    const width = (i: number) => mediaOf(props.items[i]).width * (i === props.selected ? props.focusScale : 1);
+    const out: number[] = [];
+    out[props.selected] = 0;
+    for (let i = props.selected + 1; i < props.items.length; i++) out[i] = out[i - 1] + width(i - 1) / 2 + props.gap + width(i) / 2;
+    for (let i = props.selected - 1; i >= 0; i--) out[i] = out[i + 1] - width(i + 1) / 2 - props.gap - width(i) / 2;
+    return out;
+  }, [props.items, props.selected, props.gap, props.focusScale, props.platforms, props.fallback]);
+
+  return (
+    <div style={{ position: "absolute", inset: 0 }}>
+      <Canvas camera={{ position: props.camera.position, fov: props.camera.fov }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
+        <hemisphereLight args={["#ffffff", "#8a8798", props.light.ambient]} />
+        <directionalLight position={props.light.keyPosition} intensity={props.light.key} />
+        {props.items.map((item, i) => {
+          if (Math.abs(i - props.selected) > WINDOW) return null;
+          const look = looks.get(mediaOf(item))!;
+          return (
+            <Card
+              key={item.id}
+              {...props}
+              item={item}
+              x={xs[i] ?? 0}
+              offset={i - props.selected}
+              media={look.media}
+              body={look.body}
+              tag={props.platforms[item.platform]?.short ?? ""}
+            />
+          );
+        })}
+      </Canvas>
+    </div>
+  );
+}
+
+function Card(props: CarouselProps & { item: ItemView; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string }) {
+  const group = useRef<THREE.Group>(null);
+  const shadow = useRef<THREE.Mesh>(null);
+  const focused = props.offset === 0;
+  const m = props.media;
+  const label = useLabelTexture(props.item, m, props.tag);
+  const [top, right, bottom, left] = m.label.inset;
+  const labelW = m.width - left - right;
+  const labelH = m.height - top - bottom;
+
+  useFrame((_, dt) => {
+    const g = group.current;
+    if (!g) return;
+    const k = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
+    const side = Math.sign(props.offset);
+    const target = {
+      x: props.x,
+      z: focused ? props.focusDepth : -props.sideDepth,
+      rx: focused ? props.focusRotation[0] : 0,
+      ry: focused ? props.focusRotation[1] : -side * props.sideTilt,
+      rz: focused ? props.focusRotation[2] : 0,
+      s: focused ? props.focusScale : 1,
+    };
+    g.position.x += (target.x - g.position.x) * k;
+    g.position.z += (target.z - g.position.z) * k;
+    g.rotation.x += (target.rx - g.rotation.x) * k;
+    g.rotation.y += (target.ry - g.rotation.y) * k;
+    g.rotation.z += (target.rz - g.rotation.z) * k;
+    g.scale.setScalar(g.scale.x + (target.s - g.scale.x) * k);
+    if (shadow.current) shadow.current.position.x = g.position.x;
+  });
+
+  const ridges = Array.from({ length: m.ridges }, (_, i) => i);
+  const ridgeTop = m.height / 2 - Math.max(m.notch, 0.06) - 0.02;
+  return (
+    <>
+      <group ref={group} position={[props.x, 0, 0]} onClick={focused ? props.onActivate : undefined}>
+        <mesh geometry={props.body}>
+          <meshStandardMaterial color={m.color} roughness={0.55} metalness={0.05} />
+        </mesh>
+        {ridges.map((i) => (
+          <mesh key={i} position={[-m.notch / 2, ridgeTop - i * 0.05, m.depth / 2 + 0.008]}>
+            <boxGeometry args={[(m.width - m.notch) * 0.62, 0.022, 0.016]} />
+            <meshStandardMaterial color={m.color} roughness={0.35} />
+          </mesh>
+        ))}
+        <mesh position={[(left - right) / 2, (bottom - top) / 2, m.depth / 2 + 0.003]}>
+          <planeGeometry args={[labelW, labelH]} />
+          <meshStandardMaterial map={label} roughness={0.7} />
+        </mesh>
+      </group>
+      {props.shadow > 0 && (
+        <mesh ref={shadow} position={[props.x, -m.height * 0.62, -0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[m.width * 0.5, 32]} />
+          <meshBasicMaterial color="#000000" transparent opacity={props.shadow} depthWrite={false} />
+        </mesh>
+      )}
+    </>
+  );
+}
+
+/** A media body: a rounded rectangle, optionally with a cut top-right corner or stepped-in shoulders, extruded and bevelled. */
+function mediaGeometry(m: Media): THREE.BufferGeometry {
+  const w = m.width / 2;
+  const h = m.height / 2;
+  const r = Math.min(m.radius, w / 2, h / 2);
+  const s = Math.min(m.shoulder, w / 3);
+  const n = Math.min(m.notch, w, h);
+  const shape = new THREE.Shape();
+  shape.moveTo(-w + r, -h);
+  shape.lineTo(w - r, -h);
+  shape.quadraticCurveTo(w, -h, w, -h + r);
+  if (n > 0) {
+    // Cut corner: straight diagonal from the right edge to the top edge.
+    shape.lineTo(w, h - n);
+    shape.lineTo(w - n, h);
+    shape.lineTo(-w + r, h);
+    shape.quadraticCurveTo(-w, h, -w, h - r);
+  } else if (s > 0) {
+    shape.lineTo(w, h - s - r);
+    shape.quadraticCurveTo(w, h - s, w - r, h - s);
+    shape.lineTo(w - s + r, h - s);
+    shape.quadraticCurveTo(w - s, h - s, w - s, h - s + r);
+    shape.lineTo(w - s, h - r);
+    shape.quadraticCurveTo(w - s, h, w - s - r, h);
+    shape.lineTo(-w + s + r, h);
+    shape.quadraticCurveTo(-w + s, h, -w + s, h - r);
+    shape.lineTo(-w + s, h - s + r);
+    shape.quadraticCurveTo(-w + s, h - s, -w + s - r, h - s);
+    shape.lineTo(-w + r, h - s);
+    shape.quadraticCurveTo(-w, h - s, -w, h - s - r);
+  } else {
+    shape.lineTo(w, h - r);
+    shape.quadraticCurveTo(w, h, w - r, h);
+    shape.lineTo(-w + r, h);
+    shape.quadraticCurveTo(-w, h, -w, h - r);
+  }
+  shape.lineTo(-w, -h + r);
+  shape.quadraticCurveTo(-w, -h, -w + r, -h);
+
+  const bevel = Math.min(0.03, m.depth / 4);
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: m.depth - bevel * 2,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 3,
+    curveSegments: 8,
+  });
+  geometry.translate(0, 0, -(m.depth - bevel * 2) / 2);
+  return geometry;
+}
+
+/** The label: cover art, the app's icon over its name, or a generated cover (SDK paintLabel). */
+function useLabelTexture(item: ItemView, m: Media, tag: string): THREE.CanvasTexture {
+  const [top, right, bottom, left] = m.label.inset;
+  const aspect = (m.width - left - right) / (m.height - top - bottom);
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.height = 384;
+    canvas.width = Math.round(384 * aspect);
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }, [aspect]);
+
+  useEffect(() => {
+    const canvas = texture.image as HTMLCanvasElement;
+    const ctx = canvas.getContext("2d")!;
+    const font = getComputedStyle(document.documentElement).getPropertyValue("--k-font").trim() || "monospace";
+    let cancelled = false;
+    const paint = (icon: HTMLImageElement | null, cover: HTMLImageElement | null) => {
+      if (cancelled) return;
+      paintLabel(ctx, canvas.width, canvas.height, {
+        label: item.label,
+        platform: tag,
+        icon,
+        cover,
+        background: m.label.background,
+        text: m.label.text,
+        font,
+        spine: m.label.spine,
+        spineColor: m.label.spineColor,
+      });
+      texture.needsUpdate = true;
+    };
+    paint(null, null);
+    Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([icon, cover]) => {
+      if (icon || cover) paint(icon, cover);
+    });
+    // Repaint once the bundled font is ready, so labels never stay in a fallback face.
+    document.fonts?.ready.then(() => Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([icon, cover]) => paint(icon, cover)));
+    return () => {
+      cancelled = true;
+    };
+  }, [item.icon, item.cover, item.label, tag, m.label.background, m.label.text, m.label.spine, m.label.spineColor, texture]);
+
+  useEffect(() => () => texture.dispose(), [texture]);
+  return texture;
+}

@@ -1,26 +1,33 @@
 import type { AndroidApp, IntentSpec, Item } from "@kasetka/schema";
 import { Context, Effect, Option, Schema } from "effect";
+import type { Platform } from "./media";
 
 /**
  * Capabilities: services the shell provides to extensions. An extension gets only the ones its manifest
- * lists in `permissions` (plus Storage, always scoped to itself) — anything else is simply not in its
+ * lists in `permissions` (plus Storage and State, always scoped to itself) — anything else is simply not in its
  * Effect context. Types here, implementations in the shell.
  */
 
-export type Permission = "apps" | "files" | "launch" | "config" | "shell";
+export type Permission = "apps" | "files" | "launch" | "config" | "library" | "shell" | "net";
+export const permissions: ReadonlyArray<Permission> = ["apps", "files", "launch", "config", "library", "shell", "net"];
 
 /** The native side refused to start something. */
 export class LaunchRefused extends Schema.TaggedError<LaunchRefused>()("LaunchRefused", { target: Schema.String }) {}
+
+/** A network request failed (offline, HTTP error, too big, or a destination outside the allowed folders). */
+export class NetError extends Schema.TaggedError<NetError>()("NetError", { url: Schema.String }) {}
 
 /** permission "apps" — installed apps. */
 export class Apps extends Context.Service<Apps, {
   readonly list: Effect.Effect<ReadonlyArray<AndroidApp>>;
 }>()("kasetka/Apps") {}
 
-/** permission "files" — shared storage (/sdcard), read-only listing. */
+/** permission "files" — shared storage (/sdcard), read-only. */
 export class Files extends Context.Service<Files, {
   /** Files under `dir` (relative to /sdcard, recursive) with one of `extensions`; paths relative to /sdcard. */
   list(dir: string, extensions: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>>;
+  /** URL the UI can show an image under /sdcard by (png, jpg, webp, gif). */
+  url(path: string): string;
 }>()("kasetka/Files") {}
 
 /** permission "launch" — start apps and arbitrary Android intents. */
@@ -35,25 +42,70 @@ export class Config extends Context.Service<Config, {
   read<T>(name: string): Effect.Effect<Option.Option<T>>;
 }>()("kasetka/Config") {}
 
+/** permission "net" — HTTPS requests, and downloads into /sdcard/kasetka/covers/ or the extension's data folder. */
+export class Net extends Context.Service<Net, {
+  /** Body of an HTTPS GET as text (up to a few MB). */
+  get(url: string): Effect.Effect<string, NetError>;
+  /**
+   * Saves an HTTPS resource to `dest`, relative to /sdcard/kasetka/: "covers/…" (shared with the user) or
+   * "data/<extension id>/…". Returns the saved path relative to /sdcard.
+   */
+  download(url: string, dest: string): Effect.Effect<string, NetError>;
+}>()("kasetka/Net") {}
+
 /** Always granted — key/value storage private to the extension (survives restarts and updates). */
 export class Storage extends Context.Service<Storage, {
   get<T>(key: string): Effect.Effect<Option.Option<T>>;
   set(key: string, value: unknown): Effect.Effect<void>;
 }>()("kasetka/Storage") {}
 
-/** permission "shell" — what the launcher is showing, and steering it. */
-export class Shell extends Context.Service<Shell, {
-  /** The item under the cursor. */
-  readonly selected: Effect.Effect<Option.Option<Item>>;
-  readonly currentShelf: Effect.Effect<Option.Option<string>>;
-  moveItem(delta: number): Effect.Effect<void>;
-  moveShelf(delta: number): Effect.Effect<void>;
-  openShelf(id: string): Effect.Effect<void>;
-  /** Starts an item with whichever launcher handles its kind. */
+/** Always granted — UI state specs can bind to. Reads anything; writes only under /ext/<extension id>/. */
+export class State extends Context.Service<State, {
+  /** Any state path, e.g. "/menu/sections" (see `paths`). */
+  read<T>(path: string): Effect.Effect<T | undefined>;
+  /** Writes /ext/<extension id>/<key>. */
+  write(key: string, value: unknown): Effect.Effect<void>;
+}>()("kasetka/State") {}
+
+/** A shelf with its items, as the library holds it. */
+export interface Shelf {
+  id: string;
+  title: string;
+  bar: boolean;
+  items: ReadonlyArray<Item>;
+}
+
+/** permission "library" — the shelves, the platforms, and which item has focus. */
+export class Library extends Context.Service<Library, {
+  readonly shelves: Effect.Effect<ReadonlyArray<Shelf>>;
+  readonly platforms: Effect.Effect<Readonly<Record<string, Platform>>>;
+  /** The item in focus on the open shelf. */
+  readonly focused: Effect.Effect<Option.Option<Item>>;
+  /** Opens a shelf (any, including ones not in the bar). */
+  open(shelfId: string): Effect.Effect<void>;
+  /** Moves focus within the open shelf (clamped). Layouts pass ±1, or ±columns for a grid. */
+  step(delta: number): Effect.Effect<void>;
+  /** Opens the previous (-1) or next (+1) shelf of the bar, wrapping around. */
+  stepShelf(delta: number): Effect.Effect<void>;
+  /** Starts an item with whichever extension launches its kind. */
   launch(item: Item): Effect.Effect<void>;
-  /** Rebuilds all shelves (e.g. after a source's data changed). */
+  /** Rebuilds every shelf (e.g. after a source's data changed). */
   readonly reload: Effect.Effect<void>;
+}>()("kasetka/Library") {}
+
+/** permission "shell" — screens, actions, notices. */
+export class Shell extends Context.Service<Shell, {
+  /** Runs any action by name, e.g. a menu entry's. */
+  run(action: string, params?: unknown): Effect.Effect<void>;
+  /** Opens a screen ("<extension>/<name>") over the current one. */
+  open(screen: string): Effect.Effect<void>;
+  /** Closes the top screen; nothing at home. */
+  readonly back: Effect.Effect<void>;
+  /** Makes a screen the home screen (remembered), e.g. switching layouts. */
+  setHome(screen: string): Effect.Effect<void>;
+  /** A short message on screen. */
+  notify(text: string): Effect.Effect<void>;
 }>()("kasetka/Shell") {}
 
 /** Everything an extension's effects may require; the shell provides the permitted subset. */
-export type Capability = Apps | Files | Launch | Config | Storage | Shell;
+export type Capability = Apps | Files | Launch | Config | Net | Storage | State | Library | Shell;

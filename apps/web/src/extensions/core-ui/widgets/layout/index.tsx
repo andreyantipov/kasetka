@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { css } from "styled-system/css";
 import { z } from "zod";
+import { button, widget } from "@kasetka/sdk";
 import { onPress } from "../../../../shared/input/pad";
-import { button, widget } from "../../../../shared/ui/widget";
 
 const justify = { start: "flex-start", center: "center", end: "flex-end", between: "space-between" } as const;
 const align = { start: "flex-start", center: "center", end: "flex-end" } as const;

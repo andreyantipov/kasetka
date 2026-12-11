@@ -1,0 +1,206 @@
+{
+  "root": "screen",
+  "elements": {
+    "screen": {
+      "type": "Screen",
+      "props": {
+        "direction": "column",
+        "gap": null,
+        "padding": null
+      },
+      "children": [
+        "grid",
+        "menubar",
+        "notice",
+        "bottomLeft",
+        "bottomRight"
+      ],
+      "on": {
+        "left": {
+          "action": "kasetka/step",
+          "params": {
+            "delta": -1
+          }
+        },
+        "right": {
+          "action": "kasetka/step",
+          "params": {
+            "delta": 1
+          }
+        },
+        "up": {
+          "action": "kasetka/step",
+          "params": {
+            "delta": -6
+          }
+        },
+        "down": {
+          "action": "kasetka/step",
+          "params": {
+            "delta": 6
+          }
+        },
+        "l1": {
+          "action": "kasetka/stepShelf",
+          "params": {
+            "delta": -1
+          }
+        },
+        "r1": {
+          "action": "kasetka/stepShelf",
+          "params": {
+            "delta": 1
+          }
+        },
+        "a": {
+          "action": "kasetka/launch",
+          "params": {}
+        },
+        "start": {
+          "action": "kasetka/open",
+          "params": {
+            "screen": "core.ui/menu"
+          }
+        },
+        "b": {
+          "action": "kasetka/openShelf",
+          "params": {
+            "id": "games"
+          }
+        },
+        "y": {
+          "action": "kasetka/openShelf",
+          "params": {
+            "id": "apps"
+          }
+        },
+        "select": {
+          "action": "kasetka/reload",
+          "params": {}
+        }
+      }
+    },
+    "grid": {
+      "type": "CoverGrid",
+      "props": {
+        "items": {
+          "$state": "/library/current/items"
+        },
+        "selected": {
+          "$state": "/library/current/index"
+        },
+        "platforms": {
+          "$state": "/library/platforms"
+        },
+        "columns": 6
+      },
+      "on": {
+        "activate": {
+          "action": "kasetka/launch",
+          "params": {}
+        }
+      }
+    },
+    "menubar": {
+      "type": "MenuBar",
+      "props": {
+        "shelves": {
+          "$state": "/library/bar"
+        },
+        "value": {
+          "$bindState": "/focus/shelf"
+        },
+        "label": "Shelves",
+        "prevButton": "l1",
+        "nextButton": "r1",
+        "menuOpen": {
+          "$state": "/nav/overlay"
+        }
+      },
+      "children": [
+        "battery",
+        "clock"
+      ],
+      "on": {
+        "menu": {
+          "action": "kasetka/open",
+          "params": {
+            "screen": "core.ui/menu"
+          }
+        }
+      }
+    },
+    "clock": {
+      "type": "Clock",
+      "props": {
+        "tone": "plain",
+        "hour12": false,
+        "date": true
+      }
+    },
+    "battery": {
+      "type": "Battery",
+      "props": {
+        "tone": "plain"
+      }
+    },
+    "notice": {
+      "type": "Notice",
+      "props": {
+        "notice": {
+          "$state": "/notice"
+        }
+      }
+    },
+    "bottomLeft": {
+      "type": "Corner",
+      "props": {
+        "position": "bottom-left",
+        "inset": "12px",
+        "gap": null
+      },
+      "children": [
+        "title"
+      ]
+    },
+    "title": {
+      "type": "Pill",
+      "props": {
+        "text": {
+          "$state": "/library/current/item/label"
+        },
+        "button": "a",
+        "tone": "light",
+        "size": "md",
+        "maxWidth": "55vw"
+      }
+    },
+    "bottomRight": {
+      "type": "Corner",
+      "props": {
+        "position": "bottom-right",
+        "inset": "12px",
+        "gap": null
+      },
+      "children": [
+        "hints"
+      ]
+    },
+    "hints": {
+      "type": "HintBar",
+      "props": {
+        "tone": "light",
+        "hints": [
+          {
+            "button": "start",
+            "label": "Menu"
+          },
+          {
+            "button": "y",
+            "label": "Apps"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,10 +1,10 @@
-import { action, defineExtension, type Item, itemId, Shell, Storage } from "@kasetka/sdk";
+import { action, defineExtension, type Item, itemId, Library, Shell, Storage } from "@kasetka/sdk";
 import { Effect, Option } from "effect";
 import { z } from "zod";
 
 /**
- * Favorites: X pins whatever is selected (an app, a ROM, anything) to a Favorites shelf; X again unpins it.
- * Shows the three main contribution points: a source, an action, and a default button binding.
+ * Favorites: X pins whatever has focus (an app, a ROM, anything) to a ★ shelf; X again unpins it.
+ * Shows the main contribution points: a source, a shelf, an action, a menu entry and a default button binding.
  */
 const load = Effect.gen(function* () {
   return Option.getOrElse(yield* (yield* Storage).get<Item[]>("items"), () => [] as Item[]);
@@ -13,7 +13,7 @@ const load = Effect.gen(function* () {
 export default defineExtension({
   id: "favorites",
   name: "Favorites",
-  permissions: ["shell"],
+  permissions: ["library", "shell"],
 
   sources: {
     items: {
@@ -27,21 +27,23 @@ export default defineExtension({
   actions: {
     toggle: action({
       params: z.object({}),
-      description: "Pin or unpin the selected item.",
+      description: "Pin or unpin the focused item.",
       run: () =>
         Effect.gen(function* () {
-          const shell = yield* Shell;
-          const selected = yield* shell.selected;
-          if (Option.isNone(selected)) return;
-          const item = selected.value;
+          const library = yield* Library;
+          const focused = yield* library.focused;
+          if (Option.isNone(focused)) return;
+          const { cover: _, ...item } = focused.value; // covers are looked up again on every reload
           const items = yield* load;
-          const id = itemId(item);
-          const next = items.some((i) => itemId(i) === id) ? items.filter((i) => itemId(i) !== id) : [item, ...items];
-          yield* (yield* Storage).set("items", next);
-          yield* shell.reload;
+          const id = itemId(item as Item);
+          const pinned = items.some((i) => itemId(i) === id);
+          yield* (yield* Storage).set("items", pinned ? items.filter((i) => itemId(i) !== id) : [item, ...items]);
+          yield* library.reload;
+          yield* (yield* Shell).notify(pinned ? `Unpinned ${item.title}` : `★ ${item.title}`);
         }),
     }),
   },
 
+  menu: [{ section: "Library", title: "★ Favorites", action: "kasetka/openShelf", params: { id: "favorites" } }],
   bindings: { x: { action: "favorites/toggle" } },
 });

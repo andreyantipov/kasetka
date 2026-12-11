@@ -9,6 +9,10 @@ export interface NativeApi {
   launchApp(packageName: string): boolean;
   launchIntent(json: string): boolean;
   readConfig(name: string): string | null | undefined;
+  /** HTTPS GET in the background; answers through window.kasetka.onNet(id, ok, body). */
+  httpGet(url: string, id: string): void;
+  /** HTTPS download to a path under /sdcard/kasetka/{covers,data}/; answers onNet(id, ok, savedPath). */
+  download(url: string, dest: string, id: string): void;
 }
 
 declare global {
@@ -17,10 +21,37 @@ declare global {
   }
 }
 
+/** Where the Android shell serves images from /sdcard (MediaHandler.kt). */
+export const MEDIA_BASE = "/media/";
+
 /** The native side refused to start something (package missing, intent unresolvable). */
 export class LaunchRefused extends Schema.TaggedError<LaunchRefused>()("LaunchRefused", {
   target: Schema.String,
 }) {}
+
+/** A background request failed. */
+export class RequestFailed extends Schema.TaggedError<RequestFailed>()("RequestFailed", { url: Schema.String }) {}
+
+type NetCallback = (ok: boolean, payload: string) => void;
+const pending = new Map<string, NetCallback>();
+let nextId = 0;
+
+/** Wires window.kasetka.onNet once; native calls it when a request finishes. */
+function netCall(start: (id: string) => void, url: string): Effect.Effect<string, RequestFailed> {
+  window.kasetka = {
+    ...window.kasetka,
+    onNet: (id: string, ok: boolean, payload: string) => {
+      pending.get(id)?.(ok, payload);
+      pending.delete(id);
+    },
+  };
+  return Effect.callback<string, RequestFailed>((resume) => {
+    const id = `n${nextId++}`;
+    pending.set(id, (ok, payload) => resume(ok ? Effect.succeed(payload) : Effect.fail(new RequestFailed({ url }))));
+    start(id);
+    return Effect.sync(() => pending.delete(id));
+  });
+}
 
 /** The only door to Android. Swap the layer to run on a desktop browser or in tests. */
 export class NativeBridge extends Context.Service<NativeBridge, {
@@ -31,6 +62,9 @@ export class NativeBridge extends Context.Service<NativeBridge, {
   launchIntent(intent: IntentSpec): Effect.Effect<void, LaunchRefused>;
   /** Raw text of /sdcard/kasetka/<name>, if present. */
   readConfig(name: string): Effect.Effect<Option.Option<string>>;
+  httpGet(url: string): Effect.Effect<string, RequestFailed>;
+  /** `dest` relative to /sdcard/kasetka/; returns the saved path relative to /sdcard. */
+  download(url: string, dest: string): Effect.Effect<string, RequestFailed>;
 }>()("kasetka/shared/native/NativeBridge") {
   static fromApi(api: NativeApi) {
     return NativeBridge.of({
@@ -41,6 +75,8 @@ export class NativeBridge extends Context.Service<NativeBridge, {
         api.launchIntent(JSON.stringify(intent)) ? Effect.void : Effect.fail(new LaunchRefused({ target: intent.package })),
       // The Android bridge returns undefined for a Java null.
       readConfig: (name) => Effect.sync(() => Option.fromNullishOr(api.readConfig(name))),
+      httpGet: (url) => netCall((id) => api.httpGet(url, id), url),
+      download: (url, dest) => netCall((id) => api.download(url, dest, id), url),
     });
   }
 

@@ -2,8 +2,8 @@ import { useBoundProp } from "@json-render/react";
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
 import { css } from "styled-system/css";
 import { z } from "zod";
-import { Badge } from "../../../../shared/ui/Pill";
-import { button, shelfList, widget } from "../../../../shared/ui/widget";
+import { Badge, button, widget } from "@kasetka/sdk";
+import { shelfList } from "../props";
 
 export const ShelfTabs = widget(
   {

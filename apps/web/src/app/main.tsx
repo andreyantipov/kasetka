@@ -1,35 +1,43 @@
 import type { Spec } from "@json-render/core";
 import { JSONUIProvider, Renderer } from "@json-render/react";
-import { Effect, Option } from "effect";
-import { StrictMode } from "react";
+import { Effect } from "effect";
+import { StrictMode, useMemo, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/space-mono/400.css";
 import "@fontsource/space-mono/700.css";
-import { Host } from "../host/Host";
+import { Host, type Installed } from "../host/Host";
 import { filterDisabled, loadExternal } from "../host/loader";
-import { store } from "../host/store";
 import { Theme } from "../host/Theme";
-import { applyBindings, buildUi, findScreen } from "../host/ui";
-import { DeviceConfig } from "../shared/config/DeviceConfig";
+import { applyBindings, buildUi } from "../host/ui";
+import { nav, store } from "../host/view";
 import { installPad } from "../shared/input/pad";
 import { builtins } from "./builtins";
 import "./index.css";
 import { runtime } from "./runtime";
 
+/** Home (the chosen layout) with any open screens (the menu) stacked over it. */
+function Screens({ screens, installed, registry }: { screens: Readonly<Record<string, unknown>>; installed: ReadonlyArray<Installed>; registry: never }) {
+  const { home, stack } = useSyncExternalStore(store.subscribe, nav);
+  const homeSpec = useMemo(() => (screens[home] ? applyBindings(screens[home] as Spec, installed) : null), [home, screens, installed]);
+  if (!homeSpec) return <p style={{ padding: 24 }}>No layout installed.</p>;
+  return (
+    <>
+      <Renderer key={home} spec={homeSpec} registry={registry} />
+      {stack.map((name) => (screens[name] ? <Renderer key={name} spec={screens[name] as Spec} registry={registry} /> : null))}
+    </>
+  );
+}
+
 const boot = Effect.gen(function* () {
   const host = yield* Host;
   const theme = yield* Theme;
-  const config = yield* DeviceConfig;
 
   yield* host.install(yield* filterDisabled([...builtins, ...(yield* loadExternal)]));
   yield* theme.reload;
   yield* host.reload;
 
   const installed = yield* host.installed;
-  // A screen spec on the device (/sdcard/kasetka/ui/home.json) wins over the one extensions contribute.
-  const custom = yield* config.read<Spec>("ui/home.json");
-  const home = Option.getOrElse(custom, () => findScreen(installed, "home"));
-  if (!home) return yield* Effect.logError("no extension contributes a home screen");
+  const screens = yield* host.screens;
   const ui = buildUi(installed, (name, params) => runtime.runPromise(host.runAction(name, params)));
 
   installPad();
@@ -41,7 +49,7 @@ const boot = Effect.gen(function* () {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <JSONUIProvider registry={ui.registry} store={store} handlers={ui.handlers(() => undefined, () => store.getSnapshot())}>
-        <Renderer spec={applyBindings(home, installed)} registry={ui.registry} />
+        <Screens screens={screens} installed={installed} registry={ui.registry as never} />
       </JSONUIProvider>
     </StrictMode>,
   );

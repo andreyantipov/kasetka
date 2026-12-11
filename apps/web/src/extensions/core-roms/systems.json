@@ -1,0 +1,157 @@
+{
+  "gb": {
+    "title": "Game Boy",
+    "short": "GB",
+    "libretro": "Nintendo - Game Boy",
+    "media": {
+      "width": 1.24,
+      "height": 1.42,
+      "depth": 0.2,
+      "radius": 0.05,
+      "notch": 0.16,
+      "shoulder": 0,
+      "ridges": 4,
+      "color": "#a7a6a1",
+      "label": {
+        "inset": [
+          0.36,
+          0.13,
+          0.2,
+          0.13
+        ],
+        "background": "#ece8dc",
+        "text": "#1d1c22",
+        "spine": 0,
+        "spineColor": "#000"
+      }
+    },
+    "roms": {
+      "dir": "ROMs/gb",
+      "extensions": [
+        "gb",
+        "zip"
+      ],
+      "emulator": "retroarch",
+      "args": {
+        "core": "gambatte"
+      }
+    }
+  },
+  "gbc": {
+    "title": "Game Boy Color",
+    "short": "GBC",
+    "libretro": "Nintendo - Game Boy Color",
+    "media": {
+      "width": 1.24,
+      "height": 1.42,
+      "depth": 0.2,
+      "radius": 0.05,
+      "notch": 0.16,
+      "shoulder": 0,
+      "ridges": 4,
+      "color": "#3a3840",
+      "label": {
+        "inset": [
+          0.36,
+          0.13,
+          0.2,
+          0.13
+        ],
+        "background": "#ece8dc",
+        "text": "#1d1c22",
+        "spine": 0,
+        "spineColor": "#000"
+      }
+    },
+    "roms": {
+      "dir": "ROMs/gbc",
+      "extensions": [
+        "gbc",
+        "zip"
+      ],
+      "emulator": "retroarch",
+      "args": {
+        "core": "gambatte"
+      }
+    }
+  },
+  "gba": {
+    "title": "Game Boy Advance",
+    "short": "GBA",
+    "libretro": "Nintendo - Game Boy Advance",
+    "media": {
+      "width": 1.78,
+      "height": 1.08,
+      "depth": 0.17,
+      "radius": 0.07,
+      "notch": 0,
+      "shoulder": 0.1,
+      "ridges": 0,
+      "color": "#56555d",
+      "label": {
+        "inset": [
+          0.2,
+          0.15,
+          0.12,
+          0.15
+        ],
+        "background": "#ece8dc",
+        "text": "#1d1c22",
+        "spine": 0,
+        "spineColor": "#000"
+      }
+    },
+    "roms": {
+      "dir": "ROMs/gba",
+      "extensions": [
+        "gba",
+        "zip"
+      ],
+      "emulator": "retroarch",
+      "args": {
+        "core": "mgba"
+      }
+    }
+  },
+  "psx": {
+    "title": "PlayStation",
+    "short": "PS1",
+    "libretro": "Sony - PlayStation",
+    "media": {
+      "width": 1.6,
+      "height": 1.42,
+      "depth": 0.1,
+      "radius": 0.025,
+      "notch": 0,
+      "shoulder": 0,
+      "ridges": 0,
+      "color": "#1c1c21",
+      "label": {
+        "inset": [
+          0.035,
+          0.035,
+          0.035,
+          0.035
+        ],
+        "background": "#ece8dc",
+        "text": "#1d1c22",
+        "spine": 0.09,
+        "spineColor": "#0d0d10"
+      }
+    },
+    "roms": {
+      "dir": "ROMs/psx",
+      "extensions": [
+        "chd",
+        "cue",
+        "iso",
+        "pbp",
+        "m3u"
+      ],
+      "emulator": "retroarch",
+      "args": {
+        "core": "pcsx_rearmed"
+      }
+    }
+  }
+}

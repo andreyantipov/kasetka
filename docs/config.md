@@ -12,18 +12,20 @@ The launcher reloads these files when it comes back to the foreground.
 ## library.json
 
 Rules that build the shelves; the bundled default is `apps/web/src/host/library.json`. A shelf gets items from
-any mix of `items` (explicit), `apps` (installed apps by `include` list, declared `category`, or the `rest`)
-and `roms` (files in a folder, started via an emulator). Empty shelves are hidden; `hide` drops packages everywhere.
+any mix of `items` (explicit), `apps` (installed apps by `include` list, declared `category`, or the `rest`),
+`roms` (files in a folder) and `source`/`sources` (extensions, e.g. `core.roms/all` = every console in systems.json).
+Specific app filters match on every shelf that asks, so a game can be under Games and Android. `"bar": false` keeps
+a shelf out of the top bar; it is then in the menu. Empty shelves are hidden; `hide` drops packages everywhere.
 
 ```json
 {
   "version": 1,
   "hide": ["com.adups.fota"],
   "shelves": [
-    { "id": "games", "title": "Games", "apps": { "include": ["is.xyz.vcmi"], "category": ["game"] } },
-    { "id": "gba", "title": "GBA", "roms": { "dir": "ROMs/gba", "extensions": ["gba", "zip"], "emulator": "retroarch", "args": { "core": "mgba" } } },
+    { "id": "games", "title": "Games", "apps": { "include": ["is.xyz.vcmi"], "category": ["game"] }, "sources": [{ "from": "core.roms/all" }] },
     { "id": "apps", "title": "Apps", "apps": { "rest": true, "system": false } },
-    { "id": "system", "title": "System", "apps": { "rest": true } }
+    { "id": "system", "title": "System", "apps": { "rest": true } },
+    { "id": "gba", "title": "Game Boy Advance", "bar": false, "source": { "from": "core.roms/system", "params": { "id": "gba" } } }
   ]
 }
 ```
@@ -51,3 +53,11 @@ Screen specs (layout, components, button bindings); see AGENTS.md.
 
 Third-party extensions live in `extensions/<id>/` (manifest.json + bundle); `extensions.json` can disable any,
 built-ins included: `{ "disabled": ["favorites"] }`. See docs/extensions.md.
+
+## ui.json, systems.json, covers/
+
+- `ui.json`: `{ "home": "grid/home" }` pins the home layout (otherwise the one last picked in the menu).
+- `systems.json`: consoles merged over the bundled ones by key (`apps/web/src/extensions/core-roms/systems.json`):
+  title, short name, libretro name, `media` (the cartridge/case shape) and `roms` (dir, extensions, emulator, args).
+- `covers/<platform>/<game file name>.png` (or an image next to the ROM with the same name): a game's cover.
+  Menu → Covers → Download missing covers fills this folder from libretro-thumbnails.

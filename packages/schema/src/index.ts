@@ -24,20 +24,23 @@ export interface Library {
 }
 
 /**
- * One shelf. Its items come from any combination of:
+ * One shelf. Its items come from any combination of, in this order:
  * - `items`: listed explicitly;
- * - `apps`: installed apps matching a filter. An app lands on the first shelf whose filter claims it;
+ * - `apps`: installed apps matching a filter;
  * - `roms`: files found in a folder, started with an emulator from emulators.json;
- * - `source`: items produced by an extension's source, e.g. { "from": "favorites/items" }.
+ * - `source` / `sources`: items produced by extensions' sources, e.g. { "from": "core.roms/all" }.
  * Shelves that end up empty are not shown.
  */
 export interface ShelfRule {
   id: string;
   title: string;
+  /** false: not in the top bar, only in the menu (e.g. one shelf per platform). Default true. */
+  bar?: boolean;
   items?: Item[];
   apps?: AppFilter;
   roms?: RomSource;
   source?: SourceRef;
+  sources?: SourceRef[];
 }
 
 /** "<extension id>/<source name>" plus whatever parameters that source accepts. */
@@ -46,6 +49,10 @@ export interface SourceRef {
   params?: Record<string, unknown>;
 }
 
+/**
+ * Which installed apps a shelf shows. `include` and `category` match on every shelf that asks (an app can be both
+ * under Games and Android); `rest` takes every app that no such filter matched.
+ */
 export interface AppFilter {
   /** These packages, in this order. */
   include?: string[];
@@ -53,11 +60,13 @@ export interface AppFilter {
   category?: string[];
   /** Restrict `rest` to system (true) or user-installed (false) apps. */
   system?: boolean;
-  /** Every app no earlier shelf claimed. */
+  /** Every app no `include`/`category` filter matched (and no earlier `rest` shelf took). */
   rest?: boolean;
 }
 
 export interface RomSource {
+  /** Platform id the ROMs belong to (decides their media shape and cover lookup), e.g. "gba". */
+  platform?: string;
   /** Folder relative to /sdcard, e.g. "ROMs/gba". Scanned recursively. */
   dir: string;
   /** Lowercase extensions without dots. */
@@ -68,11 +77,20 @@ export interface RomSource {
   args?: Record<string, string>;
 }
 
+/** What every item may carry besides its kind: the platform it belongs to and a cover image URL. */
+interface ItemBase {
+  title: string;
+  /** Platform id ("android", "gb", "psx", …): decides its media shape (cartridge, disc case, SD card). */
+  platform?: string;
+  /** Cover art URL; extensions' `artwork` fills it in, layouts generate one when it is missing. */
+  cover?: string;
+}
+
 export type Item =
-  | { kind: "app"; title: string; package: string; icon?: string }
-  | { kind: "rom"; title: string; path: string; emulator: string; args?: Record<string, string> }
+  | (ItemBase & { kind: "app"; package: string; icon?: string })
+  | (ItemBase & { kind: "rom"; path: string; emulator: string; args?: Record<string, string> })
   /** Anything an extension defines; started by the launcher registered for `type`. */
-  | { kind: "custom"; type: string; id: string; title: string; icon?: string; data?: unknown };
+  | (ItemBase & { kind: "custom"; type: string; id: string; icon?: string; data?: unknown });
 
 /** Launchers are looked up by this key: "app", "rom", or a custom item's `type`. */
 export const launcherKey = (item: Item): string => (item.kind === "custom" ? item.type : item.kind);
@@ -110,7 +128,7 @@ export interface ExtensionManifest {
   description?: string;
   /** ES module (built with @kasetka/sdk/vite) whose default export is the extension. */
   main: string;
-  /** Capabilities the extension needs: "apps" | "files" | "launch" | "config" | "shell". */
+  /** Capabilities the extension needs: "apps" | "files" | "launch" | "config" | "library" | "shell" | "net". */
   permissions?: string[];
 }
 
@@ -118,4 +136,9 @@ export interface ExtensionManifest {
 export interface ExtensionsConfig {
   /** Extension ids not to load (built-in ones included). */
   disabled?: string[];
+}
+
+/** /sdcard/kasetka/ui.json — which installed screen is home, e.g. { "home": "grid/home" }. */
+export interface UiConfig {
+  home?: string;
 }

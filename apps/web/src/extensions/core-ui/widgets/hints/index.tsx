@@ -1,14 +1,12 @@
-import { css } from "styled-system/css";
+import { button, Pill as PillView, tone, widget } from "@kasetka/sdk";
 import { z } from "zod";
-import { Pill as PillView } from "../../../../shared/ui/Pill";
-import { button, tone, widget } from "../../../../shared/ui/widget";
 
 export const Pill = widget(
   {
-    props: z.object({ text: z.string(), button: button.nullable(), tone, size: z.enum(["sm", "md"]).nullable() }),
-    description: "Rounded label, optionally led by a controller-button badge. Use for titles and hints.",
+    props: z.object({ text: z.string(), button: button.nullable(), tone, size: z.enum(["sm", "md"]).nullable(), maxWidth: z.string().nullable().optional() }),
+    description: "Rounded label, optionally led by a controller-button badge. Use for titles and hints; text past `maxWidth` (CSS length) ends in an ellipsis.",
   },
-  ({ props }) => (props.text ? <PillView {...props} /> : null),
+  ({ props }) => (props.text ? <PillView {...props} maxWidth={props.maxWidth ?? undefined} /> : null),
 );
 
 export const HintBar = widget(
@@ -17,7 +15,7 @@ export const HintBar = widget(
     description: "Row of controller hints as pills, e.g. A Play, B Back.",
   },
   ({ props }) => (
-    <div className={css({ display: "flex", gap: "2" })}>
+    <div style={{ display: "flex", gap: "0.5rem" }}>
       {props.hints.map((hint) => (
         <PillView key={hint.button} text={hint.label} button={hint.button} tone={props.tone} />
       ))}

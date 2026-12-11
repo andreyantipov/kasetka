@@ -14,15 +14,19 @@ export interface PadEvent {
 
 type Listener = (button: Button) => void;
 
-const listeners = new Set<Listener>();
+/** A stack: only the most recently added listener (the top screen, e.g. an open menu) gets presses. */
+const listeners: Listener[] = [];
 
 export function onPress(listener: Listener): () => void {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  listeners.push(listener);
+  return () => {
+    const i = listeners.lastIndexOf(listener);
+    if (i >= 0) listeners.splice(i, 1);
+  };
 }
 
 function press(button: Button): void {
-  for (const listener of listeners) listener(button);
+  listeners.at(-1)?.(button);
 }
 
 const keyboard: Record<string, Button> = {
@@ -34,6 +38,11 @@ const keyboard: Record<string, Button> = {
   Escape: "b",
   q: "l1",
   e: "r1",
+  x: "x",
+  y: "y",
+  m: "start",
+  Tab: "start",
+  r: "select",
 };
 
 /** Called by the Android shell (GamepadForwarder.kt) and, in a browser, by the keyboard. */
@@ -47,7 +56,9 @@ export function installPad(): void {
   };
   window.addEventListener("keydown", (e) => {
     const button = keyboard[e.key];
-    if (button && !e.repeat) press(button);
+    if (!button || e.repeat) return;
+    e.preventDefault();
+    press(button);
   });
 }
 
@@ -57,6 +68,7 @@ declare global {
       onPad?: (event: PadEvent) => void;
       onBack?: () => void;
       onResume?: () => void;
+      onNet?: (id: string, ok: boolean, payload: string) => void;
     };
   }
 }

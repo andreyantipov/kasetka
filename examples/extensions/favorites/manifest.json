@@ -1,8 +1,11 @@
 {
   "id": "favorites",
   "name": "Favorites",
-  "version": "0.1.0",
-  "description": "Press X on anything to pin it to a Favorites shelf.",
+  "version": "0.2.0",
+  "description": "Press X on anything to pin it to a \u2605 shelf.",
   "main": "index.js",
-  "permissions": ["shell"]
+  "permissions": [
+    "library",
+    "shell"
+  ]
 }

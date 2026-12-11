@@ -1,0 +1,126 @@
+import { useBoundProp } from "@json-render/react";
+import { button, Logo, widget } from "@kasetka/sdk";
+import { useEffect, useRef, useState } from "react";
+import { css } from "styled-system/css";
+import { z } from "zod";
+import { onPress } from "../../../../shared/input/pad";
+
+/** Full-screen layer for screens opened over home: takes every button while it is open, dims what is below. */
+export const Overlay = widget(
+  {
+    props: z.object({ dim: z.number().nullable() }),
+    slots: ["default"],
+    events: [...button.options, "dismiss"],
+    description: "Root for screens opened over home (menus, dialogs). Receives every gamepad button as an event while open; tapping outside emits `dismiss`.",
+  },
+  ({ props, children, emit }) => {
+    useEffect(() => onPress((b) => emit(b)), [emit]);
+    return (
+      <div
+        className={css({ position: "fixed", inset: 0, zIndex: 10 })}
+        style={{ background: `rgba(0,0,0,${props.dim ?? 0.2})` }}
+        onClick={(e) => e.target === e.currentTarget && emit("dismiss")}
+      >
+        {children}
+      </div>
+    );
+  },
+);
+
+const entry = z.object({ title: z.string(), action: z.string(), params: z.record(z.string(), z.unknown()).optional(), checked: z.boolean().optional() });
+
+/** A dropdown under the logo, like a desktop menu: sections of entries, one highlighted. */
+export const Menu = widget(
+  {
+    props: z.object({
+      sections: z.array(z.object({ title: z.string(), entries: z.array(entry) })),
+      /** Highlighted entry, counted across sections. */
+      index: z.number().nullable(),
+    }),
+    events: ["select"],
+    description: "Dropdown menu panel under the logo: sections (bind to /menu/sections) with entries; `index` ($bindState) is the highlighted entry across all sections. Tapping an entry highlights it and emits `select`.",
+  },
+  ({ props, emit, bindings }) => {
+    const panel = useRef<HTMLDivElement>(null);
+    const [bound, setIndex] = useBoundProp(props.index, bindings?.index);
+    const index = bound ?? 0;
+    useEffect(() => {
+      panel.current?.querySelector<HTMLElement>(`[data-entry="${index}"]`)?.scrollIntoView({ block: "nearest" });
+    }, [index]);
+    let n = 0;
+    return (
+      <div
+        ref={panel}
+        className={css({ position: "absolute", top: "32px", left: "6px", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", borderRadius: "lg", padding: "1.5", fontSize: "sm", scrollbarWidth: "none" })}
+        style={{
+          background: "var(--k-bar)",
+          color: "var(--k-bar-fg)",
+          backdropFilter: "blur(24px) saturate(1.6)",
+          WebkitBackdropFilter: "blur(24px) saturate(1.6)",
+          boxShadow: "0 12px 40px rgba(0,0,0,0.35), 0 0 0 1px var(--k-bar-edge)",
+        }}
+      >
+        <div className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", fontWeight: "bold" })}>
+          <Logo size={13} /> kasetka
+        </div>
+        {props.sections.map((section) => (
+          <div key={section.title}>
+            <div className={css({ height: "1px", marginBlock: "1", marginInline: "2" })} style={{ background: "var(--k-bar-edge)" }} />
+            <div className={css({ paddingInline: "2.5", paddingBlock: "1", fontSize: "xs", opacity: 0.55 })}>{section.title}</div>
+            {section.entries.map((e) => {
+              const i = n++;
+              const active = i === index;
+              return (
+                <div
+                  key={`${section.title}/${e.title}`}
+                  data-entry={i}
+                  onClick={() => {
+                    setIndex(i);
+                    // Let the bound index land in state before the action reads it.
+                    setTimeout(() => emit("select"), 0);
+                  }}
+                  className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", borderRadius: "md", cursor: "pointer", whiteSpace: "nowrap" })}
+                  style={active ? { background: "var(--k-accent)", color: "#fff" } : undefined}
+                >
+                  <span className={css({ width: "1em", flex: "none", textAlign: "center" })}>{e.checked ? "✓" : ""}</span>
+                  <span className={css({ overflow: "hidden", textOverflow: "ellipsis" })}>{e.title}</span>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    );
+  },
+);
+
+/** A short message (bind to /notice) that shows for a few seconds under the bar. */
+export const Notice = widget(
+  {
+    props: z.object({ notice: z.object({ text: z.string(), at: z.number() }).nullable() }),
+    description: "Transient message under the top bar; shows whenever /notice changes.",
+  },
+  ({ props }) => {
+    const [visible, setVisible] = useState(false);
+    useEffect(() => {
+      if (!props.notice) return;
+      setVisible(true);
+      const t = setTimeout(() => setVisible(false), 2800);
+      return () => clearTimeout(t);
+    }, [props.notice?.at]);
+    if (!props.notice) return null;
+    return (
+      <div
+        className={css({ position: "absolute", top: "40px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
+        style={{
+          background: "var(--k-pill-dark)",
+          color: "var(--k-pill-dark-fg)",
+          opacity: visible ? 1 : 0,
+          transform: `translate(-50%, ${visible ? 0 : -8}px)`,
+        }}
+      >
+        {props.notice.text}
+      </div>
+    );
+  },
+);

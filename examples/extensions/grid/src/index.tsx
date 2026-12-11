@@ -1,0 +1,98 @@
+import { defineExtension, type ItemView, loadImage, paintLabel, widget } from "@kasetka/sdk";
+import { useEffect, useRef } from "react";
+import { z } from "zod";
+import home from "./home.json";
+
+/**
+ * A second layout, written as a third-party extension: the open shelf as a flat grid of covers.
+ * It uses only @kasetka/sdk, the shell's state contract (/library/...) and core.ui's widgets — no shell code.
+ */
+
+const itemView = z.object({ id: z.string(), label: z.string(), kind: z.string(), platform: z.string(), icon: z.string(), cover: z.string() });
+
+/** "var(--k-x)" → its current value, for canvas drawing. */
+const css = (v: string) => {
+  const m = /^var\((--[\w-]+)\)$/.exec(v);
+  return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : v;
+};
+
+function Tile({ item, tag, selected, onClick }: { item: ItemView; tag: string; selected: boolean; onClick: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const tile = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c) return;
+    const ctx = c.getContext("2d")!;
+    let live = true;
+    const paint = (icon: HTMLImageElement | null, cover: HTMLImageElement | null) =>
+      live &&
+      paintLabel(ctx, c.width, c.height, {
+        label: item.label,
+        platform: tag,
+        icon,
+        cover,
+        background: css("var(--k-cart-label)"),
+        text: css("var(--k-cart-label-fg)"),
+        font: css("var(--k-font)") || "monospace",
+      });
+    paint(null, null);
+    Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([i, co]) => (i || co) && paint(i, co));
+    return () => {
+      live = false;
+    };
+  }, [item.label, item.icon, item.cover, tag]);
+  useEffect(() => {
+    if (selected) tile.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selected]);
+  return (
+    <div
+      ref={tile}
+      onClick={onClick}
+      style={{
+        borderRadius: 10,
+        overflow: "hidden",
+        transform: selected ? "scale(1.06)" : "none",
+        transition: "transform 140ms, box-shadow 140ms",
+        boxShadow: selected ? "0 0 0 3px var(--k-accent), 0 10px 24px rgba(0,0,0,0.35)" : "0 2px 6px rgba(0,0,0,0.2)",
+        cursor: "pointer",
+      }}
+    >
+      <canvas ref={canvas} width={240} height={320} style={{ display: "block", width: "100%", height: "auto" }} />
+    </div>
+  );
+}
+
+const CoverGrid = widget(
+  {
+    props: z.object({
+      items: z.array(itemView),
+      selected: z.number(),
+      platforms: z.record(z.string(), z.object({ short: z.string() }).passthrough()),
+      columns: z.number(),
+    }),
+    events: ["activate"],
+    description: "The open shelf as a grid of covers, `columns` wide; the selected one is outlined. Tapping it emits `activate`.",
+  },
+  ({ props, emit }) => (
+    <div style={{ position: "absolute", inset: "30px 0 0 0", overflowY: "auto", scrollbarWidth: "none", scrollPadding: "16px 0 96px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${props.columns}, 1fr)`, gap: 14, padding: "18px 24px 110px" }}>
+        {props.items.map((item, i) => (
+          <Tile
+            key={item.id}
+            item={item}
+            tag={props.platforms[item.platform]?.short ?? ""}
+            selected={i === props.selected}
+            onClick={() => i === props.selected && emit("activate")}
+          />
+        ))}
+      </div>
+    </div>
+  ),
+);
+
+export default defineExtension({
+  id: "grid",
+  name: "Grid",
+  widgets: { CoverGrid },
+  screens: { home },
+});

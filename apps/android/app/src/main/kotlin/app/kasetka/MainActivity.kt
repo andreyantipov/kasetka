@@ -17,6 +17,8 @@ import androidx.webkit.WebViewClientCompat
 import app.kasetka.bridge.Bridge
 import app.kasetka.bridge.ExtensionsHandler
 import app.kasetka.bridge.IconHandler
+import app.kasetka.bridge.MediaHandler
+import org.json.JSONObject
 import app.kasetka.input.GamepadForwarder
 
 /**
@@ -36,6 +38,7 @@ class MainActivity : Activity() {
         val assets = WebViewAssetLoader.Builder()
             .addPathHandler(IconHandler.PATH, IconHandler(this))
             .addPathHandler(ExtensionsHandler.PATH, ExtensionsHandler())
+            .addPathHandler(MediaHandler.PATH, MediaHandler())
             .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
@@ -71,7 +74,11 @@ class MainActivity : Activity() {
                     return true
                 }
             }
-            addJavascriptInterface(Bridge(this@MainActivity), "KasetkaNative")
+            addJavascriptInterface(Bridge(this@MainActivity) { id, ok, payload ->
+                // JSONObject.quote makes any body a safe JS string literal.
+                val js = "window.kasetka?.onNet?.(${JSONObject.quote(id)}, $ok, ${JSONObject.quote(payload)})"
+                runOnUiThread { evaluateJavascript(js, null) }
+            }, "KasetkaNative")
         }
         gamepad = GamepadForwarder(webView)
 

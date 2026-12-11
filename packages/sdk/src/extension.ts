@@ -4,6 +4,8 @@ import type { Effect } from "effect";
 import type { ReactNode } from "react";
 import type { z } from "zod";
 import type { Capability, Permission } from "./capabilities";
+import type { Platform } from "./media";
+import type { MenuEntry } from "./state";
 
 /** Controller buttons, as used in specs and bindings. */
 export type Button = "a" | "b" | "x" | "y" | "l1" | "r1" | "l2" | "r2" | "start" | "select" | "up" | "down" | "left" | "right";
@@ -40,6 +42,12 @@ export interface Action<P extends z.ZodType = z.ZodType> {
 
 export const action = <P extends z.ZodType>(a: Action<P>): Action<P> => a;
 
+/** Fills in covers: item id → image URL, for the items it knows art for. Runs after every library rebuild. */
+export interface Artwork {
+  description: string;
+  resolve(items: ReadonlyArray<Item>): Effect.Effect<Readonly<Record<string, string>>, never, Capability>;
+}
+
 export interface Palette {
   [token: string]: string;
 }
@@ -60,13 +68,22 @@ export interface Extension {
   launchers?: Record<string, Launcher>;
   /** Registered as "<id>/<name>", and as "<name>" too when no other extension took it. */
   actions?: Record<string, Action<any>>;
-  /** Default button → action bindings on the home screen, applied where the screen spec leaves a button free. */
+  /** Default button → action bindings on the home screen (any layout), applied where its spec leaves a button free. */
   bindings?: Partial<Record<Button, { action: string; params?: Record<string, unknown> }>>;
+  /** Platforms by id ("gba", "android"): names and the media their items are drawn as. */
+  platforms?: Record<string, Platform>;
+  /** Cover providers. */
+  artwork?: Record<string, Artwork>;
+  /** Entries for the menu (the logo / Start), grouped under `section`. */
+  menu?: Array<MenuEntry & { section: string }>;
   /** Named light/dark palettes; theme.json picks one with "use". */
   themes?: Record<string, { light: Palette; dark: Palette }>;
   /** Shelves appended to the library unless library.json already has a shelf with that id. */
   shelves?: ShelfRule[];
-  /** Screen specs by name (json-render), e.g. "home". */
+  /**
+   * Screen specs (json-render) by name, addressed as "<id>/<name>". A screen named "home" is a layout: the user picks
+   * one in the menu or with ui.json. Other screens open over home (Shell.open), like the menu.
+   */
   screens?: Record<string, unknown>;
 }
 

@@ -11,6 +11,9 @@ import android.webkit.JavascriptInterface
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
 
 /**
  * JS-facing API, exposed as `window.KasetkaNative`. Values cross the bridge as JSON strings;
@@ -19,7 +22,11 @@ import java.io.File
  * The bridge only reports what the OS knows and executes intents; deciding what goes on which
  * shelf and how emulators are started is configuration (docs/config.md), not code.
  */
-class Bridge(private val context: Context) {
+class Bridge(
+    private val context: Context,
+    /** Delivers a background request's result to the page: (request id, ok, body or saved path). */
+    private val onNet: (String, Boolean, String) -> Unit,
+) {
 
     private val storage: File get() = Environment.getExternalStorageDirectory()
     private val configDir: File get() = File(storage, "kasetka")
@@ -127,6 +134,75 @@ class Bridge(private val context: Context) {
         return if (file.isFile) file.readText() else null
     }
 
+    /** HTTPS GET in the background (text, up to [MAX_TEXT]); the answer arrives through [onNet]. */
+    @JavascriptInterface
+    fun httpGet(url: String, id: String) {
+        net.execute {
+            val body = try {
+                request(url)?.use { conn -> conn.inputStream.use { readUpTo(it, MAX_TEXT + 1) } }
+            } catch (e: Exception) {
+                Log.w("kasetka", "httpGet failed: $url", e); null
+            }
+            if (body == null || body.size > MAX_TEXT) onNet(id, false, "") else onNet(id, true, String(body, Charsets.UTF_8))
+        }
+    }
+
+    /**
+     * Downloads an HTTPS resource (up to [MAX_FILE]) to `dest`, relative to /sdcard/kasetka/ and only under
+     * covers/ or data/ — never over config or extension code. Answers through [onNet] with the path relative to /sdcard.
+     */
+    @JavascriptInterface
+    fun download(url: String, dest: String, id: String) {
+        val target = File(configDir, dest).canonicalFile
+        val allowed = listOf("covers", "data").any { target.path.startsWith(File(configDir, it).canonicalPath + File.separator) }
+        if (!allowed) return onNet(id, false, "")
+        net.execute {
+            val ok = try {
+                request(url)?.use { conn ->
+                    target.parentFile?.mkdirs()
+                    val tmp = File(target.path + ".part")
+                    val size = conn.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                    if (size > MAX_FILE) tmp.delete() else tmp.renameTo(target)
+                    size <= MAX_FILE
+                } ?: false
+            } catch (e: Exception) {
+                Log.w("kasetka", "download failed: $url", e); false
+            }
+            onNet(id, ok, if (ok) target.relativeTo(storage.canonicalFile).path else "")
+        }
+    }
+
+    /** An open connection with a 2xx answer, or null. HTTPS only. */
+    private fun request(url: String): AutoCloseableConnection? {
+        if (!url.startsWith("https://")) return null
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = 10_000
+        conn.readTimeout = 20_000
+        conn.setRequestProperty("User-Agent", "kasetka-launcher")
+        if (conn.responseCode !in 200..299) {
+            conn.disconnect(); return null
+        }
+        return AutoCloseableConnection(conn)
+    }
+
+    private class AutoCloseableConnection(val conn: HttpURLConnection) : AutoCloseable {
+        val inputStream get() = conn.inputStream
+        override fun close() = conn.disconnect()
+    }
+
+    private val net = Executors.newFixedThreadPool(3)
+
+    private fun readUpTo(input: java.io.InputStream, limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        while (out.size() < limit) {
+            val n = input.read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
+    }
+
     private fun categoryName(info: ApplicationInfo): String? {
         @Suppress("DEPRECATION")
         if (info.flags and ApplicationInfo.FLAG_IS_GAME != 0) return "game"
@@ -145,6 +221,9 @@ class Bridge(private val context: Context) {
     }
 
     private companion object {
+        const val MAX_TEXT = 8 * 1024 * 1024
+        const val MAX_FILE = 16L * 1024 * 1024
+
         val FLAGS = mapOf(
             "clear_task" to Intent.FLAG_ACTIVITY_CLEAR_TASK,
             "clear_top" to Intent.FLAG_ACTIVITY_CLEAR_TOP,

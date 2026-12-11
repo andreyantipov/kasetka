@@ -4,20 +4,34 @@ kasetka is a small kernel plus extensions. Everything you see — widgets, the h
 launching apps, ROM folders and emulators, themes — is a built-in extension (`apps/web/src/extensions/`),
 written against the same public API as third-party ones: [`@kasetka/sdk`](../packages/sdk).
 
+## How the pieces fit
+
+- **Kernel** (`apps/web/src/host`): installs extensions with their capabilities, builds the library (shelves from
+  library.json + extension sources, covers from artwork providers, platforms), keeps focus and the screen stack,
+  runs actions and launches. It has a few navigation actions of its own under `kasetka/` (below) and no look.
+- **Layouts** are extensions with a screen named `home`: `core.carousel` (3D media) and, as a third-party example,
+  [`grid`](../examples/extensions/grid). The menu lists every installed layout; `/sdcard/kasetka/ui.json`
+  (`{ "home": "grid/home" }`) can pin one. A layout only reads the state contract below and triggers actions.
+- **Platforms** give items their look: `core.roms` contributes Game Boy (cartridge with a cut corner and grip
+  ridges), GBC, GBA (wide, stepped shoulders) and PS1 (case with a spine); `core.android` makes apps SD cards.
+  Add a console by contributing a platform with its `media` and a source that tags items with its id.
+- **Covers**: an item's `cover` comes from `artwork` providers (`core.covers`: images in
+  `/sdcard/kasetka/covers/<platform>/<game>.png` or next to the ROM, and on request libretro-thumbnails art);
+  without one, layouts draw a generated cover (`paintLabel` in the SDK), the same for the same title every time.
+
 ## Anatomy
 
 ```ts
-import { action, defineExtension, Shell, Storage } from "@kasetka/sdk";
-import { Effect } from "effect";
-import { z } from "zod";
+import { action, defineExtension, Library, Shell, Storage } from "@kasetka/sdk";
 
 export default defineExtension({
   id: "favorites",
   name: "Favorites",
-  permissions: ["shell"],
+  permissions: ["library", "shell"],
   sources:  { items: { description: "…", run: (params) => Effect<Item[]> } },
   shelves:  [{ id: "favorites", title: "★", source: { from: "favorites/items" } }],
   actions:  { toggle: action({ params: z.object({}), description: "…", run: () => Effect<void> }) },
+  menu:     [{ section: "Library", title: "★ Favorites", action: "kasetka/openShelf", params: { id: "favorites" } }],
   bindings: { x: { action: "favorites/toggle" } },
 });
 ```
@@ -27,13 +41,33 @@ Contribution points:
 | key | what | referenced as |
 |---|---|---|
 | `widgets` | json-render components (zod props + React) | `"type": "Name"` in screen specs |
-| `screens` | screen specs (`home`) | first extension wins; `/sdcard/kasetka/ui/home.json` overrides |
-| `sources` | produce shelf items (`Effect<Item[]>`) | `"source": { "from": "<id>/<name>", "params": … }` in library.json |
-| `shelves` | default shelves | appended unless library.json has that id |
+| `screens` | screen specs; `home` makes it a layout, others open over home (`kasetka/open`) | `"<id>/<name>"` |
+| `sources` | produce shelf items (`Effect<Item[]>`) | `"source"`/`"sources": [{ "from": "<id>/<name>", "params": … }]` in library.json |
+| `shelves` | default shelves (`bar: false` = menu only) | appended unless library.json has that id |
+| `platforms` | names + `media` (shape, size, colors, label area) | an item's `platform` |
+| `artwork` | covers for items (`itemId → url`) | applied after every reload |
 | `launchers` | start items of a kind: `app`, `rom`, or a custom item `type` | by item |
-| `actions` | things specs and buttons trigger; params validated by zod | `"<id>/<name>"` (and bare `"<name>"` if free) |
-| `bindings` | default button → action on the home screen | only for buttons the screen leaves free |
-| `themes` | named light/dark palettes | `"use": "<name>"` in theme.json |
+| `actions` | things specs, buttons and menu entries trigger; params validated by zod | `"<id>/<name>"` (and bare `"<name>"` if free) |
+| `menu` | entries in the logo menu, by section | — |
+| `bindings` | default button → action on the home screen (any layout) | only for buttons the layout leaves free |
+| `themes` | named light/dark palettes; any token becomes `--k-<token>` | `"use": "<name>"` in theme.json |
+
+Kernel actions: `kasetka/step {delta}`, `stepShelf {delta}`, `openShelf {id}`, `launch`, `reload`, `open {screen}`,
+`back`, `setHome {screen}`.
+
+## State contract (for layouts)
+
+`paths` in the SDK; types `ItemView`, `ShelfView`, `CurrentShelf`, `MenuSection`, `Notice`.
+
+| path | value |
+|---|---|
+| `/library/bar`, `/library/shelves` | shelves in the bar / all of them |
+| `/library/current` | the open shelf: `items`, `index` (focus), `item` |
+| `/library/platforms` | platform id → `{ title, short, media }` |
+| `/focus/shelf` | open shelf id (writable: bind tabs with `$bindState`) |
+| `/menu/sections`, `/nav/overlay` | the menu; whether a screen is open over home |
+| `/notice` | the latest short message |
+| `/ext/<id>/…` | each extension's own UI state (the `State` capability) |
 
 ## Capabilities
 
@@ -43,11 +77,14 @@ simply not in its context, so the effect fails (and the shell logs it) instead o
 | permission | service | gives |
 |---|---|---|
 | — | `Storage` | key/value storage private to the extension |
+| — | `State` | read UI state; write under `/ext/<id>/` |
 | `apps` | `Apps` | installed apps |
-| `files` | `Files` | listing files on shared storage |
+| `files` | `Files` | listing files on shared storage; image URLs |
 | `launch` | `Launch` | starting apps and Android intents |
 | `config` | `Config` | JSON files under /sdcard/kasetka |
-| `shell` | `Shell` | selection, navigation, launching items, reloading shelves |
+| `library` | `Library` | shelves, platforms, focus, launching, reload |
+| `shell` | `Shell` | running actions, opening screens, switching layout, notices |
+| `net` | `Net` | HTTPS GET; downloads only into `kasetka/covers/` or `kasetka/data/<id>/` |
 
 For third-party extensions the manifest's `permissions` is authoritative, not the code.
 Caveat: extensions share the page's JavaScript realm, so capabilities are a contract, not yet a sandbox;
@@ -55,7 +92,7 @@ isolating third-party code (worker/iframe + RPC) is the next step before any pub
 
 ## Build and install
 
-See [`examples/extensions/favorites`](../examples/extensions/favorites):
+See [`examples/extensions/favorites`](../examples/extensions/favorites) and [`examples/extensions/grid`](../examples/extensions/grid) (a whole layout):
 
 ```sh
 cd examples/extensions/favorites
@@ -66,7 +103,7 @@ pnpm install:device           # = kasetka ext . → /sdcard/kasetka/extensions/f
 `manifest.json`:
 
 ```json
-{ "id": "favorites", "name": "Favorites", "version": "0.1.0", "main": "index.js", "permissions": ["shell"] }
+{ "id": "favorites", "name": "Favorites", "version": "0.2.0", "main": "index.js", "permissions": ["library", "shell"] }
 ```
 
 The launcher loads every `/sdcard/kasetka/extensions/<id>/manifest.json` at start. Disable one (built-ins too)
