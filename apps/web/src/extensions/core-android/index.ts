@@ -9,16 +9,17 @@ export default defineExtension({
   permissions: ["launch", "apps", "library", "shell"],
   sources: {
     running: {
-      description: "Apps running now (left open, or an emulator with a game in it). Marks them ▶ everywhere, with a Running filter.",
+      description: "Apps and games left open (started from kasetka and not stopped). Marks them ▶ everywhere, with a Running filter.",
       run: () =>
         Effect.gen(function* () {
           const apps = yield* Apps;
-          const running = new Set(yield* apps.running);
-          const items: Item[] = (yield* apps.list)
-            .filter((a) => running.has(a.package))
-            .map((a) => ({ kind: "app", title: a.label, package: a.package, icon: a.icon, platform: "android" }));
-          yield* (yield* Library).mark("▶", items.map(itemId), { badge: true, filter: "Running" });
-          return items;
+          const running = yield* apps.running;
+          const pkgs = new Set(running.map((r) => r.package));
+          // Marks go on what was started (a ROM in its emulator) and on the app itself.
+          yield* (yield* Library).mark("▶", [...running.map((r) => r.item), ...running.map((r) => `app:${r.package}`)], { badge: true, filter: "Running" });
+          return (yield* apps.list)
+            .filter((a) => pkgs.has(a.package))
+            .map((a): Item => ({ kind: "app", title: a.label, package: a.package, icon: a.icon, platform: "android" }));
         }),
     },
   },
@@ -87,12 +88,16 @@ export default defineExtension({
   itemMenu: {
     entries: (item) =>
       Effect.gen(function* () {
-        if (item.kind !== "app") return [];
-        const running = yield* (yield* Apps).running;
+        // Stop whatever the item is running in: the app itself, or the emulator a ROM was started in.
+        const running = (yield* (yield* Apps).running).find((r) => r.item === itemId(item) || (item.kind === "app" && r.package === item.package));
         return [
-          ...(running.includes(item.package) ? [{ title: "Stop", action: "core.android/stop", params: { package: item.package } }] : []),
-          { title: "App info", action: "core.android/info", params: { package: item.package } },
-          { title: "Uninstall…", action: "core.android/uninstall", params: { package: item.package } },
+          ...(running ? [{ title: "Stop", action: "core.android/stop", params: { package: running.package } }] : []),
+          ...(item.kind === "app"
+            ? [
+                { title: "App info", action: "core.android/info", params: { package: item.package } },
+                { title: "Uninstall…", action: "core.android/uninstall", params: { package: item.package } },
+              ]
+            : []),
         ];
       }),
   },

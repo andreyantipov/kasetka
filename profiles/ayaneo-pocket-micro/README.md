@@ -39,7 +39,9 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   D-pad ↑↓ (and L2/R2) step through it; the hint is a D-pad icon whose pressed arm moves.
 - Footer: light floating pills (☰ Menu, Y Options … ⧉ Reload), never a dark strip.
 - Menus: no empty gutter on the left (a check mark goes on the right); text lines up with the title.
-- Running apps: a ▶ badge on their cards, a Running chip after All in the filter row, Stop in the item's options.
+- Running = what kasetka started (or saw in front) and has not stopped; no root (the user does not want it). A ▶
+  badge on the app and on the ROM running in an emulator, a Running chip after All, Stop in the item's options.
+  An app Android closes by itself keeps its ▶ until started again or stopped.
 - Every list wraps around (carousel, filters, menus).
 - Favorites are gold metal cartridges (a "special" finish), not just a badge; unfavoriting restores the plastic.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the
@@ -60,8 +62,6 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 
 ## Open
 
-- Running apps (▶ badge, Running filter, Stop in the item menu) need root for kasetka (to see other apps'
-  processes); not granted yet: waiting for the user's decision. Without it the indicator stays empty.
 
 - AYA button → kasetka menu: the service is on, the press on real hardware is not confirmed yet.
 - Fallout 2 (fallout2-ce fork): the cursor/touch work stopped halfway; the build on the device may be an

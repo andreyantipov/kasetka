@@ -77,9 +77,32 @@ export class Host extends Context.Service<Host, {
       const screensRef = yield* Ref.make<Readonly<Record<string, unknown>>>({});
 
       // Capability implementations; the per-extension ones are built in `contextFor`.
-      const apps = Apps.of({ list: native.listApps, running: native.runningApps, stop: native.stopApp });
+      // Which item was last started in each app (a ROM in its emulator), so "running" can point at the game.
+      const startedKey = "kasetka.started";
+      const started = (): Record<string, string> => {
+        try {
+          return JSON.parse(localStorage.getItem(startedKey) ?? "{}");
+        } catch {
+          return {};
+        }
+      };
+      const noteStart = (pkg: string) =>
+        Effect.sync(() => {
+          const item = view.focusedItem();
+          try {
+            localStorage.setItem(startedKey, JSON.stringify({ ...started(), [pkg]: item ? itemId(item) : `app:${pkg}` }));
+          } catch {}
+        });
+      const apps = Apps.of({
+        list: native.listApps,
+        running: Effect.map(native.runningApps, (pkgs) => pkgs.map((pkg) => ({ package: pkg, item: started()[pkg] ?? `app:${pkg}` }))),
+        stop: native.stopApp,
+      });
       const files = Files.of({ list: native.listFiles, url: mediaUrl });
-      const launchCap = Launch.of({ app: native.launchApp, intent: native.launchIntent });
+      const launchCap = Launch.of({
+        app: (pkg) => Effect.tap(native.launchApp(pkg), () => noteStart(pkg)),
+        intent: (intent) => Effect.tap(native.launchIntent(intent), () => noteStart(intent.package)),
+      });
       const configCap = Config.of({ read: config.read });
       const storageFor = (id: string) =>
         Storage.of({

@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import android.webkit.JavascriptInterface
+import app.kasetka.Running
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -82,52 +83,29 @@ class Bridge(
     fun launchApp(packageName: String): Boolean {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        Running.add(context, packageName)
         return true
     }
 
-    /**
-     * Packages with a live process, among the apps the launcher can start. Reading other apps' processes needs root
-     * (granted to kasetka by the device profile); without it this is empty.
-     */
+    /** Apps kasetka started and has not stopped (see [Running]), still installed and launchable. */
     @JavascriptInterface
     fun runningPackages(): String {
         val out = JSONArray()
-        val ps = root("ps -A -o NAME") ?: return out.toString()
-        val launchable = context.packageManager
-            .queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-            .map { it.activityInfo.packageName }.toSet()
-        ps.lineSequence().map { it.trim().substringBefore(':') }
-            .filter { it in launchable && it != context.packageName }
-            .distinct().forEach { out.put(it) }
+        Running.all(context).filter { context.packageManager.getLaunchIntentForPackage(it) != null }.sorted().forEach { out.put(it) }
         return out.toString()
     }
 
-    /** Stops an app: force-stop with root; otherwise Android lets the launcher kill it only while it is in the background. */
+    /**
+     * Stops an app left open behind kasetka. A launcher may kill background apps (which it is, with kasetka in
+     * front); it forgets the app either way.
+     */
     @JavascriptInterface
     fun stopApp(packageName: String): Boolean {
         if (!PACKAGE_NAME.matches(packageName)) return false
-        if (root("am force-stop $packageName") != null) return true
         (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
             .killBackgroundProcesses(packageName)
+        Running.remove(context, packageName)
         return true
-    }
-
-    /** Runs a command as root (Magisk's su), or null when root is not granted or it fails/times out. */
-    private fun root(command: String): String? = if (rootRefused) null else try {
-        // Wait first (output is small, well under a pipe's buffer), so a hung su never blocks the UI for long.
-        val p = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
-        if (!p.waitFor(2, java.util.concurrent.TimeUnit.SECONDS)) {
-            p.destroy()
-            null
-        } else if (p.exitValue() == 0) {
-            p.inputStream.bufferedReader().readText()
-        } else {
-            // Not granted: ask once per run, so Magisk is never asked (or prompts) again and again.
-            rootRefused = true
-            null
-        }
-    } catch (e: Exception) {
-        null
     }
 
     /**
@@ -166,6 +144,7 @@ class Bridge(
             for (i in 0 until flags.length()) intent.addFlags(FLAGS[flags.getString(i)] ?: 0)
         }
         context.startActivity(intent)
+        Running.add(context, spec.optString("package"))
         true
     } catch (e: Exception) {
         Log.e("kasetka", "launchIntent failed: $json", e)
@@ -267,8 +246,6 @@ class Bridge(
     }
 
     private companion object {
-        @Volatile
-        var rootRefused = false
         val PACKAGE_NAME = Regex("^[A-Za-z]\\w*(\\.[A-Za-z]\\w*)+$")
         const val MAX_TEXT = 8 * 1024 * 1024
         const val MAX_FILE = 16L * 1024 * 1024

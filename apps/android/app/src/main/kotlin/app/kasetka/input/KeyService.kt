@@ -39,6 +39,7 @@ class KeyService : AccessibilityService() {
         // Only real apps (ones with a launcher entry): not kasetka, not the system UI, not input methods.
         if (pkg == packageName || packageManager.getLaunchIntentForPackage(pkg) == null) return
         lastApp = pkg
+        app.kasetka.Running.add(this, pkg) // opened some other way (e.g. from a game's own launcher): running too
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {

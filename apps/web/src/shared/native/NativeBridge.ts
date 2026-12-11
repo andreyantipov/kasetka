@@ -7,9 +7,9 @@ export interface NativeApi {
   listApps(): string;
   listFiles(dir: string, extensionsJson: string): string;
   launchApp(packageName: string): boolean;
-  /** JSON array of packages with a live process (needs root; [] without). */
+  /** JSON array of apps kasetka started and has not stopped. */
   runningPackages(): string;
-  /** Stops an app (force-stop with root, else kills it if it is in the background). */
+  /** Stops an app left open behind kasetka, and forgets it. */
   stopApp(packageName: string): boolean;
   launchIntent(json: string): boolean;
   readConfig(name: string): string | null | undefined;

@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Only for what extensions with the "net" permission ask for, e.g. downloading covers on request. -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Stopping a game left open (when root is not available). -->
+    <!-- Stopping a game left open behind kasetka. -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <application
