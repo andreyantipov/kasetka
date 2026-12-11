@@ -19,6 +19,7 @@ export default defineExtension({
         notch: 0.22,
         shoulder: 0,
         ridges: 0,
+        idle: "spin",
         color: "#2b2a31",
         label: { inset: [0.2, 0.07, 0.07, 0.07], background: "var(--k-cart-label)", text: "var(--k-cart-label-fg)", spine: 0, spineColor: "#000" },
       },

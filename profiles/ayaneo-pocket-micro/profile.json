@@ -59,8 +59,8 @@
         "why": "no gesture navigation: edge and bottom swipes do nothing (undo: …navbar.gestural)"
       },
       {
-        "run": "cmd statusbar send-disable-flag statusbar-expansion notification-alerts notification-peek system-icons clock notification-icons",
-        "why": "no Android shade, icons or clock over kasetka or games (lost on reboot until kasetka runs it itself; undo: cmd statusbar send-disable-flag none)"
+        "run": "cmd statusbar send-disable-flag statusbar-expansion notification-alerts notification-peek system-icons clock notification-icons recents",
+        "why": "no Android shade, status icons or recents screen (\"No recent items\") over kasetka or games; the kasetka-shell module repeats it at boot (undo: cmd statusbar send-disable-flag none)"
       }
     ],
     "magisk": [

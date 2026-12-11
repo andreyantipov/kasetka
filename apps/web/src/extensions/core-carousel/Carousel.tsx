@@ -66,7 +66,12 @@ const STAGGER = 0.022;
 /** How long a leaving card animates before it is removed (animation seconds). */
 const EXIT_SECONDS = 0.3;
 const ENTER_FROM = 1.6;
-const LEAVE_TO = -2;
+/** How far leaving cards fall (scene units): well past the bottom edge, so none hangs in view. */
+const LEAVE_TO = -7;
+/** The focused item starts showing off after this long, and eases into it over IDLE_RAMP. */
+const IDLE_AFTER = 1.2;
+const IDLE_RAMP = 0.8;
+const smooth = (t: number) => t * t * (3 - 2 * t);
 
 /** Media further than this from the selection are not mounted, so long shelves stay cheap. */
 const WINDOW = 5;
@@ -240,6 +245,9 @@ function Card(
   const gone = useRef(false);
   const [arriving] = useState(() => !props.leaving && performance.now() < props.arriveUntil);
   const shadow = useRef<THREE.Mesh>(null);
+  const showoff = useRef<THREE.Group>(null);
+  const focusedFor = useRef(0);
+  const idleWeight = useRef(0);
   // Where the card starts, set once: a `position` prop would be re-applied by R3F on every re-render
   // (every step changes x), snapping the card back instead of letting it glide.
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on mount
@@ -261,9 +269,12 @@ function Card(
       gone.current = true;
       props.onGone?.();
     }
+    let fall = 0;
     if (arriving || props.leaving) {
       const waited = age.current - Math.abs(Math.round(props.offset)) * STAGGER;
       if (waited < 0) return;
+      // Leaving cards fall like dropped: slow first, then faster, out past the bottom edge (never easing to a stop).
+      if (props.leaving) fall = Math.min(1, waited / EXIT_SECONDS) ** 2;
     }
     // Row changes are quick (arrivals and exits move faster than browsing) so switching never feels slow.
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * (props.leaving || (arriving && age.current < 0.6) ? 16 : 10));
@@ -272,7 +283,7 @@ function Card(
     // A special finish catches the light: the focused one sways gently.
     const sway = focused && finish ? Math.sin(state.clock.elapsedTime * 1.3) * 0.09 : 0;
     const target = {
-      y: props.leaving ? LEAVE_TO : 0,
+      y: 0,
       x: props.x + props.drag.current,
       z: focused ? props.focusDepth : -props.sideDepth - far * CURVE.sink,
       rx: focused ? props.focusRotation[0] : 0,
@@ -281,13 +292,47 @@ function Card(
       s: focused ? props.focusScale : Math.max(0.6, 1 - far * CURVE.shrink),
     };
     g.position.x += (target.x - g.position.x) * k;
-    g.position.y += (target.y - g.position.y) * k;
+    if (props.leaving) g.position.y = LEAVE_TO * fall;
+    else g.position.y += (target.y - g.position.y) * k;
     g.position.z += (target.z - g.position.z) * k;
     g.rotation.x += (target.rx - g.rotation.x) * k;
     g.rotation.y += (target.ry - g.rotation.y) * k;
     g.rotation.z += (target.rz - g.rotation.z) * k;
     g.scale.setScalar(g.scale.x + (target.s - g.scale.x) * k);
     if (shadow.current) shadow.current.position.x = g.position.x;
+
+    // Showing off: after a moment in focus the item moves on its own, each kind of media in its own way.
+    const step = Math.min(dt, 0.05);
+    focusedFor.current = focused && !props.leaving ? focusedFor.current + step : 0;
+    const want = focusedFor.current > IDLE_AFTER ? 1 : 0;
+    idleWeight.current += Math.sign(want - idleWeight.current) * Math.min(Math.abs(want - idleWeight.current), step / (want ? IDLE_RAMP : 0.25));
+    const s = showoff.current;
+    if (s) {
+      const w = smooth(idleWeight.current);
+      const t = Math.max(0, focusedFor.current - IDLE_AFTER);
+      s.position.set(0, 0, 0);
+      s.rotation.set(0, 0, 0);
+      if (w > 0) {
+        switch (m.idle ?? "hover") {
+          case "hover":
+            s.position.y = Math.sin(t * 1.7) * 0.05 * w;
+            s.rotation.y = Math.sin(t * 0.8) * 0.16 * w;
+            s.rotation.z = Math.sin(t * 1.1) * 0.025 * w;
+            break;
+          case "spin": {
+            // A full turn every few seconds, resting in between; unwinds if focus leaves mid-turn.
+            const cycle = t % 5;
+            s.rotation.y = smooth(Math.min(1, cycle / 1.4)) * Math.PI * 2 * w;
+            s.position.y = Math.sin(t * 1.5) * 0.03 * w;
+            break;
+          }
+          case "tilt":
+            s.rotation.x = Math.sin(t * 1.2) * 0.12 * w;
+            s.rotation.y = Math.sin(t * 0.6) * 0.14 * w;
+            break;
+        }
+      }
+    }
   });
 
   const ridges = Array.from({ length: m.ridges }, (_, i) => i);
@@ -303,6 +348,7 @@ function Card(
           else props.onSelect(props.index);
         }}
       >
+        <group ref={showoff}>
         <mesh geometry={props.body}>
           <Shell color={m.color} roughness={0.55} finish={finish} studio={studio} />
         </mesh>
@@ -316,6 +362,7 @@ function Card(
           <planeGeometry args={[labelW, labelH]} />
           <meshStandardMaterial map={label} roughness={0.7} />
         </mesh>
+        </group>
       </group>
       {props.shadow > 0 && (
         <mesh ref={shadow} visible={!props.leaving} position={[props.x, -m.height * 0.62, -0.2]} rotation={[-Math.PI / 2, 0, 0]}>

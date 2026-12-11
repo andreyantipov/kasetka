@@ -16,6 +16,11 @@ export const media = z.object({
   shoulder: z.number(),
   /** Grip ridges across the top: count (0 for none). */
   ridges: z.number(),
+  /**
+   * How the focused item shows itself off while you look at it: "hover" floats and sways (a cartridge held up),
+   * "spin" turns all the way round now and then (a card), "tilt" rocks back and forth (a case on a stand).
+   */
+  idle: z.enum(["hover", "spin", "tilt", "none"]).optional(),
   color: z.string(),
   label: z.object({
     /** Label area as insets from the front [top, right, bottom, left]. */

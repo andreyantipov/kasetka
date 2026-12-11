@@ -11,6 +11,7 @@
       "notch": 0.16,
       "shoulder": 0,
       "ridges": 4,
+      "idle": "hover",
       "color": "#a7a6a1",
       "label": {
         "inset": [
@@ -49,6 +50,7 @@
       "notch": 0.16,
       "shoulder": 0,
       "ridges": 4,
+      "idle": "hover",
       "color": "#3a3840",
       "label": {
         "inset": [
@@ -87,6 +89,7 @@
       "notch": 0,
       "shoulder": 0.1,
       "ridges": 0,
+      "idle": "hover",
       "color": "#56555d",
       "label": {
         "inset": [
@@ -125,6 +128,7 @@
       "notch": 0,
       "shoulder": 0,
       "ridges": 0,
+      "idle": "tilt",
       "color": "#1c1c21",
       "label": {
         "inset": [

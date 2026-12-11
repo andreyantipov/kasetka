@@ -24,7 +24,8 @@ changing the UI for this device; add to it when a decision is made. (No personal
 
 - Nothing of Android on screen, only kasetka or the running game: the `kasetka-shell` Magisk module
   (`magisk/`) sets `qemu.hw.mainkeys=1` (no navigation bar), and at boot switches to three-button navigation (so no
-  edge/bottom swipe gestures) and turns off the shade and status icons. Leaving a game: hardware Back or AYA. Never test-launch games on the device while the user is using it.
+  edge/bottom swipe gestures) and turns off the shade, status icons and the recents screen (a stray recents key showed Android's
+  "No recent items"). Leaving a game: hardware Back or AYA. Never test-launch games on the device while the user is using it.
 
 ## UX decisions (from use on the device)
 
@@ -39,7 +40,10 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Menus: no empty gutter on the left (a check mark goes on the right); text lines up with the title.
 - Every list wraps around (carousel, filters, menus).
 - Favorites are gold metal cartridges (a "special" finish), not just a badge; unfavoriting restores the plastic.
-- Animations: cards glide when browsing; on filter/shelf change leaving cards drop and new ones arrive from above.
+- Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the
+  bottom edge — never easing to a stop in view) and new ones arrive from above.
+- Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):
+  cartridges hover and sway, Android cards turn all the way round now and then, disc cases rock.
   Switching must not stall (measure the worst frame on the device, not on desktop).
 - kasetka is the only shell: no AYANEO launcher or overlay, no Android bars, shade or swipe gestures; the AYA
   button opens kasetka's menu from any app.
