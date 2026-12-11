@@ -25,7 +25,12 @@ interface Profile {
   description?: string;
   match?: { manufacturer?: string; model?: string };
   extensions?: string[];
-  android?: { settings?: Array<{ namespace: "global" | "system" | "secure"; key: string; value: string; why?: string }>; home?: boolean };
+  android?: {
+    settings?: Array<{ namespace: "global" | "system" | "secure"; key: string; value: string; why?: string }>;
+    /** Packages turned off for this user (pm disable-user; undo with pm enable). Applied after kasetka is home. */
+    disable?: Array<{ package: string; why?: string }>;
+    home?: boolean;
+  };
 }
 
 const readProfile = (id: string): Profile => JSON.parse(readFileSync(join(PROFILES, id, "profile.json"), "utf8"));
@@ -120,6 +125,17 @@ const commands: Record<string, (args: string[]) => void> = {
       console.log(`settings ${s.namespace} ${s.key}=${s.value}${s.why ? `  (${s.why})` : ""}`);
     }
     if (profile.android?.home) commands["set-home"]([]);
+    // Only once kasetka is the home app, so the device is never left without one.
+    const home = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME");
+    for (const d of profile.android?.disable ?? []) {
+      if (!home.includes(PACKAGE)) {
+        console.log(`not disabling ${d.package}: kasetka is not the home app`);
+        continue;
+      }
+      if (!/^[\w.]+$/.test(d.package)) throw new Error(`bad package name ${d.package}`);
+      adb("shell", "pm", "disable-user", "--user", "0", d.package);
+      console.log(`disabled ${d.package}${d.why ? `  (${d.why})` : ""}`);
+    }
   },
   /** kasetka setup [profile] — install the launcher and apply the device's profile. */
   setup([arg]) {
