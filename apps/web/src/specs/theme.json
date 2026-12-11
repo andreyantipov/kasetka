@@ -1,8 +1,14 @@
 {
-  "bg": "#101014",
-  "fg": "#f4f1ea",
-  "muted": "#9a978f",
-  "accent": "#e8b04a",
-  "surface": "#26262d",
-  "font": "system-ui, sans-serif"
+  "bg": "#dcdbe6",
+  "dot": "#b9b7c8",
+  "dot-gap": "14px",
+  "fg": "#26252d",
+  "muted": "#7d7a8c",
+  "accent": "#3d5afe",
+  "surface": "#ffffff",
+  "pill": "#fbfaf7",
+  "pill-fg": "#26252d",
+  "pill-dark": "#26252d",
+  "pill-dark-fg": "#fbfaf7",
+  "font": "'Space Mono', ui-monospace, monospace"
 }

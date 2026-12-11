@@ -9,6 +9,7 @@
     "typecheck": "panda codegen && tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource/space-mono": "^5.3.1",
     "@json-render/core": "^0.24.0",
     "@json-render/react": "^0.24.0",
     "@json-render/react-three-fiber": "^0.24.0",

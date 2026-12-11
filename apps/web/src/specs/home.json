@@ -3,58 +3,260 @@
   "elements": {
     "screen": {
       "type": "Screen",
-      "props": { "direction": "column", "gap": "12px", "padding": "16px 20px" },
-      "children": ["tabs", "carousel", "title", "footer"],
-      "on": {
-        "left": { "action": "moveItem", "params": { "delta": -1 } },
-        "right": { "action": "moveItem", "params": { "delta": 1 } },
-        "l1": { "action": "moveShelf", "params": { "delta": -1 } },
-        "r1": { "action": "moveShelf", "params": { "delta": 1 } },
-        "a": { "action": "launchSelected", "params": {} },
-        "select": { "action": "reload", "params": {} }
-      }
-    },
-    "tabs": {
-      "type": "ShelfTabs",
       "props": {
-        "shelves": { "$state": "/view/shelves" },
-        "value": { "$bindState": "/ui/shelf" },
-        "label": "Shelves"
+        "direction": "column",
+        "gap": null,
+        "padding": null
+      },
+      "children": [
+        "carousel",
+        "topLeft",
+        "top",
+        "topRight",
+        "title",
+        "bottomLeft",
+        "bottomRight"
+      ],
+      "on": {
+        "left": {
+          "action": "moveItem",
+          "params": {
+            "delta": -1
+          }
+        },
+        "right": {
+          "action": "moveItem",
+          "params": {
+            "delta": 1
+          }
+        },
+        "l1": {
+          "action": "moveShelf",
+          "params": {
+            "delta": -1
+          }
+        },
+        "r1": {
+          "action": "moveShelf",
+          "params": {
+            "delta": 1
+          }
+        },
+        "a": {
+          "action": "launchSelected",
+          "params": {}
+        },
+        "b": {
+          "action": "openShelf",
+          "params": {
+            "id": "apps"
+          }
+        },
+        "y": {
+          "action": "openShelf",
+          "params": {
+            "id": "system"
+          }
+        },
+        "select": {
+          "action": "reload",
+          "params": {}
+        }
       }
     },
     "carousel": {
       "type": "Carousel",
       "props": {
-        "items": { "$state": "/view/items" },
-        "selected": { "$state": "/view/index" },
-        "spacing": 2.4,
-        "tilt": 0.35,
-        "focusScale": 1.15,
-        "focusDepth": 1.2,
-        "cardSize": [1.6, 1.8, 0.25],
-        "camera": { "position": [0, 0.3, 7], "fov": 40 },
-        "light": { "ambient": 1.6, "key": 1.4, "keyPosition": [2, 3, 5] },
-        "saturation": 0.35,
-        "lightness": 0.55
+        "items": {
+          "$state": "/view/items"
+        },
+        "selected": {
+          "$state": "/view/index"
+        },
+        "spacing": 2.35,
+        "sideTilt": 0.28,
+        "sideDepth": 0.4,
+        "focusScale": 1.25,
+        "focusDepth": 1.0,
+        "focusRotation": [
+          -0.12,
+          -0.18,
+          -0.06
+        ],
+        "cartridge": {
+          "width": 1.8,
+          "height": 1.2,
+          "depth": 0.22,
+          "radius": 0.08,
+          "shoulder": 0.14,
+          "color": "#4c4c55",
+          "label": {
+            "inset": [
+              0.24,
+              0.16,
+              0.12,
+              0.16
+            ],
+            "background": "#f1efe8",
+            "text": "#22222a"
+          }
+        },
+        "camera": {
+          "position": [
+            0,
+            0.1,
+            8.2
+          ],
+          "fov": 36
+        },
+        "light": {
+          "ambient": 1.5,
+          "key": 1.6,
+          "keyPosition": [
+            -3,
+            4,
+            6
+          ]
+        },
+        "shadow": 0
       },
-      "on": { "activate": { "action": "launchSelected", "params": {} } }
+      "on": {
+        "activate": {
+          "action": "launchSelected",
+          "params": {}
+        }
+      }
+    },
+    "topLeft": {
+      "type": "Corner",
+      "props": {
+        "position": "top-left",
+        "inset": "14px 16px",
+        "gap": null
+      },
+      "children": [
+        "clock"
+      ]
+    },
+    "clock": {
+      "type": "Clock",
+      "props": {
+        "tone": "dark",
+        "hour12": false
+      }
+    },
+    "top": {
+      "type": "Corner",
+      "props": {
+        "position": "top",
+        "inset": "18px 0",
+        "gap": null
+      },
+      "children": [
+        "tabs"
+      ]
+    },
+    "tabs": {
+      "type": "ShelfTabs",
+      "props": {
+        "shelves": {
+          "$state": "/view/shelves"
+        },
+        "value": {
+          "$bindState": "/ui/shelf"
+        },
+        "label": "Shelves",
+        "prevButton": "l1",
+        "nextButton": "r1",
+        "uppercase": false
+      }
+    },
+    "topRight": {
+      "type": "Corner",
+      "props": {
+        "position": "top-right",
+        "inset": "14px 16px",
+        "gap": null
+      },
+      "children": [
+        "battery"
+      ]
+    },
+    "battery": {
+      "type": "Battery",
+      "props": {
+        "tone": "dark"
+      }
     },
     "title": {
-      "type": "Text",
-      "props": { "text": { "$state": "/view/current/label" }, "size": "lg", "tone": "fg", "align": "center" }
+      "type": "Corner",
+      "props": {
+        "position": "bottom",
+        "inset": "0 0 92px",
+        "gap": null
+      },
+      "children": [
+        "titlePill"
+      ]
     },
-    "footer": {
-      "type": "Row",
-      "props": { "justify": "between", "align": "center", "gap": null, "grow": null },
-      "children": ["hints"]
+    "titlePill": {
+      "type": "Pill",
+      "props": {
+        "text": {
+          "$state": "/view/current/label"
+        },
+        "button": "a",
+        "tone": "light",
+        "size": "md"
+      }
     },
-    "hints": {
+    "bottomLeft": {
+      "type": "Corner",
+      "props": {
+        "position": "bottom-left",
+        "inset": "16px",
+        "gap": null
+      },
+      "children": [
+        "hintsLeft"
+      ]
+    },
+    "hintsLeft": {
       "type": "HintBar",
       "props": {
+        "tone": "light",
         "hints": [
-          { "button": "a", "label": "Play" },
-          { "button": "l1", "label": "Shelf" },
-          { "button": "select", "label": "Reload" }
+          {
+            "button": "y",
+            "label": "System"
+          },
+          {
+            "button": "b",
+            "label": "Apps"
+          }
+        ]
+      }
+    },
+    "bottomRight": {
+      "type": "Corner",
+      "props": {
+        "position": "bottom-right",
+        "inset": "16px",
+        "gap": null
+      },
+      "children": [
+        "hintsRight"
+      ]
+    },
+    "hintsRight": {
+      "type": "HintBar",
+      "props": {
+        "tone": "light",
+        "hints": [
+          {
+            "button": "select",
+            "label": "Reload"
+          }
         ]
       }
     }

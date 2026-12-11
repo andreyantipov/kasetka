@@ -17,6 +17,10 @@ export default defineConfig({
           muted: { value: "var(--k-muted)" },
           accent: { value: "var(--k-accent)" },
           surface: { value: "var(--k-surface)" },
+          pill: { value: "var(--k-pill)" },
+          pillFg: { value: "var(--k-pill-fg)" },
+          pillDark: { value: "var(--k-pill-dark)" },
+          pillDarkFg: { value: "var(--k-pill-dark-fg)" },
         },
         fonts: {
           body: { value: "var(--k-font)" },

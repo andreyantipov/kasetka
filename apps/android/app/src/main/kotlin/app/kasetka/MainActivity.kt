@@ -15,10 +15,11 @@ import android.webkit.WebView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import app.kasetka.bridge.Bridge
+import app.kasetka.bridge.IconHandler
 import app.kasetka.input.GamepadForwarder
 
 /**
- * The whole launcher is one full-screen WebView running the Three.js UI from assets/web.
+ * The whole launcher is one full-screen WebView running the web UI (React + json-render) from assets/web.
  * Native work (listing apps and ROMs, launching games) goes through [Bridge];
  * gamepad input is captured here and forwarded to JS by [GamepadForwarder],
  * because Android WebView's Gamepad API is unreliable.
@@ -32,6 +33,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         val assets = WebViewAssetLoader.Builder()
+            .addPathHandler(IconHandler.PATH, IconHandler(this))
             .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 
@@ -45,6 +47,16 @@ class MainActivity : Activity() {
             webViewClient = object : WebViewClientCompat() {
                 override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest) =
                     assets.shouldInterceptRequest(request.url)
+
+                // If the page's renderer dies, Android would otherwise kill the whole launcher, and repeated
+                // crashes get the renderer blocked ("process is bad") until reboot: log it and start over.
+                override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                    Log.e("kasetka", "WebView renderer gone (crashed=${detail.didCrash()}, priority=${detail.rendererPriorityAtExit()})")
+                    (view.parent as? android.view.ViewGroup)?.removeView(view)
+                    view.destroy()
+                    recreate()
+                    return true
+                }
             }
             // Page console → logcat (tag "kasetka"), so the CLI and agents can see UI errors.
             webChromeClient = object : WebChromeClient() {

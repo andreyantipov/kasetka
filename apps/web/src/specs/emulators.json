@@ -1,0 +1,16 @@
+{
+  "retroarch": {
+    "title": "RetroArch",
+    "intent": {
+      "package": "com.retroarch.aarch64",
+      "activity": "com.retroarch.browser.retroactivity.RetroActivityFuture",
+      "extras": {
+        "ROM": "{absPath}",
+        "LIBRETRO": "/data/data/com.retroarch.aarch64/cores/{core}_libretro_android.so",
+        "CONFIGFILE": "/storage/emulated/0/Android/data/com.retroarch.aarch64/files/retroarch.cfg",
+        "QUITFOCUS": ""
+      },
+      "flags": ["clear_task"]
+    }
+  }
+}

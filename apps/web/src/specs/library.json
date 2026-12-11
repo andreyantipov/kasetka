@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "shelves": [
+    {
+      "id": "games",
+      "title": "Games",
+      "apps": {
+        "category": [
+          "game"
+        ]
+      }
+    },
+    {
+      "id": "gb",
+      "title": "GB",
+      "roms": {
+        "dir": "ROMs/gb",
+        "extensions": [
+          "gb",
+          "zip"
+        ],
+        "emulator": "retroarch",
+        "args": {
+          "core": "gambatte"
+        }
+      }
+    },
+    {
+      "id": "gbc",
+      "title": "GBC",
+      "roms": {
+        "dir": "ROMs/gbc",
+        "extensions": [
+          "gbc",
+          "zip"
+        ],
+        "emulator": "retroarch",
+        "args": {
+          "core": "gambatte"
+        }
+      }
+    },
+    {
+      "id": "gba",
+      "title": "GBA",
+      "roms": {
+        "dir": "ROMs/gba",
+        "extensions": [
+          "gba",
+          "zip"
+        ],
+        "emulator": "retroarch",
+        "args": {
+          "core": "mgba"
+        }
+      }
+    },
+    {
+      "id": "psx",
+      "title": "PS1",
+      "roms": {
+        "dir": "ROMs/psx",
+        "extensions": [
+          "chd",
+          "cue",
+          "iso",
+          "pbp",
+          "m3u"
+        ],
+        "emulator": "retroarch",
+        "args": {
+          "core": "pcsx_rearmed"
+        }
+      }
+    },
+    {
+      "id": "apps",
+      "title": "Apps",
+      "apps": {
+        "rest": true,
+        "system": false
+      }
+    },
+    {
+      "id": "system",
+      "title": "System",
+      "apps": {
+        "rest": true
+      }
+    }
+  ]
+}

@@ -1,8 +1,12 @@
 package app.kasetka.bridge
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.os.Environment
+import android.util.Log
 import android.webkit.JavascriptInterface
 import org.json.JSONArray
 import org.json.JSONObject
@@ -12,31 +16,58 @@ import java.io.File
  * JS-facing API, exposed as `window.KasetkaNative`. Values cross the bridge as JSON strings;
  * apps/web/src/bridge.ts wraps them in typed functions.
  *
- * All configuration lives as plain files under /sdcard/kasetka so people, the CLI and AI agents
- * can edit it the same way (see docs/config.md).
+ * The bridge only reports what the OS knows and executes intents; deciding what goes on which
+ * shelf and how emulators are started is configuration (docs/config.md), not code.
  */
 class Bridge(private val context: Context) {
 
-    private val configDir: File
-        get() = File(Environment.getExternalStorageDirectory(), "kasetka")
+    private val storage: File get() = Environment.getExternalStorageDirectory()
+    private val configDir: File get() = File(storage, "kasetka")
 
-    /** Launchable Android apps: `[{ "package", "label" }]`. */
+    /**
+     * Launchable apps with what Android knows about them:
+     * `[{ package, label, category, system, icon }]`. `category` is the app's declared
+     * `android:appCategory` ("game", "audio", "video", ... or null); `icon` is a URL served by
+     * [IconHandler].
+     */
     @JavascriptInterface
     fun listApps(): String {
         val pm = context.packageManager
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = JSONArray()
         pm.queryIntentActivities(intent, 0)
-            .filter { it.activityInfo.packageName != context.packageName }
+            .map { it.activityInfo.applicationInfo }
+            .distinctBy { it.packageName }
+            .filter { it.packageName != context.packageName }
             .sortedBy { it.loadLabel(pm).toString().lowercase() }
-            .forEach {
+            .forEach { info ->
                 apps.put(
                     JSONObject()
-                        .put("package", it.activityInfo.packageName)
-                        .put("label", it.loadLabel(pm).toString())
+                        .put("package", info.packageName)
+                        .put("label", info.loadLabel(pm).toString())
+                        .put("category", categoryName(info))
+                        .put("system", info.flags and ApplicationInfo.FLAG_SYSTEM != 0)
+                        .put("icon", IconHandler.url(info.packageName)),
                 )
             }
         return apps.toString()
+    }
+
+    /**
+     * Files under a shared-storage directory (relative to /sdcard), recursively, whose extension
+     * is in `extensionsJson` (a JSON array, lowercase, without dots). Returns paths relative to /sdcard.
+     */
+    @JavascriptInterface
+    fun listFiles(dir: String, extensionsJson: String): String {
+        val root = File(storage, dir)
+        val out = JSONArray()
+        if (!root.canonicalPath.startsWith(storage.canonicalPath) || !root.isDirectory) return out.toString()
+        val exts = JSONArray(extensionsJson).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() }
+        root.walkTopDown()
+            .filter { it.isFile && !it.name.startsWith(".") && it.extension.lowercase() in exts }
+            .sortedBy { it.name.lowercase() }
+            .forEach { out.put(it.relativeTo(storage).path) }
+        return out.toString()
     }
 
     /** Starts an installed Android app by package name. */
@@ -47,11 +78,78 @@ class Bridge(private val context: Context) {
         return true
     }
 
+    /**
+     * Starts an arbitrary intent described as JSON — this is how emulators are launched, from
+     * templates in emulators.json:
+     * `{ package, activity?, action?, data?, type?, extras?: { key: string|number|boolean }, flags?: ["clear_task", ...] }`.
+     */
+    @JavascriptInterface
+    fun launchIntent(json: String): Boolean = try {
+        val spec = JSONObject(json)
+        val intent = Intent(spec.optString("action", Intent.ACTION_MAIN))
+        val pkg = spec.getString("package")
+        val activity = spec.optString("activity", "")
+        if (activity.isNotEmpty()) intent.component = ComponentName(pkg, activity) else intent.setPackage(pkg)
+        val data = spec.optString("data", "")
+        val type = spec.optString("type", "")
+        when {
+            data.isNotEmpty() && type.isNotEmpty() -> intent.setDataAndType(Uri.parse(data), type)
+            data.isNotEmpty() -> intent.data = Uri.parse(data)
+            type.isNotEmpty() -> intent.type = type
+        }
+        spec.optJSONObject("extras")?.let { extras ->
+            extras.keys().forEach { key ->
+                when (val v = extras.get(key)) {
+                    is Boolean -> intent.putExtra(key, v)
+                    is Int -> intent.putExtra(key, v)
+                    is Long -> intent.putExtra(key, v)
+                    is Double -> intent.putExtra(key, v)
+                    else -> intent.putExtra(key, v.toString())
+                }
+            }
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        spec.optJSONArray("flags")?.let { flags ->
+            for (i in 0 until flags.length()) intent.addFlags(FLAGS[flags.getString(i)] ?: 0)
+        }
+        context.startActivity(intent)
+        true
+    } catch (e: Exception) {
+        Log.e("kasetka", "launchIntent failed: $json", e)
+        false
+    }
+
     /** Reads a config file from /sdcard/kasetka (e.g. "library.json"), or null if missing. */
     @JavascriptInterface
     fun readConfig(name: String): String? {
         val file = File(configDir, name)
         if (!file.canonicalPath.startsWith(configDir.canonicalPath)) return null
         return if (file.isFile) file.readText() else null
+    }
+
+    private fun categoryName(info: ApplicationInfo): String? {
+        @Suppress("DEPRECATION")
+        if (info.flags and ApplicationInfo.FLAG_IS_GAME != 0) return "game"
+        return when (info.category) {
+            ApplicationInfo.CATEGORY_GAME -> "game"
+            ApplicationInfo.CATEGORY_AUDIO -> "audio"
+            ApplicationInfo.CATEGORY_VIDEO -> "video"
+            ApplicationInfo.CATEGORY_IMAGE -> "image"
+            ApplicationInfo.CATEGORY_SOCIAL -> "social"
+            ApplicationInfo.CATEGORY_NEWS -> "news"
+            ApplicationInfo.CATEGORY_MAPS -> "maps"
+            ApplicationInfo.CATEGORY_PRODUCTIVITY -> "productivity"
+            ApplicationInfo.CATEGORY_ACCESSIBILITY -> "accessibility"
+            else -> null
+        }
+    }
+
+    private companion object {
+        val FLAGS = mapOf(
+            "clear_task" to Intent.FLAG_ACTIVITY_CLEAR_TASK,
+            "clear_top" to Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            "no_history" to Intent.FLAG_ACTIVITY_NO_HISTORY,
+            "grant_read" to Intent.FLAG_GRANT_READ_URI_PERMISSION,
+        )
     }
 }

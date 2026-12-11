@@ -4,6 +4,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { readConfig } from "./bridge";
 import { handlers, registry } from "./catalog/registry";
+import "@fontsource/space-mono/400.css";
+import "@fontsource/space-mono/700.css";
 import "./index.css";
 import { installPad } from "./input/pad";
 import defaultHome from "./specs/home.json";
