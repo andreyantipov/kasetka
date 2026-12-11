@@ -1,5 +1,10 @@
 # Working on kasetka (for AI agents)
 
+## Language
+
+Everything in this repo is English: code, comments, docs, UI strings, profile notes, commit messages. The user
+talks to agents in Russian: translate what they say into English here, never paste it.
+
 ## Build and run
 - Enter the dev shell: `nix develop`. It provides node, pnpm, JDK 17, the Android SDK and adb.
 - `pnpm dev` runs the UI in a browser with a mocked native bridge (`apps/web/src/shared/native/mock.ts`).
