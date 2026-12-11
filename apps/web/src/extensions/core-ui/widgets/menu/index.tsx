@@ -128,7 +128,7 @@ export const Menu = widget(
 export const Notice = widget(
   {
     props: z.object({ notice: z.object({ text: z.string(), at: z.number() }).nullable() }),
-    description: "Transient message under the top bar; shows whenever /notice changes.",
+    description: "Transient message under the top bar and the filter row; shows whenever /notice changes.",
   },
   ({ props }) => {
     const [visible, setVisible] = useState(false);
@@ -141,7 +141,7 @@ export const Notice = widget(
     if (!props.notice) return null;
     return (
       <div
-        className={css({ position: "absolute", top: "40px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
+        className={css({ position: "absolute", top: "84px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
         style={{
           background: "var(--k-pill-dark)",
           color: "var(--k-pill-dark-fg)",

@@ -21,6 +21,12 @@ export interface LabelInput {
 }
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();
+const ready = new Map<string, HTMLImageElement | null>();
+
+/** An image loadImage already finished (or null), so a label can be painted complete in its first frame. */
+export function peekImage(url: string): HTMLImageElement | null | undefined {
+  return url ? ready.get(url) : null;
+}
 
 /** Loads (once) an image by URL; null when it fails. */
 export function loadImage(url: string): Promise<HTMLImageElement | null> {
@@ -30,8 +36,8 @@ export function loadImage(url: string): Promise<HTMLImageElement | null> {
     p = new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
+      img.onload = () => (ready.set(url, img), resolve(img));
+      img.onerror = () => (ready.set(url, null), resolve(null));
       img.src = url;
     });
     images.set(url, p);

@@ -1,10 +1,11 @@
-import { type ItemView, loadImage, type MarkStyle, type Media, paintLabel } from "@kasetka/sdk";
+import { type ItemView, loadImage, type MarkStyle, type Media, paintLabel, peekImage } from "@kasetka/sdk";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type React from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { onThemeChange, resolveColor } from "../../shared/theme";
+import { type Finish, markLook, type Placed, rowChange, shellLook } from "./row";
 
 type Vec3 = [number, number, number];
 
@@ -32,39 +33,29 @@ interface CarouselProps {
   onActivate: () => void;
   /** Focus another item (a tap on it, or a drag). */
   onSelect: (index: number) => void;
-  /** Which shelf and filter the items are from: when it changes, the old row leaves and the new one arrives. */
+  /** Which shelf and filter the items are from (kept for layouts that key on it; the row itself diffs items). */
   group: string;
   /** Styles of the marks items carry (/library/marks). */
   markStyles: Readonly<Record<string, MarkStyle>>;
 }
 
-type Finish = NonNullable<MarkStyle["finish"]>;
-/** Special shells: metal reflects a soft studio environment; clear plastic shows the scene through. */
-const FINISHES: Record<Finish, { color: string; metalness: number; roughness: number; opacity: number }> = {
-  gold: { color: "#c8901c", metalness: 1, roughness: 0.3, opacity: 1 },
-  silver: { color: "#d4d8e0", metalness: 1, roughness: 0.22, opacity: 1 },
-  clear: { color: "#9b8cff", metalness: 0, roughness: 0.12, opacity: 0.55 },
-};
-
-/** A soft studio environment for metal finishes, made once per renderer (no files, no network). */
+/** A soft studio environment for metal finishes, made once per renderer and shared by every card
+ *  (generating it is expensive: doing it per card stalled every row change). No files, no network. */
+const studios = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
 function useStudio(): THREE.Texture {
   const gl = useThree((s) => s.gl);
-  const texture = useMemo(() => {
+  let texture = studios.get(gl);
+  if (!texture) {
     const pmrem = new THREE.PMREMGenerator(gl);
-    const t = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    texture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
-    return t;
-  }, [gl]);
-  useEffect(() => () => texture.dispose(), [texture]);
+    studios.set(gl, texture);
+  }
   return texture;
 }
 
-/** A card of the row that was just replaced, animating out. */
-interface Leaving {
-  item: ItemView;
-  x: number;
-  offset: number;
-}
+/** A card that left the row, still on screen while it animates out. */
+type Ghost = Placed & { key: string };
 
 /** Horizontal drag in progress, in scene units (cards follow the finger). */
 type Drag = { current: number };
@@ -72,6 +63,8 @@ type Drag = { current: number };
 const noDrag: Drag = { current: 0 };
 /** Seconds between neighbours arriving, and how far above (scene units) a new row starts. */
 const STAGGER = 0.045;
+/** How long a leaving card animates before it is removed (animation seconds). */
+const EXIT_SECONDS = 0.45;
 const ENTER_FROM = 3.2;
 const LEAVE_TO = -3.4;
 
@@ -98,25 +91,29 @@ export function Carousel(props: CarouselProps) {
 
   const mediaOf = (item: ItemView): Media => props.platforms[item.platform]?.media ?? props.fallback;
 
-  // Switching shelf or filter: keep the old row on screen for a moment so it can leave.
-  const lastRow = useRef<{ group: string; cards: Leaving[] } | null>(null);
-  // Cards mounted before this moment (just after a switch or on start) arrive from above; ones that only
-  // scroll into the window later appear in place, so browsing never makes cards jump.
+  // When the row changes (another shelf, a filter, an item unpinned): items still in it glide to their new place,
+  // the others drop out, new ones arrive from above. Cards that merely scroll into the window appear in place.
+  const rowKey = props.items.map((i) => i.id).join("\n");
+  const lastRowKey = useRef<string | null>(null);
+  const lastPlaced = useRef<Placed[]>([]);
   const arriveUntil = useRef(performance.now() + 500);
-  if (lastRow.current && lastRow.current.group !== props.group) arriveUntil.current = performance.now() + 500;
-  const [leaving, setLeaving] = useState<{ group: string; cards: Leaving[] } | null>(null);
+  if (lastRowKey.current !== null && lastRowKey.current !== rowKey) arriveUntil.current = performance.now() + 500;
+  const [ghosts, setGhosts] = useState<Ghost[]>([]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs per row change, reading the previous row
   useEffect(() => {
-    const last = lastRow.current;
-    if (!last || last.group === props.group) return;
-    setLeaving(last);
-    const t = setTimeout(() => setLeaving(null), 450);
-    return () => clearTimeout(t);
-  }, [props.group]);
+    if (lastRowKey.current === null || lastRowKey.current === rowKey) return;
+    const stamp = Math.round(performance.now());
+    const gone: Ghost[] = rowChange(lastPlaced.current, props.items).leaving.map((c) => ({ ...c, key: `${c.item.id}:out:${stamp}` }));
+    if (gone.length === 0) return;
+    setGhosts((g) => [...g, ...gone]);
+  }, [rowKey]);
+  // A leaving card reports when its animation is done (in animation time, so a stall cannot cut it short).
+  const ghostGone = (key: string) => setGhosts((g) => g.filter((x) => x.key !== key));
 
-  const mediaKey = [...new Set([...props.items, ...(leaving?.cards.map((c) => c.item) ?? [])].map((i) => i.platform))].sort().join(",");
+  const mediaKey = [...new Set([...props.items, ...ghosts.map((c) => c.item)].map((i) => i.platform))].sort().join(",");
   const looks = useMemo(() => {
     const out = new Map<Media, { media: Media; body: THREE.BufferGeometry }>();
-    for (const item of [...props.items, ...(leaving?.cards.map((c) => c.item) ?? [])]) {
+    for (const item of [...props.items, ...ghosts.map((c) => c.item)]) {
       const m = mediaOf(item);
       if (out.has(m)) continue;
       const media: Media = {
@@ -143,10 +140,8 @@ export function Carousel(props: CarouselProps) {
 
   // Remember the row as committed (after the effect above has read the previous one).
   useEffect(() => {
-    lastRow.current = {
-      group: props.group,
-      cards: props.items.flatMap((item, i) => (Math.abs(i - props.selected) <= WINDOW ? [{ item, x: xs[i] ?? 0, offset: i - props.selected }] : [])),
-    };
+    lastRowKey.current = rowKey;
+    lastPlaced.current = props.items.flatMap((item, i) => (Math.abs(i - props.selected) <= WINDOW ? [{ item, x: xs[i] ?? 0, offset: i - props.selected }] : []));
   });
 
   // Touch: drag the row sideways; on release, land on the item nearest to where it was dragged.
@@ -192,7 +187,7 @@ export function Carousel(props: CarouselProps) {
           const look = looks.get(mediaOf(item))!;
           return (
             <Card
-              key={`${props.group}:${item.id}`}
+              key={item.id}
               {...props}
               arriveUntil={arriveUntil.current}
               index={i}
@@ -206,12 +201,12 @@ export function Carousel(props: CarouselProps) {
             />
           );
         })}
-        {leaving?.cards.map((c) => {
+        {ghosts.map((c) => {
           const look = looks.get(mediaOf(c.item));
           if (!look) return null;
           return (
             <Card
-              key={`${leaving.group}:${c.item.id}:out`}
+              key={c.key}
               {...props}
               arriveUntil={0}
               index={-1}
@@ -223,6 +218,7 @@ export function Carousel(props: CarouselProps) {
               body={look.body}
               tag={props.platforms[c.item.platform]?.short ?? ""}
               leaving
+              onGone={() => ghostGone(c.key)}
             />
           );
         })}
@@ -232,14 +228,16 @@ export function Carousel(props: CarouselProps) {
 }
 
 function Card(
-  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; arriveUntil: number },
+  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; onGone?: () => void; arriveUntil: number },
 ) {
-  const finish = props.item.marks.map((k) => props.markStyles[k]?.finish).find(Boolean);
-  const badges = props.item.marks.filter((k) => props.markStyles[k]?.badge ?? !props.markStyles[k]?.finish);
+  const { finish, badges } = markLook(props.item, props.markStyles);
   const studio = useStudio();
   const group = useRef<THREE.Group>(null);
   // Arrive from above, neighbours one after another outward from the focus; leave downwards the same way.
-  const born = useRef<number | null>(null);
+  // Its own animation clock: frame time clamped like the motion, so after a stall (a heavy frame) the
+  // stagger and the exit still play out instead of being skipped.
+  const age = useRef(0);
+  const gone = useRef(false);
   const [arriving] = useState(() => !props.leaving && performance.now() < props.arriveUntil);
   const shadow = useRef<THREE.Mesh>(null);
   // Where the card starts, set once: a `position` prop would be re-applied by R3F on every re-render
@@ -258,9 +256,13 @@ function Card(
   useFrame((state, dt) => {
     const g = group.current;
     if (!g) return;
-    born.current ??= state.clock.elapsedTime;
+    age.current += Math.min(dt, 0.05);
+    if (props.leaving && !gone.current && age.current > EXIT_SECONDS + Math.abs(Math.round(props.offset)) * STAGGER) {
+      gone.current = true;
+      props.onGone?.();
+    }
     if (arriving || props.leaving) {
-      const waited = state.clock.elapsedTime - born.current - Math.abs(Math.round(props.offset)) * STAGGER;
+      const waited = age.current - Math.abs(Math.round(props.offset)) * STAGGER;
       if (waited < 0) return;
     }
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * (props.leaving ? 9 : 10));
@@ -376,19 +378,20 @@ function mediaGeometry(m: Media): THREE.BufferGeometry {
   return geometry;
 }
 
-/** The media's plastic, or a special finish. */
+/** The media's plastic, or a special finish. A new material per finish (`key`), and every property set, so
+ *  nothing of a previous finish (its reflections, its transparency) survives a change. */
 function Shell({ color, roughness, finish, studio }: { color: string; roughness: number; finish?: Finish; studio: THREE.Texture }) {
-  if (!finish) return <meshStandardMaterial color={color} roughness={roughness} metalness={0.05} />;
-  const f = FINISHES[finish];
+  const look = shellLook(color, roughness, finish);
   return (
     <meshStandardMaterial
-      color={f.color}
-      metalness={f.metalness}
-      roughness={f.roughness}
-      envMap={studio}
-      envMapIntensity={1.1}
-      transparent={f.opacity < 1}
-      opacity={f.opacity}
+      key={finish ?? "plastic"}
+      color={look.color}
+      metalness={look.metalness}
+      roughness={look.roughness}
+      envMap={look.reflective ? studio : null}
+      envMapIntensity={look.envMapIntensity}
+      transparent={look.transparent}
+      opacity={look.opacity}
     />
   );
 }
@@ -407,7 +410,9 @@ function useLabelTexture(item: ItemView, m: Media, tag: string, badges: Readonly
     return t;
   }, [aspect]);
 
-  useEffect(() => {
+  // Painted before the first frame (layout effect, images already loaded taken as they are), so a card never
+  // shows up blank; images still loading are painted in when they arrive.
+  useLayoutEffect(() => {
     const canvas = texture.image as HTMLCanvasElement;
     const ctx = canvas.getContext("2d")!;
     const font = getComputedStyle(document.documentElement).getPropertyValue("--k-font").trim() || "monospace";
@@ -428,12 +433,16 @@ function useLabelTexture(item: ItemView, m: Media, tag: string, badges: Readonly
       });
       texture.needsUpdate = true;
     };
-    paint(null, null);
-    Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([icon, cover]) => {
-      if (icon || cover) paint(icon, cover);
-    });
+    const icon = peekImage(item.icon);
+    const cover = peekImage(item.cover);
+    paint(icon ?? null, cover ?? null);
+    if (icon === undefined || cover === undefined) {
+      Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([i, c]) => (i || c) && paint(i, c));
+    }
     // Repaint once the bundled font is ready, so labels never stay in a fallback face.
-    document.fonts?.ready.then(() => Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([icon, cover]) => paint(icon, cover)));
+    if (document.fonts && document.fonts.status !== "loaded") {
+      document.fonts.ready.then(() => Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([i, c]) => paint(i, c)));
+    }
     return () => {
       cancelled = true;
     };
