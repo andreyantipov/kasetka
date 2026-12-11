@@ -41,3 +41,9 @@ The shell is a kernel plus extensions (docs/extensions.md). Allowed imports, enf
   needs something the API lacks, and keep it small and documented.
 - Effect 4: services with `Context.Service`, functions with `Effect.fn`, errors as `Schema.TaggedError`, get a service
   with `yield* Tag`; docs ship in `node_modules/effect/AGENTS.md`. Test with `NativeBridge.layerTest(...)`.
+
+## Device profiles
+
+`profiles/<device>/` holds each device's setup (config, extensions, Android settings) and, in its README, what the
+device is and the UX decisions made from using it. Read it before changing the UI for that device; record new
+decisions there.

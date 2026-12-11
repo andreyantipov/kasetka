@@ -1,6 +1,18 @@
 @layer reset, base, tokens, recipes, utilities;
 
 html, body, #root { height: 100%; }
+/*
+ * The layout grid every screen sits on (4px steps). Top bar, then the edge gap, then a 20px row (platform filters);
+ * the footer mirrors it from the bottom. Anything placed near an edge uses these, never its own numbers.
+ */
+:root {
+  --k-bar-h: 24px;
+  --k-edge: 12px;
+  --k-row: 20px;
+  --k-content-top: calc(var(--k-bar-h) + var(--k-edge) + var(--k-row) + var(--k-edge));
+  --k-content-bottom: calc(var(--k-edge) + var(--k-row) + var(--k-edge));
+}
+
 body { background: var(--k-bg); color: var(--k-fg); font-family: var(--k-font); overflow: hidden; }
 /* A launcher, not a document: no text selection or callouts (a long press is a gesture). */
 html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }

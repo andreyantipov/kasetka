@@ -1,0 +1,41 @@
+# AYANEO Pocket Micro
+
+What this device is, how kasetka is set up on it, and the UX decisions made from using it. Read this before
+changing the UI for this device; add to it when a decision is made. (No personal data here: the repo is public.)
+
+## Device
+
+- 3.5" 960×640 IPS (3:2), landscape only; the UI is designed at exactly 960×640.
+- MediaTek Helio G99 (MT6789), Android 13, stock firmware + Magisk (root).
+- Input: D-pad, A B X Y, L1 R1, L2 R2 (digital), Start (☰), Select (⧉), one analog stick, touch screen.
+  Pad shows up as "Microsoft X-Box 360 pad". The maker's own keys come from `gpio_keys`
+  (`/system/usr/keylayout/Vendor_0001_Product_0001.kl`: AYA_A, AYA_B, AYA_C, AYA_LC, AYA_RC, key codes past
+  Android's own 310); kasetka's `KeyService` takes them in every app.
+- Stock UI that kasetka replaces: `com.ayaneo.home` and `com.ayaneo.gamelauncher` (disabled by the profile),
+  `com.ayaneo.gamewindow` (the AYA-button overlay: its accessibility service is swapped for kasetka's).
+
+## Quirks
+
+- **DuraSpeed** (MediaTek) kills the launcher's WebView when the screen goes off → black screen until reboot.
+  The profile turns it off.
+- Wi-Fi sleeps with the screen unless `wifi_sleep_policy=2` (adb over Wi-Fi dies).
+- Building a PMREM environment per 3D card stalls 100–400 ms on this GPU: share one per renderer.
+- `screenrecord` starts late (~0.5 s): the first press looks lost in recordings but is not.
+
+## UX decisions (from use on the device)
+
+Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px rows. The platform row sits
+12px under the bar; the footer hints mirror it 12px above the bottom edge; the same pill style and height top and bottom.
+
+- Top bar: thin (24px), dark, square, no blur. Logo, shelf tabs (accent underline), battery + clock on the right.
+  No L/R hints in it (L1/R1 still switch shelves; the tabs are visible and tappable). Clock without date.
+- Platform filter (All / APP / GB / …) belongs to Games, as a row of light pills under the bar, not in a menu.
+  D-pad ↑↓ (and L2/R2) step through it; the hint is a D-pad icon whose pressed arm moves.
+- Footer: light floating pills (☰ Menu, Y Options … ⧉ Reload), never a dark strip.
+- Menus: no empty gutter on the left (a check mark goes on the right); text lines up with the title.
+- Every list wraps around (carousel, filters, menus).
+- Favorites are gold metal cartridges (a "special" finish), not just a badge; unfavoriting restores the plastic.
+- Animations: cards glide when browsing; on filter/shelf change leaving cards drop and new ones arrive from above.
+  Switching must not stall (measure the worst frame on the device, not on desktop).
+- kasetka is the only shell: no AYANEO launcher or overlay; the AYA button opens kasetka's menu from any app.
+- Light touches over heavy ones: when asked for symmetry or alignment, change that only — don't restyle.

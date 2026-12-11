@@ -35,7 +35,7 @@ export const FooterBar = widget(
       "Controller hints along the bottom edge as small floating pills (left and right groups), matching the platform filter row at the top, e.g. ☰ Menu, Y Options … ⧉ Reload. Tapping a hint presses its button.",
   },
   ({ props }) => (
-    <div className={css({ position: "absolute", bottom: "8px", left: "10px", right: "10px", zIndex: 2, display: "flex", alignItems: "center", gap: "1", fontSize: "xs", whiteSpace: "nowrap", pointerEvents: "none" })}>
+    <div className={css({ position: "absolute", bottom: "var(--k-edge)", left: "var(--k-edge)", right: "var(--k-edge)", zIndex: 2, display: "flex", alignItems: "center", gap: "1", fontSize: "xs", whiteSpace: "nowrap", pointerEvents: "none" })}>
       {props.left.map((h) => (
         <FooterHint key={h.button} {...h} />
       ))}
@@ -52,7 +52,7 @@ function FooterHint({ button: b, label }: z.infer<typeof hintList>[number]) {
     <button
       type="button"
       onClick={() => press(b)}
-      className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", height: "20px", paddingInline: "2.5", paddingLeft: "1", border: "none", outline: "none", borderRadius: "full", fontFamily: "body", fontSize: "xs", cursor: "pointer", pointerEvents: "auto" })}
+      className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", height: "var(--k-row)", paddingInline: "2.5", paddingLeft: "1", border: "none", outline: "none", borderRadius: "full", fontFamily: "body", fontSize: "xs", cursor: "pointer", pointerEvents: "auto" })}
       style={{ background: "var(--k-pill)", color: "var(--k-pill-fg)" }}
     >
       <span

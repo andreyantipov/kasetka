@@ -233,7 +233,7 @@
       "type": "Corner",
       "props": {
         "position": "bottom",
-        "inset": "0 0 32px",
+        "inset": "0 0 var(--k-content-bottom)",
         "gap": null
       },
       "children": [

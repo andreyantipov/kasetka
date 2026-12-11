@@ -21,7 +21,7 @@ export const FilterBar = widget(
     return (
       <div
         data-gesture-owner="x"
-        className={css({ position: "absolute", top: "30px", left: "10px", right: "10px", zIndex: 2, display: "flex", alignItems: "center", gap: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
+        className={css({ position: "absolute", top: "calc(var(--k-bar-h) + var(--k-edge))", left: "var(--k-edge)", right: "var(--k-edge)", zIndex: 2, display: "flex", alignItems: "center", gap: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
         style={{ touchAction: "pan-x" }}
       >
         {props.prevButton && props.nextButton && <PairHint prev={props.prevButton} next={props.nextButton} />}
@@ -33,7 +33,7 @@ export const FilterBar = widget(
               type="button"
               onClick={() => setValue(f.id)}
               // As tall as the footer's items (20px), so top and bottom match.
-              className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "20px", border: "none", outline: "none", borderRadius: "full", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms" })}
+              className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "var(--k-row)", border: "none", outline: "none", borderRadius: "full", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms" })}
               style={active ? { background: "var(--k-pill-dark)", color: "var(--k-pill-dark-fg)", fontWeight: 700 } : { background: "var(--k-pill)", color: "var(--k-muted)" }}
             >
               {f.title}

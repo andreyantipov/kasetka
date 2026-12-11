@@ -150,8 +150,8 @@ const CoverGrid = widget(
         data-gesture-owner="y"
         style={{
           position: "absolute",
-          inset: "24px 0 0 0",
-          paddingTop: 22, // room for the platform filter row
+          inset: "var(--k-bar-h) 0 0 0",
+          paddingTop: "calc(var(--k-edge) + var(--k-row))", // room for the platform filter row
           overflowY: "auto",
           scrollbarWidth: "none",
           scrollPadding: "16px 0 96px",
@@ -165,7 +165,7 @@ const CoverGrid = widget(
             display: "grid",
             gridTemplateColumns: `repeat(${props.columns}, 1fr)`,
             gap: 14,
-            padding: "18px 24px 110px",
+            padding: "var(--k-edge) var(--k-edge) calc(var(--k-content-bottom) + 48px)",
           }}
         >
           {props.items.map((item, i) => (
