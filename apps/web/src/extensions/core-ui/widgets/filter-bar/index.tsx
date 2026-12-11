@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { type Button, button, type Direction, Hint, widget } from "@kasetka/sdk";
+import { type Button, button, type Direction, DpadIcon, Hint, widget } from "@kasetka/sdk";
 import { css } from "styled-system/css";
 import { z } from "zod";
 
@@ -21,8 +21,8 @@ export const FilterBar = widget(
     return (
       <div
         data-gesture-owner="x"
-        className={css({ position: "absolute", top: "38px", left: "10px", right: "10px", zIndex: 2, display: "flex", alignItems: "center", gap: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
-        style={{ touchAction: "pan-x" }}
+        className={css({ position: "absolute", top: "24px", left: 0, right: 0, zIndex: 2, display: "flex", alignItems: "center", gap: "0", height: "22px", paddingInline: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
+        style={{ touchAction: "pan-x", background: "color-mix(in srgb, var(--k-bar) 20%, #000)", boxShadow: "0 1px 0 var(--k-bar-edge)" }}
       >
         {props.prevButton && props.nextButton && <PairHint prev={props.prevButton} next={props.nextButton} />}
         {props.filters.map((f) => {
@@ -32,8 +32,12 @@ export const FilterBar = widget(
               key={f.id || "all"}
               type="button"
               onClick={() => setValue(f.id)}
-              className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", border: "none", outline: "none", borderRadius: "full", paddingInline: "2.5", paddingBlock: "1", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms" })}
-              style={active ? { background: "var(--k-pill-dark)", color: "var(--k-pill-dark-fg)", fontWeight: 700 } : { background: "var(--k-pill)", color: "var(--k-muted)" }}
+              className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "22px", border: "none", outline: "none", borderRadius: "0", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms, box-shadow 160ms" })}
+              style={
+                active
+                  ? { background: "rgba(255,255,255,0.08)", color: "var(--k-bar-fg)", fontWeight: 700, boxShadow: "inset 0 -2px 0 var(--k-accent)" }
+                  : { background: "transparent", color: "var(--k-bar-fg)", opacity: 0.55 }
+              }
             >
               {f.title}
               <span style={{ opacity: 0.6, fontWeight: 400 }}>{f.count}</span>
@@ -49,7 +53,13 @@ const directions: ReadonlyArray<string> = ["up", "down", "left", "right"];
 /** One icon for the pair: a D-pad with both arms lit, or "L2 R2". */
 function PairHint({ prev, next }: { prev: Button; next: Button }) {
   const style = { color: "var(--k-fg)", paddingInline: "0.25rem", fontSize: "0.85rem", opacity: 0.8 };
-  if (directions.includes(prev) && directions.includes(next)) return <Hint button={[prev as Direction, next as Direction]} style={style} />;
+  if (directions.includes(prev) && directions.includes(next)) {
+    return (
+      <span style={{ display: "inline-flex", color: "var(--k-fg)", paddingInline: "0.4rem" }}>
+        <DpadIcon lit={[prev as Direction, next as Direction]} size={18} />
+      </span>
+    );
+  }
   return (
     <span style={{ display: "inline-flex" }}>
       <Hint button={prev} style={{ ...style, paddingInline: "0.15rem" }} />

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { z } from "zod";
 import type { Button, Gesture } from "./extension";
 
@@ -19,14 +19,57 @@ export const glyph: Partial<Record<Button, string>> = { l1: "L", r1: "R", l2: "L
 export type Direction = "up" | "down" | "left" | "right";
 const isDirection = (b: string): b is Direction => b === "up" || b === "down" || b === "left" || b === "right";
 
-/** A D-pad drawn as a cross, the given arms lit (e.g. ["up", "down"] for "▲/▼ changes this"). Uses the current color. */
+/** Window event the shell sends on every button press (detail: the Button), so drawn buttons can react. */
+export const PRESS_EVENT = "kasetka:press";
+
+/** Re-renders briefly when one of these buttons is pressed: returns the one pressed, or null. */
+function usePressed(buttons: ReadonlyArray<string>, ms = 170): string | null {
+  const [pressed, setPressed] = useState<string | null>(null);
+  const key = buttons.join(",");
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const on = (e: Event) => {
+      const b = (e as CustomEvent<string>).detail;
+      if (!key.split(",").includes(b)) return;
+      setPressed(b);
+      clearTimeout(t);
+      t = setTimeout(() => setPressed(null), ms);
+    };
+    window.addEventListener(PRESS_EVENT, on);
+    return () => {
+      window.removeEventListener(PRESS_EVENT, on);
+      clearTimeout(t);
+    };
+  }, [key, ms]);
+  return pressed;
+}
+
+const ARM_SHIFT: Record<Direction, string> = { up: "0 1.4px", down: "0 -1.4px", left: "1.4px 0", right: "-1.4px 0" };
+const ARM: Record<Direction, string> = {
+  up: "M9.5 1.5h5a1 1 0 0 1 1 1v6.1L12 12 8.5 8.6V2.5a1 1 0 0 1 1-1z",
+  down: "M9.5 22.5h5a1 1 0 0 0 1-1v-6.1L12 12l-3.5 3.4v6.1a1 1 0 0 0 1 1z",
+  left: "M1.5 9.5v5a1 1 0 0 0 1 1h6.1L12 12 8.6 8.5H2.5a1 1 0 0 0-1 1z",
+  right: "M22.5 9.5v5a1 1 0 0 1-1 1h-6.1L12 12l3.4-3.5h6.1a1 1 0 0 1 1 1z",
+};
+
+/**
+ * A D-pad: a cross whose lit arms (e.g. ["up", "down"] for "▲/▼ changes this") are bright, the others faint;
+ * pressing one of them sinks that arm for a moment. Uses the current color.
+ */
 export function DpadIcon({ lit, size = "1.15em" }: { lit: ReadonlyArray<Direction>; size?: string | number }) {
-  const arm = { up: "M9 1h6v7l-3 3-3-3z", down: "M9 23h6v-7l-3-3-3 3z", left: "M1 9v6h7l3-3-3-3z", right: "M23 9v6h-7l-3-3 3-3z" } as const;
+  const pressed = usePressed(lit);
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} style={{ flex: "none", display: "inline-block", verticalAlign: "middle" }} aria-hidden>
-      {(Object.keys(arm) as Direction[]).map((d) => (
-        <path key={d} d={arm[d]} fill="currentColor" opacity={lit.includes(d) ? 1 : 0.28} />
-      ))}
+    <svg viewBox="0 0 24 24" width={size} height={size} style={{ flex: "none", display: "inline-block", verticalAlign: "middle", overflow: "visible" }} aria-hidden>
+      <circle cx="12" cy="12" r="2.2" fill="currentColor" opacity={0.18} />
+      {(Object.keys(ARM) as Direction[]).map((d) => {
+        const on = lit.includes(d);
+        const down = pressed === d;
+        return (
+          <g key={d} style={{ translate: down ? ARM_SHIFT[d] : "0 0", transition: "translate 90ms ease-out, opacity 90ms" }}>
+            <path d={ARM[d]} fill="currentColor" opacity={on ? (down ? 1 : 0.85) : 0.18} />
+          </g>
+        );
+      })}
     </svg>
   );
 }

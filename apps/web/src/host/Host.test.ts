@@ -86,7 +86,11 @@ describe("Host", () => {
         yield* host.runAction("press", { by: "nope" }); // rejected by the schema, logged
         store.set("/focus/shelf", "counter");
         expect(focusedItem()?.title).toBe("#0");
-        yield* host.runAction("kasetka/step", { delta: 5 }); // clamped to the last item
+        yield* host.runAction("kasetka/step", { delta: 1 });
+        expect(focusedItem()?.title).toBe("#1");
+        yield* host.runAction("kasetka/step", { delta: 1 }); // wraps around to the first
+        expect(focusedItem()?.title).toBe("#0");
+        yield* host.runAction("kasetka/step", { delta: -1 }); // and back to the last
         expect(focusedItem()?.title).toBe("#1");
         expect(store.get("/library/current/index")).toBe(1);
         store.set("/focus/index", 0); // a tap on the first item

@@ -62,11 +62,11 @@ type Drag = { current: number };
 
 const noDrag: Drag = { current: 0 };
 /** Seconds between neighbours arriving, and how far above (scene units) a new row starts. */
-const STAGGER = 0.045;
+const STAGGER = 0.022;
 /** How long a leaving card animates before it is removed (animation seconds). */
-const EXIT_SECONDS = 0.45;
-const ENTER_FROM = 3.2;
-const LEAVE_TO = -3.4;
+const EXIT_SECONDS = 0.3;
+const ENTER_FROM = 1.6;
+const LEAVE_TO = -2;
 
 /** Media further than this from the selection are not mounted, so long shelves stay cheap. */
 const WINDOW = 5;
@@ -265,7 +265,8 @@ function Card(
       const waited = age.current - Math.abs(Math.round(props.offset)) * STAGGER;
       if (waited < 0) return;
     }
-    const k = 1 - Math.exp(-Math.min(dt, 0.05) * (props.leaving ? 9 : 10));
+    // Row changes are quick (arrivals and exits move faster than browsing) so switching never feels slow.
+    const k = 1 - Math.exp(-Math.min(dt, 0.05) * (props.leaving || (arriving && age.current < 0.6) ? 16 : 10));
     const side = Math.sign(props.offset);
     const far = Math.max(0, Math.abs(props.offset) - 1); // 0 for the neighbours, growing outwards
     // A special finish catches the light: the focused one sways gently.

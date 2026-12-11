@@ -84,7 +84,7 @@ export class Library extends Context.Service<Library, {
   readonly focused: Effect.Effect<Option.Option<Item>>;
   /** Opens a shelf (any, including ones not in the bar). */
   open(shelfId: string): Effect.Effect<void>;
-  /** Moves focus within the open shelf (clamped). Layouts pass ±1, or ±columns for a grid. */
+  /** Moves focus within the open shelf, wrapping around. Layouts pass ±1, or ±columns for a grid. */
   step(delta: number): Effect.Effect<void>;
   /** Opens the previous (-1) or next (+1) shelf of the bar, wrapping around. */
   stepShelf(delta: number): Effect.Effect<void>;

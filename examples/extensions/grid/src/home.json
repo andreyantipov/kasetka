@@ -154,7 +154,6 @@
         }
       },
       "children": [
-        "battery",
         "clock"
       ],
       "on": {
@@ -171,7 +170,7 @@
       "props": {
         "tone": "plain",
         "hour12": false,
-        "date": true
+        "date": false
       }
     },
     "battery": {

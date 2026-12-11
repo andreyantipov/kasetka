@@ -150,8 +150,8 @@ const CoverGrid = widget(
         data-gesture-owner="y"
         style={{
           position: "absolute",
-          inset: "30px 0 0 0",
-          paddingTop: 30, // room for the platform filter row
+          inset: "24px 0 0 0",
+          paddingTop: 22, // room for the platform filter row
           overflowY: "auto",
           scrollbarWidth: "none",
           scrollPadding: "16px 0 96px",

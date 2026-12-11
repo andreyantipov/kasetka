@@ -106,7 +106,8 @@ export function step(delta: number): void {
   const shelf = currentShelf();
   const items = shelf ? visible(shelf) : [];
   if (!shelf || items.length === 0) return;
-  const next = Math.max(0, Math.min(items.length - 1, focusIndex(shelf) + delta));
+  // Wraps around, everywhere: right from the last item goes to the first.
+  const next = (((focusIndex(shelf) + delta) % items.length) + items.length) % items.length;
   focus.set(focusKey(shelf), itemId(items[next]));
   derive();
 }

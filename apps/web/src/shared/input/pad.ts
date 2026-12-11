@@ -28,6 +28,8 @@ export function onPress(listener: Listener): () => void {
 
 /** Presses a button as if on the gamepad (e.g. tapping a hint that shows it). */
 export function press(button: Button): void {
+  // Announced to anything drawing buttons (hint icons animate the press); see PRESS_EVENT in @kasetka/sdk.
+  window.dispatchEvent(new CustomEvent("kasetka:press", { detail: button }));
   for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i](button) !== false) return;
 }
 

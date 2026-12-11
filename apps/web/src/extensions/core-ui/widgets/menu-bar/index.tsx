@@ -22,7 +22,7 @@ export const MenuBar = widget(
     slots: ["default"],
     events: ["menu"],
     description:
-      "Thin translucent strip across the top: the logo (opens the menu, emits `menu`), the shelves as menu titles (the open one highlighted, scrolling when they do not fit), and its children (status items like Battery, Clock) on the right. Bind `value` with $bindState to /focus/shelf.",
+      "Thin dark strip across the top, square-cut: the logo (opens the menu, emits `menu`), the shelves as menu titles (the open one highlighted, scrolling when they do not fit), and its children (status items like Battery, Clock) on the right. Bind `value` with $bindState to /focus/shelf.",
   },
   ({ props, children, bindings, emit }) => {
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
@@ -33,12 +33,10 @@ export const MenuBar = widget(
     }, [value, props.shelves]);
     return (
       <div
-        className={css({ position: "absolute", top: 0, left: 0, right: 0, zIndex: 2, display: "flex", alignItems: "center", gap: "1", height: "30px", paddingInline: "1.5", fontSize: "xs", whiteSpace: "nowrap" })}
+        className={css({ position: "absolute", top: 0, left: 0, right: 0, zIndex: 2, display: "flex", alignItems: "center", gap: "1", height: "24px", paddingInline: "1", fontSize: "xs", whiteSpace: "nowrap" })}
         style={{
-          background: "var(--k-bar)",
+          background: "color-mix(in srgb, var(--k-bar) 35%, #000)",
           color: "var(--k-bar-fg)",
-          backdropFilter: "blur(18px) saturate(1.6)",
-          WebkitBackdropFilter: "blur(18px) saturate(1.6)",
           boxShadow: "0 1px 0 var(--k-bar-edge)",
         }}
       >
@@ -46,7 +44,7 @@ export const MenuBar = widget(
           type="button"
           aria-label="Menu"
           onClick={() => emit("menu")}
-          className={css({ display: "grid", placeItems: "center", height: "24px", paddingInline: "2", border: "none", outline: "none", borderRadius: "sm", color: "inherit", cursor: "pointer", flex: "none" })}
+          className={css({ display: "grid", placeItems: "center", height: "24px", paddingInline: "2", border: "none", outline: "none", borderRadius: "0", color: "inherit", cursor: "pointer", flex: "none" })}
           style={{ background: props.menuOpen ? "var(--k-highlight)" : "transparent" }}
         >
           <Logo size={14} />
@@ -67,14 +65,15 @@ export const MenuBar = widget(
                     background: "transparent",
                     border: "none",
                     outline: "none", // focus is driven by the gamepad, not by DOM focus
-                    borderRadius: "sm",
+                    borderRadius: "0",
                     paddingInline: "2",
-                    paddingBlock: "1",
+                    height: "24px",
                     cursor: "pointer",
                     flex: "none",
                     transition: "background 120ms",
                   })}
-                  style={shelf.id === value ? { background: "var(--k-highlight)", fontWeight: 700 } : undefined}
+                  // The open shelf: bright, bold, underlined in the accent (square, like the bar).
+                  style={shelf.id === value ? { fontWeight: 700, boxShadow: "inset 0 -2px 0 var(--k-accent)", background: "rgba(255,255,255,0.06)" } : { opacity: 0.6 }}
                 >
                   {shelf.title}
                 </TabsTab>

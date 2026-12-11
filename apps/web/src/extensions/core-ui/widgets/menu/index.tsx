@@ -74,7 +74,7 @@ export const Menu = widget(
         style={{
           ...(props.placement === "center"
             ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)", transformOrigin: "center" }
-            : { top: "32px", left: "6px", transformOrigin: "top left" }),
+            : { top: "26px", left: "4px", transformOrigin: "top left" }),
           // Glass: a thin tint of the bar color over a strong blur of whatever is behind, with a lit top edge.
           background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 40%), color-mix(in srgb, var(--k-bar) 55%, transparent)",
           color: "var(--k-bar-fg)",
@@ -141,7 +141,7 @@ export const Notice = widget(
     if (!props.notice) return null;
     return (
       <div
-        className={css({ position: "absolute", top: "84px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
+        className={css({ position: "absolute", top: "58px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
         style={{
           background: "var(--k-pill-dark)",
           color: "var(--k-pill-dark-fg)",
