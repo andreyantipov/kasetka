@@ -38,7 +38,40 @@ class GameMenu(private val service: KeyService) {
     var showing = false
         private set
 
-    fun toggle(pkg: String) = if (showing) hide() else show(pkg)
+    /** The game as it was when the menu opened (small JPEG data URL), drawn blurred behind the menu. */
+    @Volatile
+    private var backdrop: String = ""
+
+    fun toggle(pkg: String) = if (showing) hide() else capture { show(pkg) }
+
+    /** Takes a picture of the screen before the menu covers it (this device cannot blur other windows itself). */
+    private fun capture(then: () -> Unit) {
+        if (Build.VERSION.SDK_INT < 30) return then()
+        service.takeScreenshot(android.view.Display.DEFAULT_DISPLAY, service.mainExecutor, object : android.accessibilityservice.AccessibilityService.TakeScreenshotCallback {
+            override fun onSuccess(shot: android.accessibilityservice.AccessibilityService.ScreenshotResult) {
+                backdrop = try {
+                    val full = android.graphics.Bitmap.wrapHardwareBuffer(shot.hardwareBuffer, shot.colorSpace)
+                        ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                    shot.hardwareBuffer.close()
+                    full?.let {
+                        // Tiny on purpose: it is blurred anyway, and it crosses into JS as a string.
+                        val small = android.graphics.Bitmap.createScaledBitmap(it, it.width / 4, it.height / 4, true)
+                        val out = java.io.ByteArrayOutputStream()
+                        small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out)
+                        "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+                    } ?: ""
+                } catch (e: Exception) {
+                    ""
+                }
+                then()
+            }
+
+            override fun onFailure(errorCode: Int) {
+                backdrop = ""
+                then()
+            }
+        })
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     fun show(pkg: String) {
@@ -113,6 +146,39 @@ class GameMenu(private val service: KeyService) {
 
     /** Called from overlay.html (on a binder thread: everything goes to the main thread). */
     inner class Api {
+        /** The game under the menu as a picture (data URL), or "". */
+        @JavascriptInterface
+        fun backdrop(): String = backdrop
+
+        /** JSON: { volume, brightness } in 0..1. */
+        @JavascriptInterface
+        fun levels(): String {
+            val audio = service.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+            val bright = android.provider.Settings.System.getInt(service.contentResolver, android.provider.Settings.System.SCREEN_BRIGHTNESS, 128)
+            return JSONObject()
+                .put("volume", audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC).toDouble() / max)
+                .put("brightness", bright / 255.0)
+                .put("canBrightness", android.provider.Settings.System.canWrite(service))
+                .toString()
+        }
+
+        @JavascriptInterface
+        fun setVolume(level: Double) {
+            val audio = service.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, (level.coerceIn(0.0, 1.0) * max).toInt(), 0)
+        }
+
+        /** Needs WRITE_SETTINGS (granted to kasetka as a system app; else the profile grants the app op). */
+        @JavascriptInterface
+        fun setBrightness(level: Double) {
+            if (!android.provider.Settings.System.canWrite(service)) return
+            val r = service.contentResolver
+            android.provider.Settings.System.putInt(r, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE, 0)
+            android.provider.Settings.System.putInt(r, android.provider.Settings.System.SCREEN_BRIGHTNESS, (level.coerceIn(0.02, 1.0) * 255).toInt())
+        }
+
         /** JSON: the app under the menu. */
         @JavascriptInterface
         fun info(): String = game?.let { app(it).toString() } ?: "{}"
