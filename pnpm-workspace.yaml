@@ -2,6 +2,7 @@ packages:
   - apps/web
   - apps/cli
   - packages/*
+  - examples/extensions/*
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true

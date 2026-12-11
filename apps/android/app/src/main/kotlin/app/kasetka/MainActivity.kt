@@ -15,6 +15,7 @@ import android.webkit.WebView
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import app.kasetka.bridge.Bridge
+import app.kasetka.bridge.ExtensionsHandler
 import app.kasetka.bridge.IconHandler
 import app.kasetka.input.GamepadForwarder
 
@@ -34,6 +35,7 @@ class MainActivity : Activity() {
 
         val assets = WebViewAssetLoader.Builder()
             .addPathHandler(IconHandler.PATH, IconHandler(this))
+            .addPathHandler(ExtensionsHandler.PATH, ExtensionsHandler())
             .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
 

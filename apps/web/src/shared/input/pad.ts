@@ -1,4 +1,5 @@
 /** One input vocabulary for the whole UI: native gamepad, keyboard (dev) and touch map onto it. */
+/** Same names as @kasetka/sdk Button. */
 export type Button =
   | "a" | "b" | "x" | "y"
   | "l1" | "r1" | "l2" | "r2"

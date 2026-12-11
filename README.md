@@ -38,3 +38,9 @@ pnpm install:device  # adb install
 ## License
 
 [MIT](LICENSE)
+
+## Extensions
+
+The launcher is a small kernel plus extensions — widgets, shelf sources, launchers, actions, themes — built with
+[`@kasetka/sdk`](packages/sdk) on [Effect](https://effect.website). See [docs/extensions.md](docs/extensions.md) and
+[examples/extensions/favorites](examples/extensions/favorites).

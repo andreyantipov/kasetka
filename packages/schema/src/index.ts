@@ -27,7 +27,8 @@ export interface Library {
  * One shelf. Its items come from any combination of:
  * - `items`: listed explicitly;
  * - `apps`: installed apps matching a filter. An app lands on the first shelf whose filter claims it;
- * - `roms`: files found in a folder, started with an emulator from emulators.json.
+ * - `roms`: files found in a folder, started with an emulator from emulators.json;
+ * - `source`: items produced by an extension's source, e.g. { "from": "favorites/items" }.
  * Shelves that end up empty are not shown.
  */
 export interface ShelfRule {
@@ -36,6 +37,13 @@ export interface ShelfRule {
   items?: Item[];
   apps?: AppFilter;
   roms?: RomSource;
+  source?: SourceRef;
+}
+
+/** "<extension id>/<source name>" plus whatever parameters that source accepts. */
+export interface SourceRef {
+  from: string;
+  params?: Record<string, unknown>;
 }
 
 export interface AppFilter {
@@ -62,7 +70,16 @@ export interface RomSource {
 
 export type Item =
   | { kind: "app"; title: string; package: string; icon?: string }
-  | { kind: "rom"; title: string; path: string; emulator: string; args?: Record<string, string> };
+  | { kind: "rom"; title: string; path: string; emulator: string; args?: Record<string, string> }
+  /** Anything an extension defines; started by the launcher registered for `type`. */
+  | { kind: "custom"; type: string; id: string; title: string; icon?: string; data?: unknown };
+
+/** Launchers are looked up by this key: "app", "rom", or a custom item's `type`. */
+export const launcherKey = (item: Item): string => (item.kind === "custom" ? item.type : item.kind);
+
+/** Stable identity of an item across reloads (e.g. for favorites). */
+export const itemId = (item: Item): string =>
+  item.kind === "app" ? `app:${item.package}` : item.kind === "rom" ? `rom:${item.path}` : `${item.type}:${item.id}`;
 
 /**
  * /sdcard/kasetka/emulators.json — how to start a ROM, as Android intent templates. Merged over the bundled
@@ -83,4 +100,22 @@ export interface IntentSpec {
   type?: string;
   extras?: Record<string, string | number | boolean>;
   flags?: ("clear_task" | "clear_top" | "no_history" | "grant_read")[];
+}
+
+/** /sdcard/kasetka/extensions/<id>/manifest.json */
+export interface ExtensionManifest {
+  id: string;
+  name: string;
+  version: string;
+  description?: string;
+  /** ES module (built with @kasetka/sdk/vite) whose default export is the extension. */
+  main: string;
+  /** Capabilities the extension needs: "apps" | "files" | "launch" | "config" | "shell". */
+  permissions?: string[];
+}
+
+/** /sdcard/kasetka/extensions.json */
+export interface ExtensionsConfig {
+  /** Extension ids not to load (built-in ones included). */
+  disabled?: string[];
 }

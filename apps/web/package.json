@@ -23,7 +23,8 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.171.0",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@kasetka/sdk": "workspace:*"
   },
   "devDependencies": {
     "@pandacss/dev": "^2.6.0",

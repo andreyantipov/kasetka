@@ -196,6 +196,9 @@ importers:
       '@kasetka/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@kasetka/sdk':
+        specifier: workspace:*
+        version: link:../../packages/sdk
       '@react-three/drei':
         specifier: ^10.7.9
         version: 10.7.9(@react-three/fiber@9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.171.0))(@types/react@19.3.3)(@types/three@0.171.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.171.0)
@@ -255,11 +258,67 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.8)(vite@8.4.2(@types/node@22.20.8))
 
+  examples/extensions/favorites:
+    dependencies:
+      '@kasetka/sdk':
+        specifier: workspace:*
+        version: link:../../../packages/sdk
+      effect:
+        specifier: ^4.2.1
+        version: 4.2.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@json-render/react':
+        specifier: ^0.24.0
+        version: 0.24.0(react@19.3.1)(zod@4.6.7)
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.8)
+
   packages/schema:
     devDependencies:
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
+
+  packages/sdk:
+    dependencies:
+      '@kasetka/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      '@json-render/react':
+        specifier: ^0.24.0
+        version: 0.24.0(react@19.3.1)(zod@4.6.7)
+      '@types/react':
+        specifier: ^19.3.3
+        version: 19.3.3
+      effect:
+        specifier: ^4.2.1
+        version: 4.2.1
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2(@types/node@22.20.8)
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
 
 packages:
 

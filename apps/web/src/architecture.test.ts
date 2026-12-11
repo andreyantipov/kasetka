@@ -3,11 +3,18 @@ import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Layers import downward only: app → widgets → features → shared.
- * Within a layer, slices (e.g. features/library, features/launch) may use each other only from features
- * (a feature can build on another feature's service), never sideways between widgets.
+ * Who may import whom (relative imports only; packages like @kasetka/sdk are always fine):
+ * - shared      → shared
+ * - host        → shared, host            (the kernel knows no particular extension)
+ * - extensions  → shared, its own folder  (everything else through @kasetka/sdk, like third-party ones)
+ * - app         → anything                (composition root)
  */
-const order = ["shared", "features", "widgets", "app"] as const;
+const allowed: Record<string, (from: string, to: string) => boolean> = {
+  shared: (_, to) => to.startsWith("shared/"),
+  host: (_, to) => to.startsWith("shared/") || to.startsWith("host/"),
+  extensions: (from, to) => to.startsWith("shared/") || to.split("/").slice(0, 2).join("/") === from.split("/").slice(0, 2).join("/"),
+  app: () => true,
+};
 const src = resolve(__dirname);
 
 function files(dir: string): string[] {
@@ -16,25 +23,18 @@ function files(dir: string): string[] {
   );
 }
 
-const layerOf = (path: string) => relative(src, path).split("/")[0] as (typeof order)[number];
-const sliceOf = (path: string) => relative(src, path).split("/").slice(0, 2).join("/");
-
 describe("architecture", () => {
-  const violations: string[] = [];
-  for (const file of files(src)) {
-    const from = layerOf(file);
-    if (!order.includes(from)) continue;
-    for (const [, spec] of readFileSync(file, "utf8").matchAll(/from "(\.[^"]+)"/g)) {
-      const target = resolve(file, "..", spec);
-      const to = layerOf(target);
-      if (!order.includes(to)) continue;
-      const rel = `${relative(src, file)} → ${relative(src, target)}`;
-      if (order.indexOf(to) > order.indexOf(from)) violations.push(`upward: ${rel}`);
-      if (to === from && from === "widgets" && sliceOf(file) !== sliceOf(target)) violations.push(`sideways: ${rel}`);
+  it("imports respect the layers", () => {
+    const violations: string[] = [];
+    for (const file of files(src)) {
+      const from = relative(src, file);
+      const rule = allowed[from.split("/")[0]];
+      if (!rule) continue;
+      for (const [, spec] of readFileSync(file, "utf8").matchAll(/from "(\.[^"]+)"/g)) {
+        const to = relative(src, resolve(file, "..", spec));
+        if (!rule(from, to)) violations.push(`${from} → ${to}`);
+      }
     }
-  }
-
-  it("imports only go down the layers", () => {
     expect(violations).toEqual([]);
   });
 });

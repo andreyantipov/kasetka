@@ -18,25 +18,24 @@
 - All input goes through `apps/web/src/shared/input/pad.ts`; every screen must work with a gamepad alone.
 
 ## UI is data
-- Screens are json-render specs: bundled defaults in `apps/web/src/app/screens/*.json`, overridden on the device by
-  `/sdcard/kasetka/ui/<screen>.json`. Theme colors/fonts: `theme.json` (bundled `features/theme/theme.json` + `/sdcard/kasetka/theme.json`).
-- Only widgets (`apps/web/src/widgets/*`, assembled in `app/catalog.ts` and `app/registry.tsx`) are code.
+- Screens are json-render specs: bundled default from the core.ui extension (`apps/web/src/extensions/core-ui/home.json`), overridden on the device by
+  `/sdcard/kasetka/ui/<screen>.json`. Theme colors/fonts: `theme.json` (themes contributed by extensions, e.g. `extensions/core-themes`, picked and overridden by `/sdcard/kasetka/theme.json`).
+- Only widgets (contributed by extensions, e.g. `extensions/core-ui/widgets/*`) are code.
   To change layout, wording, controls or look, edit a spec, not code. Add a catalog component only when no
   combination of existing ones can express it.
 - Gamepad buttons arrive as events on the `Screen` root; map them to actions in the spec's `on` field.
-- State paths for specs: `/view/shelves`, `/view/items`, `/view/index`, `/view/current/label`, `/ui/shelf` (see `src/features/shelf-navigation/store.ts`).
+- State paths for specs: `/view/shelves`, `/view/items`, `/view/index`, `/view/current/label`, `/ui/shelf` (see `src/host/store.ts`).
 
 ## Frontend structure (apps/web/src)
-Layers import downward only — `app → widgets → features → shared` (enforced by `src/architecture.test.ts`):
-- `shared/` — no product logic: `native/NativeBridge` (Effect service over Android, with a mock and a test layer),
-  `config/DeviceConfig` (JSON files under /sdcard/kasetka), `input/pad`, `ui/` primitives and the `widget()` helper.
-- `features/<name>/` — one capability each: `model.ts` (pure functions, unit-tested), an Effect service
-  (`Context.Service` + `static layer`) for its side effects, and its bundled JSON defaults.
-  `library` (shelves from rules + apps + ROM folders), `launch` (apps and ROM intents), `theme`,
-  `shelf-navigation` (the json-render store and spec actions as Effects).
-- `widgets/<name>/` — catalog entries: zod props + description + React component, built with `widget()`.
-  A widget may use features and shared, not other widgets.
-- `app/` — composition only: `runtime.ts` (layers → `ManagedRuntime`), `catalog.ts`, `registry.tsx`
-  (actions run on the runtime), `screens/*.json`, `main.tsx`.
-- Effect 4: write services with `Context.Service`, functions with `Effect.fn`, errors as `Schema.TaggedError`;
-  docs ship in `node_modules/effect/AGENTS.md`. Test services by providing `NativeBridge.layerTest(...)`.
+The shell is a kernel plus extensions (docs/extensions.md). Allowed imports, enforced by `src/architecture.test.ts`:
+- `shared/` — no product logic: `native/NativeBridge` (Effect service over Android, with mock and test layers),
+  `config/DeviceConfig`, `input/pad`, `ui/` primitives, `theme.ts` (CSS-variable helpers).
+- `host/` — the kernel, knows no particular extension: `Host` (install with capabilities, shelves from sources,
+  launch dispatch, actions), `Theme`, `loader` (third-party bundles from /sdcard/kasetka/extensions), `ui` (catalog
+  and registry from contributions), `store` (json-render state), pure `shelves.ts`.
+- `extensions/<id>/` — built-in extensions; use `@kasetka/sdk` and `shared/` only, like third-party code would.
+- `app/` — composition: `builtins.ts`, `runtime.ts` (layers → `ManagedRuntime`), `main.tsx`.
+- New behaviour goes into an extension (new or existing), not into host. Extend `@kasetka/sdk` when an extension
+  needs something the API lacks, and keep it small and documented.
+- Effect 4: services with `Context.Service`, functions with `Effect.fn`, errors as `Schema.TaggedError`, get a service
+  with `yield* Tag`; docs ship in `node_modules/effect/AGENTS.md`. Test with `NativeBridge.layerTest(...)`.
