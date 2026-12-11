@@ -238,7 +238,7 @@ export class Host extends Context.Service<Host, {
         stepShelf: (delta) => Effect.sync(() => view.stepShelf(delta)),
         launch: launchItem,
         reload: Effect.suspend(() => reload),
-        mark: (mark, ids) => Effect.sync(() => view.setMarks(mark, ids)),
+        mark: (mark, ids, style) => Effect.sync(() => view.setMarks(mark, ids, style)),
         itemMenu,
       });
 

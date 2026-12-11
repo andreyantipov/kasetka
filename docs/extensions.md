@@ -66,8 +66,10 @@ hints (tapping "☰ Menu" presses Start). An element that handles its own drags 
 leaves swipes along that axis alone. The screen turns off browser panning (`touch-action: none`); scrolling areas
 opt back in with `touch-action: pan-y`. There is no top-edge pull: in full screen Android keeps that edge for its shade.
 
-Marks: `Library.mark(mark, itemIds)` puts a short glyph (e.g. "★") on exactly those items; it reaches layouts as
-`ItemView.marks` and `paintLabel` draws it as a gold badge. Call it from a source so it follows reloads (see favorites).
+Marks: `Library.mark(mark, itemIds, style?)` puts a mark (e.g. "★") on exactly those items; layouts get it as
+`ItemView.marks`, and the style at `/library/marks`: `finish` ("gold" | "silver" | "clear") changes the media itself
+(the carousel makes a metal shell, the grid a metal frame), `badge` draws the glyph on the label (the default when
+there is no finish). Call it from a source so it follows reloads; favorites makes pinned games gold cartridges.
 
 Platform filter: a shelf mixing platforms publishes `/library/current/filters` (All, Android, GB…) and the active one at
 `/focus/filter` (writable); `kasetka/stepFilter {delta}` and `kasetka/setFilter {platform}` change it, the core.ui

@@ -1,8 +1,9 @@
-import { type ItemView, loadImage, type Media, paintLabel } from "@kasetka/sdk";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { type ItemView, loadImage, type MarkStyle, type Media, paintLabel } from "@kasetka/sdk";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { onThemeChange, resolveColor } from "../../shared/theme";
 
 type Vec3 = [number, number, number];
@@ -33,6 +34,29 @@ interface CarouselProps {
   onSelect: (index: number) => void;
   /** Which shelf and filter the items are from: when it changes, the old row leaves and the new one arrives. */
   group: string;
+  /** Styles of the marks items carry (/library/marks). */
+  markStyles: Readonly<Record<string, MarkStyle>>;
+}
+
+type Finish = NonNullable<MarkStyle["finish"]>;
+/** Special shells: metal reflects a soft studio environment; clear plastic shows the scene through. */
+const FINISHES: Record<Finish, { color: string; metalness: number; roughness: number; opacity: number }> = {
+  gold: { color: "#c8901c", metalness: 1, roughness: 0.3, opacity: 1 },
+  silver: { color: "#d4d8e0", metalness: 1, roughness: 0.22, opacity: 1 },
+  clear: { color: "#9b8cff", metalness: 0, roughness: 0.12, opacity: 0.55 },
+};
+
+/** A soft studio environment for metal finishes, made once per renderer (no files, no network). */
+function useStudio(): THREE.Texture {
+  const gl = useThree((s) => s.gl);
+  const texture = useMemo(() => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    const t = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+    return t;
+  }, [gl]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  return texture;
 }
 
 /** A card of the row that was just replaced, animating out. */
@@ -53,6 +77,9 @@ const LEAVE_TO = -3.4;
 
 /** Media further than this from the selection are not mounted, so long shelves stay cheap. */
 const WINDOW = 5;
+/** Beyond the neighbours, media turn away and sink back progressively, like a coverflow, so the row curves
+ *  out of view at the edges instead of being cut off. */
+const CURVE = { turn: 0.22, sink: 0.45, shrink: 0.1 };
 
 /**
  * The 3D shelf: each item drawn as its platform's media (a Game Boy cartridge, a PS1 case, an SD card).
@@ -86,6 +113,7 @@ export function Carousel(props: CarouselProps) {
     return () => clearTimeout(t);
   }, [props.group]);
 
+  const mediaKey = [...new Set([...props.items, ...(leaving?.cards.map((c) => c.item) ?? [])].map((i) => i.platform))].sort().join(",");
   const looks = useMemo(() => {
     const out = new Map<Media, { media: Media; body: THREE.BufferGeometry }>();
     for (const item of [...props.items, ...(leaving?.cards.map((c) => c.item) ?? [])]) {
@@ -99,7 +127,8 @@ export function Carousel(props: CarouselProps) {
       out.set(m, { media, body: mediaGeometry(media) });
     }
     return out;
-  }, [props.items, leaving, props.platforms, props.fallback, themeVersion]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: mediaKey stands for the items' media
+  }, [mediaKey, props.platforms, props.fallback, themeVersion]);
   useEffect(() => () => looks.forEach((l) => l.body.dispose()), [looks]);
 
   // Centers along x relative to the selected item: media differ in width, so positions accumulate.
@@ -205,14 +234,23 @@ export function Carousel(props: CarouselProps) {
 function Card(
   props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; arriveUntil: number },
 ) {
+  const finish = props.item.marks.map((k) => props.markStyles[k]?.finish).find(Boolean);
+  const badges = props.item.marks.filter((k) => props.markStyles[k]?.badge ?? !props.markStyles[k]?.finish);
+  const studio = useStudio();
   const group = useRef<THREE.Group>(null);
   // Arrive from above, neighbours one after another outward from the focus; leave downwards the same way.
   const born = useRef<number | null>(null);
   const [arriving] = useState(() => !props.leaving && performance.now() < props.arriveUntil);
   const shadow = useRef<THREE.Mesh>(null);
+  // Where the card starts, set once: a `position` prop would be re-applied by R3F on every re-render
+  // (every step changes x), snapping the card back instead of letting it glide.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on mount
+  useLayoutEffect(() => {
+    group.current?.position.set(props.x, arriving ? ENTER_FROM : 0, -props.sideDepth);
+  }, []);
   const focused = props.offset === 0;
   const m = props.media;
-  const label = useLabelTexture(props.item, m, props.tag);
+  const label = useLabelTexture(props.item, m, props.tag, badges);
   const [top, right, bottom, left] = m.label.inset;
   const labelW = m.width - left - right;
   const labelH = m.height - top - bottom;
@@ -227,14 +265,17 @@ function Card(
     }
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * (props.leaving ? 9 : 10));
     const side = Math.sign(props.offset);
+    const far = Math.max(0, Math.abs(props.offset) - 1); // 0 for the neighbours, growing outwards
+    // A special finish catches the light: the focused one sways gently.
+    const sway = focused && finish ? Math.sin(state.clock.elapsedTime * 1.3) * 0.09 : 0;
     const target = {
       y: props.leaving ? LEAVE_TO : 0,
       x: props.x + props.drag.current,
-      z: focused ? props.focusDepth : -props.sideDepth,
+      z: focused ? props.focusDepth : -props.sideDepth - far * CURVE.sink,
       rx: focused ? props.focusRotation[0] : 0,
-      ry: focused ? props.focusRotation[1] : -side * props.sideTilt,
+      ry: focused ? props.focusRotation[1] + sway : -side * (props.sideTilt + far * CURVE.turn),
       rz: focused ? props.focusRotation[2] : 0,
-      s: focused ? props.focusScale : 1,
+      s: focused ? props.focusScale : Math.max(0.6, 1 - far * CURVE.shrink),
     };
     g.position.x += (target.x - g.position.x) * k;
     g.position.y += (target.y - g.position.y) * k;
@@ -252,7 +293,6 @@ function Card(
     <>
       <group
         ref={group}
-        position={[props.x, arriving ? ENTER_FROM : 0, -props.sideDepth]}
         onClick={(e) => {
           if (e.delta > 10 || props.leaving) return; // the end of a drag, not a tap
           e.stopPropagation();
@@ -261,12 +301,12 @@ function Card(
         }}
       >
         <mesh geometry={props.body}>
-          <meshStandardMaterial color={m.color} roughness={0.55} metalness={0.05} />
+          <Shell color={m.color} roughness={0.55} finish={finish} studio={studio} />
         </mesh>
         {ridges.map((i) => (
           <mesh key={i} position={[-m.notch / 2, ridgeTop - i * 0.05, m.depth / 2 + 0.008]}>
             <boxGeometry args={[(m.width - m.notch) * 0.62, 0.022, 0.016]} />
-            <meshStandardMaterial color={m.color} roughness={0.35} />
+            <Shell color={m.color} roughness={0.35} finish={finish} studio={studio} />
           </mesh>
         ))}
         <mesh position={[(left - right) / 2, (bottom - top) / 2, m.depth / 2 + 0.003]}>
@@ -336,8 +376,25 @@ function mediaGeometry(m: Media): THREE.BufferGeometry {
   return geometry;
 }
 
+/** The media's plastic, or a special finish. */
+function Shell({ color, roughness, finish, studio }: { color: string; roughness: number; finish?: Finish; studio: THREE.Texture }) {
+  if (!finish) return <meshStandardMaterial color={color} roughness={roughness} metalness={0.05} />;
+  const f = FINISHES[finish];
+  return (
+    <meshStandardMaterial
+      color={f.color}
+      metalness={f.metalness}
+      roughness={f.roughness}
+      envMap={studio}
+      envMapIntensity={1.1}
+      transparent={f.opacity < 1}
+      opacity={f.opacity}
+    />
+  );
+}
+
 /** The label: cover art, the app's icon over its name, or a generated cover (SDK paintLabel). */
-function useLabelTexture(item: ItemView, m: Media, tag: string): THREE.CanvasTexture {
+function useLabelTexture(item: ItemView, m: Media, tag: string, badges: ReadonlyArray<string>): THREE.CanvasTexture {
   const [top, right, bottom, left] = m.label.inset;
   const aspect = (m.width - left - right) / (m.height - top - bottom);
   const texture = useMemo(() => {
@@ -367,7 +424,7 @@ function useLabelTexture(item: ItemView, m: Media, tag: string): THREE.CanvasTex
         font,
         spine: m.label.spine,
         spineColor: m.label.spineColor,
-        marks: item.marks,
+        marks: badges,
       });
       texture.needsUpdate = true;
     };
@@ -380,7 +437,7 @@ function useLabelTexture(item: ItemView, m: Media, tag: string): THREE.CanvasTex
     return () => {
       cancelled = true;
     };
-  }, [item.icon, item.cover, item.label, item.marks?.join(""), tag, m.label.background, m.label.text, m.label.spine, m.label.spineColor, texture]);
+  }, [item.icon, item.cover, item.label, badges.join(""), tag, m.label.background, m.label.text, m.label.spine, m.label.spineColor, texture]);
 
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;

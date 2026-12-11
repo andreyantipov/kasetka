@@ -1,6 +1,6 @@
 import { createStateStore } from "@json-render/react";
 import { type Item, itemId } from "@kasetka/schema";
-import type { CurrentShelf, FilterView, ItemView, MenuSection, Platform, Shelf, ShelfView } from "@kasetka/sdk";
+import type { CurrentShelf, FilterView, ItemView, MarkStyle, MenuSection, Platform, Shelf, ShelfView } from "@kasetka/sdk";
 import { paths } from "@kasetka/sdk";
 
 /**
@@ -36,8 +36,12 @@ const itemView = (item: Item): ItemView => ({
   marks: [...marks].flatMap(([mark, ids]) => (ids.has(itemId(item)) ? [mark] : [])),
 });
 
-export function setMarks(mark: string, ids: ReadonlyArray<string>): void {
+const markStyles: Record<string, MarkStyle> = {};
+
+export function setMarks(mark: string, ids: ReadonlyArray<string>, style: MarkStyle = { badge: true }): void {
   marks.set(mark, new Set(ids));
+  markStyles[mark] = style;
+  put(paths.marks, { ...markStyles });
   derive();
 }
 const shelfView = (s: Shelf): ShelfView => ({ id: s.id, title: s.title, count: s.items.length });

@@ -33,13 +33,23 @@ const css = (v: string) => {
     : v;
 };
 
+const METAL: Record<string, string> = {
+  gold: "linear-gradient(155deg, #fff1b8 0%, #e0b23a 28%, #8a5f12 55%, #f3cf63 78%, #a87a1e 100%)",
+  silver: "linear-gradient(155deg, #ffffff 0%, #c9cdd6 30%, #7d828c 55%, #e6e9ef 80%, #9aa0aa 100%)",
+  clear: "linear-gradient(155deg, rgba(190,180,255,0.9), rgba(120,100,255,0.5))",
+};
+
 function Tile({
   item,
   tag,
   selected,
   order,
+  finish,
+  badges,
   onClick,
 }: {
+  finish?: string;
+  badges: string[];
   item: ItemView;
   tag: string;
   selected: boolean;
@@ -67,7 +77,7 @@ function Tile({
         background: css("var(--k-cart-label)"),
         text: css("var(--k-cart-label-fg)"),
         font: css("var(--k-font)") || "monospace",
-        marks: item.marks,
+        marks: badges,
       });
     paint(null, null);
     Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(
@@ -76,7 +86,7 @@ function Tile({
     return () => {
       live = false;
     };
-  }, [item.label, item.icon, item.cover, item.marks?.join(""), tag]);
+  }, [item.label, item.icon, item.cover, badges.join(""), tag]);
   useEffect(() => {
     if (selected)
       tile.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -91,6 +101,9 @@ function Tile({
         transform: selected ? "scale(1.06)" : "none",
         animation: `grid-tile-in 260ms ${Math.min(order, 24) * 22}ms cubic-bezier(0.2, 0.9, 0.3, 1) both`,
         transition: "transform 140ms, box-shadow 140ms",
+        // A finish frames the tile in metal: a gold edge with a lit top, like a special-edition box.
+        padding: finish ? 4 : 0,
+        background: METAL[finish ?? ""] ?? "transparent",
         boxShadow: selected
           ? "0 0 0 3px var(--k-accent), 0 10px 24px rgba(0,0,0,0.35)"
           : "0 2px 6px rgba(0,0,0,0.2)",
@@ -101,7 +114,7 @@ function Tile({
         ref={canvas}
         width={240}
         height={320}
-        style={{ display: "block", width: "100%", height: "auto" }}
+        style={{ display: "block", width: "100%", height: "auto", borderRadius: finish ? 7 : 0 }}
       />
     </div>
   );
@@ -117,6 +130,8 @@ const CoverGrid = widget(
         z.object({ short: z.string() }).passthrough(),
       ),
       columns: z.number(),
+      /** Bind to /library/marks: a finish (gold…) frames the tile in that metal. */
+      marks: z.record(z.string(), z.object({ badge: z.boolean().optional(), finish: z.string().optional() })).nullable().optional(),
       /** Bind to /library/current/id and /focus/filter: a change replays the arrival animation. */
       group: z.string().nullable().optional(),
       filter: z.string().nullable().optional(),
@@ -159,6 +174,8 @@ const CoverGrid = widget(
               order={i}
               item={item}
               tag={props.platforms[item.platform]?.short ?? ""}
+              finish={item.marks.map((k) => props.marks?.[k]?.finish).find(Boolean)}
+              badges={item.marks.filter((k) => props.marks?.[k]?.badge ?? !props.marks?.[k]?.finish)}
               selected={i === selected}
               onClick={() =>
                 i === selected ? emit("activate") : setSelected(i)

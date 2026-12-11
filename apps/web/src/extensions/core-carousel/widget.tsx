@@ -26,6 +26,8 @@ export const Carousel = widget(
       /** Bind to /library/current/id and /focus/filter: a change plays the row-switch animation. */
       group: z.string().nullable().optional(),
       filter: z.string().nullable().optional(),
+      /** Bind to /library/marks: how marked items look (e.g. favorites as gold cartridges). */
+      marks: z.record(z.string(), z.object({ badge: z.boolean().optional(), finish: z.enum(["gold", "silver", "clear"]).optional() })).nullable().optional(),
     }),
     events: ["activate"],
     description:
@@ -37,6 +39,7 @@ export const Carousel = widget(
       <CarouselView
         {...props}
         group={`${props.group ?? ""}|${props.filter ?? ""}`}
+        markStyles={props.marks ?? {}}
         selected={selected ?? 0}
         onSelect={(i) => setSelected(i)}
         onActivate={() => emit("activate")}

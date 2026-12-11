@@ -175,6 +175,9 @@
         },
         "filter": {
           "$state": "/focus/filter"
+        },
+        "marks": {
+          "$state": "/library/marks"
         }
       },
       "on": {

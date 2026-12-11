@@ -1,7 +1,7 @@
 import type { AndroidApp, IntentSpec, Item } from "@kasetka/schema";
 import { Context, Effect, Option, Schema } from "effect";
 import type { Platform } from "./media";
-import type { MenuSection } from "./state";
+import type { MarkStyle, MenuSection } from "./state";
 
 /**
  * Capabilities: services the shell provides to extensions. An extension gets only the ones its manifest
@@ -96,7 +96,7 @@ export class Library extends Context.Service<Library, {
    * Puts `mark` (a short glyph, e.g. "★") on exactly these items (by itemId) and takes it off all others;
    * layouts show marks as badges. Call it from a source, so marks follow every reload.
    */
-  mark(mark: string, itemIds: ReadonlyArray<string>): Effect.Effect<void>;
+  mark(mark: string, itemIds: ReadonlyArray<string>, style?: MarkStyle): Effect.Effect<void>;
   /** The options menu for an item: every extension's itemMenu entries, one section per extension. */
   itemMenu(item: Item): Effect.Effect<ReadonlyArray<MenuSection>>;
 }>()("kasetka/Library") {}

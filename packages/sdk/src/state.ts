@@ -12,6 +12,8 @@ export const paths = {
   current: "/library/current",
   /** Record<platform id, PlatformView>. */
   platforms: "/library/platforms",
+  /** Record<mark, MarkStyle> — how layouts show each mark set with Library.mark. */
+  marks: "/library/marks",
   /** string — id of the open shelf; writable (bind tabs to it with $bindState). */
   shelf: "/focus/shelf",
   /** number — index of the focused item on the open shelf; writable (a tapped item binds it with $bindState). */
@@ -44,6 +46,15 @@ export interface ShelfView {
   id: string;
   title: string;
   count: number;
+}
+
+/**
+ * How a mark looks. `finish` changes the media itself (a gold cartridge, like the special editions of old);
+ * `badge` draws the mark's glyph on the label. Layouts honour what they can.
+ */
+export interface MarkStyle {
+  badge?: boolean;
+  finish?: "gold" | "silver" | "clear";
 }
 
 /** One platform filter of a shelf ("" = All), with how many items it shows. */
