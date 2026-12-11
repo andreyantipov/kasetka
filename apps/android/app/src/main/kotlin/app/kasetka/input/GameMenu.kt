@@ -54,10 +54,10 @@ class GameMenu(private val service: KeyService) {
                         ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
                     shot.hardwareBuffer.close()
                     full?.let {
-                        // Tiny on purpose: it is blurred anyway, and it crosses into JS as a string.
-                        val small = android.graphics.Bitmap.createScaledBitmap(it, it.width / 4, it.height / 4, true)
+                        // Half size: the game stays recognisable next to the panel, and it crosses into JS as a string.
+                        val small = android.graphics.Bitmap.createScaledBitmap(it, it.width / 2, it.height / 2, true)
                         val out = java.io.ByteArrayOutputStream()
-                        small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out)
+                        small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 75, out)
                         "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
                     } ?: ""
                 } catch (e: Exception) {

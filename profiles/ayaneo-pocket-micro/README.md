@@ -59,12 +59,13 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):
   cartridges hover and sway, Android cards turn all the way round now and then, disc cases rock.
   Switching must not stall (measure the worst frame on the device, not on desktop).
-- AYA over a game opens kasetka's in-game menu, a console pause screen (refs: Steam Deck quick access, PS5
-  control center, Switch home): a picture of the game taken at the press, blurred and darkened, behind (this
-  device cannot blur other windows); the game's icon and title with Resume / kasetka / Screenshot / Close; a glass
-  quick-settings panel (volume, brightness); the other open apps below. ▲▼ rows, ◀▶ within a row or a slider,
-  A select, X close app, B/AYA back to the game. Designed for the WebView's real viewport here: 640×427 CSS px
-  (density 1.5) — check layouts at that size, not at 960×640.
+- AYA over a game opens kasetka's in-game menu, laid out like the Steam Deck's quick access panel: the game stays
+  on screen (a picture taken at the press, dimmed — this device cannot blur other windows) and one glass column
+  on the right holds everything, in the order you move through it: the game's icon and title; a row of tiles with
+  **kasetka first (its logo, not a word)**, Resume (focused, so A goes back), Capture, Close; the other open apps;
+  volume and brightness at the bottom. ▲▼ through the column, ◀▶ within the tiles or a slider, X closes an app,
+  B/AYA back to the game. (A first try spread things over the screen like a pause screen: rejected as messy.)
+  Designed for the WebView's real viewport here: 640×427 CSS px (density 1.5) — check layouts at that size.
 - Starting something already open switches back to it (a ROM open in its emulator resumes, apps come back
   where they were) instead of starting it over. In kasetka, AYA opens kasetka's own menu.
 - kasetka is the only shell: no AYANEO launcher or overlay, no Android bars, shade or swipe gestures; the AYA

@@ -71,19 +71,37 @@ const read = () => ({
   levels: parse<Levels>(api.levels?.(), { volume: 0.5, brightness: 0.5, canBrightness: false }),
 });
 const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const ROWS = ["actions", "apps", "volume", "brightness"] as const;
-type Row = (typeof ROWS)[number];
+/** kasetka's mark (the same drawing as the launcher's logo). */
+const Logo = () => (
+  <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" aria-label="kasetka" role="img">
+    <rect x="1" y="1" width="22" height="14" rx="2.6" strokeWidth="1.7" />
+    <circle cx="7.6" cy="6.6" r="2.3" fill="currentColor" stroke="none" />
+    <circle cx="16.4" cy="6.6" r="2.3" fill="currentColor" stroke="none" />
+    <path d="M7.6 8.9h8.8" strokeWidth="1.1" />
+    <path d="M5.6 15l1.6-3.2h9.6l1.6 3.2" strokeWidth="1.4" strokeLinejoin="round" />
+  </svg>
+);
+
+/** One focus position: the tiles row, an open app, or a slider. */
+type Spot = { kind: "tiles" } | { kind: "app"; app: App } | { kind: "volume" } | { kind: "brightness" };
 
 function Overlay() {
   const [s, setS] = useState(read);
   const [time, setTime] = useState(clock);
-  const [row, setRow] = useState<Row>("actions");
-  const [col, setCol] = useState({ actions: 0, apps: 0 });
+  const [at, setAt] = useState(0);
+  const [tile, setTile] = useState(1); // Resume: A right away goes back to the game
   const [leaving, setLeaving] = useState(false);
   const levels = useRef(s.levels);
   levels.current = s.levels;
 
   const others = s.apps.filter((a) => a.package !== s.current.package);
+  const spots: Spot[] = [
+    { kind: "tiles" },
+    ...others.map((app) => ({ kind: "app" as const, app })),
+    { kind: "volume" },
+    ...(s.levels.canBrightness ? [{ kind: "brightness" as const }] : []),
+  ];
+  const spot = spots[Math.min(at, spots.length - 1)];
   const leave = useCallback((then: () => void) => {
     setLeaving(true);
     setTimeout(then, 100);
@@ -93,18 +111,16 @@ function Overlay() {
       if (pkg === s.current.package) return leave(() => api.close(pkg));
       api.close(pkg);
       setS((x) => ({ ...x, apps: x.apps.filter((a) => a.package !== pkg) }));
-      setCol((c) => ({ ...c, apps: Math.max(0, c.apps - 1) }));
     },
     [s.current.package, leave],
   );
-  const actions = [
-    { id: "resume", icon: "▶", title: "Resume", run: () => leave(api.resume), kind: "primary" },
-    { id: "home", icon: "⌂", title: "kasetka", run: () => leave(api.home) },
-    { id: "shot", icon: "◎", title: "Screenshot", run: () => leave(api.screenshot) },
-    { id: "close", icon: "✕", title: "Close game", run: () => close(s.current.package), kind: "danger" },
+  // kasetka first: it is where the button leads home.
+  const tiles = [
+    { id: "home", glyph: <Logo />, title: "kasetka", run: () => leave(api.home) },
+    { id: "resume", glyph: <span className="g">▶</span>, title: "Resume", run: () => leave(api.resume) },
+    { id: "shot", glyph: <span className="g">◎</span>, title: "Capture", run: () => leave(api.screenshot) },
+    { id: "close", glyph: <span className="g">✕</span>, title: "Close", run: () => close(s.current.package), danger: true },
   ];
-  const rows: Row[] = ROWS.filter((r) => (r === "apps" ? others.length > 0 : r === "brightness" ? s.levels.canBrightness : true));
-
   const adjust = (key: "volume" | "brightness", d: number) => {
     const v = Math.min(1, Math.max(0, Math.round((levels.current[key] + d * 0.1) * 10) / 10));
     setS((x) => ({ ...x, levels: { ...x.levels, [key]: v } }));
@@ -122,24 +138,16 @@ function Overlay() {
     const press = (b: string) => {
       if (leaving) return;
       if (b === "b" || b === "start") return leave(api.resume);
-      if (b === "up" || b === "down") {
-        const i = rows.indexOf(row);
-        return setRow(rows[wrap(i + (b === "down" ? 1 : -1), rows.length)]);
-      }
+      if (b === "up" || b === "down") return setAt((i) => wrap(Math.min(i, spots.length - 1) + (b === "down" ? 1 : -1), spots.length));
       const d = b === "left" ? -1 : b === "right" ? 1 : 0;
-      if (row === "volume" || row === "brightness") {
-        if (d) adjust(row, d);
-        return;
-      }
-      if (d) return setCol((c) => ({ ...c, [row]: wrap(c[row] + d, row === "apps" ? others.length : actions.length) }));
-      if (row === "actions" && b === "a") return actions[col.actions].run();
-      if (row === "apps") {
-        const app = others[col.apps];
-        if (!app) return;
-        if (b === "a") leave(() => api.switchTo(app.package));
-        if (b === "x") close(app.package);
-      }
-      if (row === "actions" && b === "x") close(s.current.package);
+      if (spot.kind === "tiles") {
+        if (d) setTile((i) => wrap(i + d, tiles.length));
+        else if (b === "a") tiles[tile].run();
+        else if (b === "x") close(s.current.package);
+      } else if (spot.kind === "app") {
+        if (b === "a") leave(() => api.switchTo(spot.app.package));
+        else if (b === "x") close(spot.app.package);
+      } else if (d) adjust(spot.kind, d);
     };
     (window as unknown as { kasetka: unknown }).kasetka = {
       onPad: (e: PadEvent) => e.pressed && press(e.button),
@@ -147,8 +155,8 @@ function Overlay() {
       onShow: () => {
         setS(read());
         setTime(clock());
-        setRow("actions");
-        setCol({ actions: 0, apps: 0 });
+        setAt(0);
+        setTile(1);
         setLeaving(false);
       },
     };
@@ -158,86 +166,80 @@ function Overlay() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const on = (k: Spot["kind"], pkg?: string) => spot.kind === k && (k !== "app" || (spot.kind === "app" && spot.app.package === pkg));
   const pct = (v: number) => `${Math.round(v * 100)}`;
   return (
     <div className={`screen${leaving ? " leaving" : ""}`}>
-      <div className="backdrop" style={s.backdrop ? { backgroundImage: `url(${s.backdrop})` } : { background: "#1a1822" }} />
-      <div className="shade" />
-      <div className="bar">
-        kasetka
-        <span className="status">
+      <div className="game-bg" style={s.backdrop ? { backgroundImage: `url(${s.backdrop})` } : { background: "#1a1822" }} />
+      <div className="panel">
+        <div className="head">
+          <Logo />
+          <span className="sp" />
           <span>
             {s.status.charging ? "⚡" : ""}
             {s.status.battery}%
           </span>
           <span>{time}</span>
-        </span>
-      </div>
-
-      <div className="now">
-        <div className="game">
+        </div>
+        <div className="now">
           {s.current.icon ? <img src={s.current.icon} alt="" /> : <div className="ph" />}
           <div style={{ minWidth: 0 }}>
             <div className="t">{s.current.title}</div>
             <div className="s">Paused</div>
           </div>
         </div>
-        <div className="actions">
-          {actions.map((a, i) => (
-            <div key={a.id} className={`btn ${a.kind ?? ""}${row === "actions" && col.actions === i ? " focus" : ""}`} onClick={a.run}>
-              <span className="i">{a.icon}</span>
-              {a.title}
+        <div className="tiles">
+          {tiles.map((t, i) => (
+            <div key={t.id} className={`tile${t.danger ? " danger" : ""}${on("tiles") && tile === i ? " focus" : ""}`} onClick={t.run}>
+              {t.glyph}
+              {t.title}
             </div>
           ))}
         </div>
-      </div>
-
-      <div className="panel">
-        <h4>Quick settings</h4>
-        <div className={`slider${row === "volume" ? " focus" : ""}`} onClick={() => setRow("volume")}>
-          <span>🔊</span>
-          <div className="track">
-            <div className="fill" style={{ width: `${s.levels.volume * 100}%` }} />
+        {others.length > 0 && (
+          <>
+            <div className="label">Also open</div>
+            <div className="list">
+              {others.map((a) => (
+                <div key={a.package} className={`row${on("app", a.package) ? " focus" : ""}`} onClick={() => leave(() => api.switchTo(a.package))}>
+                  {a.icon ? <img src={a.icon} alt="" /> : <div className="ph" />}
+                  <span className="n">{a.title}</span>
+                  <span className="x">X close</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+        <div className="grow" />
+        <div className="list">
+          <div className={`slider${on("volume") ? " focus" : ""}`}>
+            <span>🔊</span>
+            <div className="track">
+              <div className="fill" style={{ width: `${s.levels.volume * 100}%` }} />
+            </div>
+            <span className="v">{pct(s.levels.volume)}</span>
           </div>
-          <span className="v">{pct(s.levels.volume)}</span>
-        </div>
-        <div className={`slider${row === "brightness" ? " focus" : ""}${s.levels.canBrightness ? "" : " off"}`} onClick={() => s.levels.canBrightness && setRow("brightness")}>
-          <span>☀</span>
-          <div className="track">
-            <div className="fill" style={{ width: `${s.levels.brightness * 100}%` }} />
-          </div>
-          <span className="v">{pct(s.levels.brightness)}</span>
-        </div>
-      </div>
-
-      {others.length > 0 && (
-        <div className="open">
-          <h4>Also open</h4>
-          <div className="apps">
-            {others.map((a, i) => (
-              <div key={a.package} className={`app${row === "apps" && col.apps === i ? " focus" : ""}`} onClick={() => leave(() => api.switchTo(a.package))}>
-                {a.icon ? <img src={a.icon} alt="" /> : <div className="ph" />}
-                <span className="n">{a.title}</span>
+          {s.levels.canBrightness && (
+            <div className={`slider${on("brightness") ? " focus" : ""}`}>
+              <span>☀</span>
+              <div className="track">
+                <div className="fill" style={{ width: `${s.levels.brightness * 100}%` }} />
               </div>
-            ))}
-          </div>
+              <span className="v">{pct(s.levels.brightness)}</span>
+            </div>
+          )}
         </div>
-      )}
-
-      <div className="footer">
-        <span className="hint">
-          <b>A</b>Select
-        </span>
-        <span className="hint">
-          <b>X</b>Close app
-        </span>
-        <span className="hint">
-          <b>▲▼</b>Rows
-        </span>
-        <span className="sp" />
-        <span className="hint">
-          <b>B</b>Back to game
-        </span>
+        <div className="hints">
+          <span>
+            <b>A</b>Select
+          </span>
+          <span>
+            <b>X</b>Close
+          </span>
+          <span>
+            <b>B</b>Back to game
+          </span>
+        </div>
       </div>
     </div>
   );
