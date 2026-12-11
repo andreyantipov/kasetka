@@ -14,8 +14,7 @@
         "filters",
         "notice",
         "title",
-        "bottomLeft",
-        "bottomRight"
+        "footer"
       ],
       "on": {
         "left": {
@@ -241,7 +240,7 @@
       "type": "Corner",
       "props": {
         "position": "bottom",
-        "inset": "0 0 72px",
+        "inset": "0 0 44px",
         "gap": null
       },
       "children": [
@@ -260,56 +259,6 @@
         "maxWidth": "70vw"
       }
     },
-    "bottomLeft": {
-      "type": "Corner",
-      "props": {
-        "position": "bottom-left",
-        "inset": "16px",
-        "gap": null
-      },
-      "children": [
-        "hintsLeft"
-      ]
-    },
-    "hintsLeft": {
-      "type": "HintBar",
-      "props": {
-        "tone": "light",
-        "hints": [
-          {
-            "button": "start",
-            "label": "Menu"
-          },
-          {
-            "button": "y",
-            "label": "Options"
-          }
-        ]
-      }
-    },
-    "bottomRight": {
-      "type": "Corner",
-      "props": {
-        "position": "bottom-right",
-        "inset": "16px",
-        "gap": null
-      },
-      "children": [
-        "hintsRight"
-      ]
-    },
-    "hintsRight": {
-      "type": "HintBar",
-      "props": {
-        "tone": "light",
-        "hints": [
-          {
-            "button": "select",
-            "label": "Reload"
-          }
-        ]
-      }
-    },
     "filters": {
       "type": "FilterBar",
       "props": {
@@ -321,6 +270,27 @@
         },
         "prevButton": "up",
         "nextButton": "down"
+      }
+    },
+    "footer": {
+      "type": "FooterBar",
+      "props": {
+        "left": [
+          {
+            "button": "start",
+            "label": "Menu"
+          },
+          {
+            "button": "y",
+            "label": "Options"
+          }
+        ],
+        "right": [
+          {
+            "button": "select",
+            "label": "Reload"
+          }
+        ]
       }
     }
   }

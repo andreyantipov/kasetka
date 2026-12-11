@@ -9,6 +9,9 @@ Everything kasetka knows lives in `/sdcard/kasetka/`, readable and editable by p
 
 The launcher reloads these files when it comes back to the foreground.
 
+A device's setup (these files, its extensions, its Android settings) is kept in git as a profile: see
+[profiles/](../profiles/README.md). `kasetka setup` installs the launcher and applies the profile matching the device.
+
 ## library.json
 
 Rules that build the shelves; the bundled default is `apps/web/src/host/library.json`. A shelf gets items from

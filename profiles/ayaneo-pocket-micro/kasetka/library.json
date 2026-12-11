@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "shelves": [
+    {
+      "id": "games",
+      "title": "Games",
+      "apps": {
+        "category": [
+          "game"
+        ],
+        "include": [
+          "is.xyz.vcmi",
+          "com.alexbatalov.fallout2ce.debug",
+          "com.shatteredpixel.shatteredpixeldungeon"
+        ]
+      },
+      "sources": [
+        {
+          "from": "core.roms/all"
+        }
+      ]
+    },
+    {
+      "id": "apps",
+      "title": "Apps",
+      "apps": {
+        "rest": true,
+        "system": false
+      }
+    },
+    {
+      "id": "system",
+      "title": "System",
+      "apps": {
+        "rest": true
+      }
+    }
+  ],
+  "hide": [
+    "app.cartouche",
+    "com.adups.fota",
+    "com.ayaneo.home",
+    "com.ayaneo.gamelauncher"
+  ]
+}

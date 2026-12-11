@@ -21,7 +21,7 @@ export const FilterBar = widget(
     return (
       <div
         data-gesture-owner="x"
-        className={css({ position: "absolute", top: "24px", left: 0, right: 0, zIndex: 2, display: "flex", alignItems: "center", gap: "0", height: "22px", paddingInline: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
+        className={css({ position: "absolute", top: "24px", left: 0, right: 0, zIndex: 2, display: "flex", alignItems: "center", gap: "0", height: "24px", paddingInline: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
         style={{ touchAction: "pan-x", background: "color-mix(in srgb, var(--k-bar) 20%, #000)", boxShadow: "0 1px 0 var(--k-bar-edge)" }}
       >
         {props.prevButton && props.nextButton && <PairHint prev={props.prevButton} next={props.nextButton} />}
@@ -32,7 +32,7 @@ export const FilterBar = widget(
               key={f.id || "all"}
               type="button"
               onClick={() => setValue(f.id)}
-              className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "22px", border: "none", outline: "none", borderRadius: "0", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms, box-shadow 160ms" })}
+              className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "24px", border: "none", outline: "none", borderRadius: "0", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms, box-shadow 160ms" })}
               style={
                 active
                   ? { background: "rgba(255,255,255,0.08)", color: "var(--k-bar-fg)", fontWeight: 700, boxShadow: "inset 0 -2px 0 var(--k-accent)" }

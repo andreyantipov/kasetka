@@ -13,8 +13,8 @@
         "menubar",
         "filters",
         "notice",
-        "bottomLeft",
-        "bottomRight"
+        "titleCorner",
+        "footer"
       ],
       "on": {
         "left": {
@@ -187,17 +187,6 @@
         }
       }
     },
-    "bottomLeft": {
-      "type": "Corner",
-      "props": {
-        "position": "bottom-left",
-        "inset": "12px",
-        "gap": null
-      },
-      "children": [
-        "title"
-      ]
-    },
     "title": {
       "type": "Pill",
       "props": {
@@ -208,33 +197,6 @@
         "tone": "light",
         "size": "md",
         "maxWidth": "55vw"
-      }
-    },
-    "bottomRight": {
-      "type": "Corner",
-      "props": {
-        "position": "bottom-right",
-        "inset": "12px",
-        "gap": null
-      },
-      "children": [
-        "hints"
-      ]
-    },
-    "hints": {
-      "type": "HintBar",
-      "props": {
-        "tone": "light",
-        "hints": [
-          {
-            "button": "start",
-            "label": "Menu"
-          },
-          {
-            "button": "y",
-            "label": "Options"
-          }
-        ]
       }
     },
     "filters": {
@@ -249,6 +211,33 @@
         "prevButton": "l2",
         "nextButton": "r2"
       }
+    },
+    "footer": {
+      "type": "FooterBar",
+      "props": {
+        "left": [
+          {
+            "button": "start",
+            "label": "Menu"
+          },
+          {
+            "button": "y",
+            "label": "Options"
+          }
+        ],
+        "right": []
+      }
+    },
+    "titleCorner": {
+      "type": "Corner",
+      "props": {
+        "position": "bottom",
+        "inset": "0 0 32px",
+        "gap": null
+      },
+      "children": [
+        "title"
+      ]
     }
   }
 }

@@ -27,8 +27,9 @@ function useStackWithExits(stack: string[]) {
     previous.current = stack;
     if (gone.length === 0) return;
     setLeaving((l) => [...l, ...gone]);
-    const t = setTimeout(() => setLeaving((l) => l.filter((s) => !gone.includes(s))), EXIT_MS);
-    return () => clearTimeout(t);
+    // Not cancelled on the next change: /nav may be set again right away (same screens, new array), and a
+    // cancelled removal left the closed menu on screen for good.
+    setTimeout(() => setLeaving((l) => l.filter((s) => !gone.includes(s))), EXIT_MS);
   }, [stack]);
   return [...leaving.filter((s) => !stack.includes(s)).map((name) => ({ name, leaving: true })), ...stack.map((name) => ({ name, leaving: false }))];
 }

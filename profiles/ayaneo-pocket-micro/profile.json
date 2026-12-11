@@ -1,0 +1,14 @@
+{
+  "name": "AYANEO Pocket Micro",
+  "description": "960×640 handheld, Android 13, stock firmware + Magisk. Games first (Android games, GB/GBC/GBA/PS1 ROMs), apps and system after; favorites as gold cartridges; carousel layout, grid available.",
+  "match": { "manufacturer": "AYANEO", "model": "Pocket Micro" },
+  "extensions": ["examples/extensions/favorites", "examples/extensions/grid"],
+  "android": {
+    "settings": [
+      { "namespace": "global", "key": "setting.duraspeed.enabled", "value": "0", "why": "MediaTek DuraSpeed kills the launcher's WebView on screen-off (black screen until reboot)" },
+      { "namespace": "system", "key": "setting.duraspeed.enabled", "value": "0", "why": "the copy read at boot" },
+      { "namespace": "global", "key": "wifi_sleep_policy", "value": "2", "why": "keep Wi-Fi (and adb over it) up while the screen is off" }
+    ],
+    "home": true
+  }
+}

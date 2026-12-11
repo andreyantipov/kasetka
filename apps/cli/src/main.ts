@@ -4,13 +4,48 @@
  * Commands are thin, scriptable and print plain text, so agents can read the result.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import type { ExtensionManifest } from "@kasetka/schema";
 
 const APK = "apps/android/app/build/outputs/apk/debug/app-debug.apk";
 const PACKAGE = "app.kasetka";
 const EXTENSIONS = "/sdcard/kasetka/extensions";
+const CONFIG = "/sdcard/kasetka";
+const PROFILES = "profiles";
+/** Config files a profile carries (paths under /sdcard/kasetka); anything missing is skipped. */
+const PROFILE_FILES = ["library.json", "ui.json", "theme.json", "emulators.json", "systems.json", "ui/home.json"];
+
+/**
+ * A device profile (profiles/<id>/): the launcher's config for one kind of device, its extensions, and the
+ * Android settings it needs. The device's own state (favorites, covers, saves) is never part of it.
+ */
+interface Profile {
+  name: string;
+  description?: string;
+  match?: { manufacturer?: string; model?: string };
+  extensions?: string[];
+  android?: { settings?: Array<{ namespace: "global" | "system" | "secure"; key: string; value: string; why?: string }>; home?: boolean };
+}
+
+const readProfile = (id: string): Profile => JSON.parse(readFileSync(join(PROFILES, id, "profile.json"), "utf8"));
+
+/** The profile whose `match` fits the connected device. */
+function detectProfile(): string | undefined {
+  const manufacturer = adb("shell", "getprop", "ro.product.manufacturer");
+  const model = adb("shell", "getprop", "ro.product.model");
+  return readdirSync(PROFILES).find((id) => {
+    const m = existsSync(join(PROFILES, id, "profile.json")) ? readProfile(id).match : undefined;
+    return m && (!m.manufacturer || m.manufacturer === manufacturer) && (!m.model || m.model === model);
+  });
+}
+
+function profileId(arg: string | undefined): string {
+  const id = arg ?? detectProfile();
+  if (!id) throw new Error("No profile matches this device; pass one: kasetka profile-push <id> (see profiles/).");
+  if (!/^[\w.-]+$/.test(id) || !existsSync(join(PROFILES, id, "profile.json"))) throw new Error(`No profile ${id} in ${PROFILES}/.`);
+  return id;
+}
 
 function adb(...args: string[]): string {
   return execFileSync("adb", args, { encoding: "utf8" }).trim();
@@ -49,6 +84,47 @@ const commands: Record<string, (args: string[]) => void> = {
     if (!id || !/^[\w.-]+$/.test(id)) throw new Error("usage: kasetka ext-remove <extension id>");
     adb("shell", "rm", "-r", `${EXTENSIONS}/${id}`);
     console.log(`removed ${id}`);
+  },
+  /** kasetka profile — which profile fits the connected device. */
+  profile() {
+    const id = detectProfile();
+    console.log(id ? `${id}: ${readProfile(id).name}` : "no matching profile");
+  },
+  /** kasetka profile-pull [id] — save the device's launcher config into profiles/<id>/kasetka/ (commit it to keep it). */
+  "profile-pull"([arg]) {
+    const id = profileId(arg);
+    for (const file of PROFILE_FILES) {
+      if (adb("shell", `test -f ${CONFIG}/${file} && echo yes || true`) !== "yes") continue; // not on the device
+      const content = adb("shell", "cat", `${CONFIG}/${file}`);
+      const local = join(PROFILES, id, "kasetka", file);
+      mkdirSync(dirname(local), { recursive: true });
+      writeFileSync(local, `${content}\n`);
+      console.log(`${CONFIG}/${file} → ${local}`);
+    }
+  },
+  /** kasetka profile-push [id] — put a profile on the device: config files, extensions, Android settings. */
+  "profile-push"([arg]) {
+    const id = profileId(arg);
+    const profile = readProfile(id);
+    console.log(`profile ${id}: ${profile.name}`);
+    for (const file of PROFILE_FILES) {
+      const local = join(PROFILES, id, "kasetka", file);
+      if (!existsSync(local)) continue;
+      adb("shell", "mkdir", "-p", dirname(`${CONFIG}/${file}`));
+      adb("push", local, `${CONFIG}/${file}`);
+      console.log(`${local} → ${CONFIG}/${file}`);
+    }
+    for (const dir of profile.extensions ?? []) commands.ext([dir]);
+    for (const s of profile.android?.settings ?? []) {
+      adb("shell", "settings", "put", s.namespace, s.key, s.value);
+      console.log(`settings ${s.namespace} ${s.key}=${s.value}${s.why ? `  (${s.why})` : ""}`);
+    }
+    if (profile.android?.home) commands["set-home"]([]);
+  },
+  /** kasetka setup [profile] — install the launcher and apply the device's profile. */
+  setup([arg]) {
+    commands.install([]);
+    commands["profile-push"]([arg]);
   },
   doctor() {
     console.log(adb("devices", "-l"));

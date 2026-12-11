@@ -112,8 +112,9 @@ export const Menu = widget(
                   className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", borderRadius: "md", cursor: "pointer", whiteSpace: "nowrap" })}
                   style={active ? { background: "var(--k-accent)", color: "#fff" } : undefined}
                 >
-                  <span className={css({ width: "1em", flex: "none", textAlign: "center" })}>{e.checked ? "✓" : ""}</span>
                   <span className={css({ overflow: "hidden", textOverflow: "ellipsis" })}>{e.title}</span>
+                  {/* The check sits at the end, so entries line up with the title instead of leaving a gutter. */}
+                  {e.checked && <span className={css({ marginLeft: "auto", paddingLeft: "3", flex: "none" })}>✓</span>}
                 </div>
               );
             })}
@@ -141,7 +142,7 @@ export const Notice = widget(
     if (!props.notice) return null;
     return (
       <div
-        className={css({ position: "absolute", top: "58px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
+        className={css({ position: "absolute", top: "60px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
         style={{
           background: "var(--k-pill-dark)",
           color: "var(--k-pill-dark-fg)",

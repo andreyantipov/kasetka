@@ -4,7 +4,7 @@ import { z } from "zod";
 import itemMenu from "./item-menu.json";
 import menu from "./menu.json";
 import { FilterBar } from "./widgets/filter-bar";
-import { HintBar, Pill } from "./widgets/hints";
+import { FooterBar, HintBar, Pill } from "./widgets/hints";
 import { Corner, Row, Screen, Text } from "./widgets/layout";
 import { Menu, Notice, Overlay } from "./widgets/menu";
 import { MenuBar } from "./widgets/menu-bar";
@@ -37,7 +37,7 @@ export default defineExtension({
   id: "core.ui",
   name: "Core UI",
   permissions: ["shell", "library"],
-  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, FilterBar, Overlay, Menu, Notice },
+  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, FilterBar, FooterBar, Overlay, Menu, Notice },
   screens: { menu, itemMenu },
   actions: {
     itemMenu: action({
