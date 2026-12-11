@@ -1,5 +1,6 @@
 import { type ItemView, loadImage, type Media, paintLabel } from "@kasetka/sdk";
 import { Canvas, useFrame } from "@react-three/fiber";
+import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { onThemeChange, resolveColor } from "../../shared/theme";
@@ -28,7 +29,12 @@ interface CarouselProps {
   light: { ambient: number; key: number; keyPosition: Vec3 };
   shadow: number;
   onActivate: () => void;
+  /** Focus another item (a tap on it, or a drag). */
+  onSelect: (index: number) => void;
 }
+
+/** Horizontal drag in progress, in scene units (cards follow the finger). */
+type Drag = { current: number };
 
 /** Media further than this from the selection are not mounted, so long shelves stay cheap. */
 const WINDOW = 5;
@@ -75,8 +81,41 @@ export function Carousel(props: CarouselProps) {
     return out;
   }, [props.items, props.selected, props.gap, props.focusScale, props.platforms, props.fallback]);
 
+  // Touch: drag the row sideways; on release, land on the item nearest to where it was dragged.
+  const drag = useRef(0);
+  const touch = useRef<{ x: number; t: number; id: number; moved: boolean } | null>(null);
+  const unitsPerPx = (el: HTMLElement) => (2 * props.camera.position[2] * Math.tan(((props.camera.fov / 2) * Math.PI) / 180)) / el.clientHeight;
+  const pointer = {
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.isPrimary) touch.current = { x: e.clientX, t: e.timeStamp, id: e.pointerId, moved: false };
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const t = touch.current;
+      if (!t || e.pointerId !== t.id) return;
+      const dx = e.clientX - t.x;
+      if (Math.abs(dx) > 10) t.moved = true;
+      if (t.moved) drag.current = dx * unitsPerPx(e.currentTarget);
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
+      const t = touch.current;
+      touch.current = null;
+      if (!t || e.pointerId !== t.id || !t.moved) return;
+      const dx = e.clientX - t.x;
+      const step = mediaOf(props.items[props.selected] ?? props.items[0]).width + props.gap;
+      let n = Math.round((-dx * unitsPerPx(e.currentTarget)) / step);
+      if (n === 0 && Math.abs(dx) / Math.max(1, e.timeStamp - t.t) > 0.4) n = dx < 0 ? 1 : -1; // a quick flick moves one
+      drag.current = 0;
+      const next = Math.max(0, Math.min(props.items.length - 1, props.selected + n));
+      if (next !== props.selected) props.onSelect(next);
+    },
+    onPointerCancel: () => {
+      touch.current = null;
+      drag.current = 0;
+    },
+  };
+
   return (
-    <div style={{ position: "absolute", inset: 0 }}>
+    <div style={{ position: "absolute", inset: 0, touchAction: "none" }} data-gesture-owner="x" {...pointer}>
       <Canvas camera={{ position: props.camera.position, fov: props.camera.fov }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
         <hemisphereLight args={["#ffffff", "#8a8798", props.light.ambient]} />
         <directionalLight position={props.light.keyPosition} intensity={props.light.key} />
@@ -87,6 +126,8 @@ export function Carousel(props: CarouselProps) {
             <Card
               key={item.id}
               {...props}
+              index={i}
+              drag={drag}
               item={item}
               x={xs[i] ?? 0}
               offset={i - props.selected}
@@ -101,7 +142,7 @@ export function Carousel(props: CarouselProps) {
   );
 }
 
-function Card(props: CarouselProps & { item: ItemView; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string }) {
+function Card(props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string }) {
   const group = useRef<THREE.Group>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const focused = props.offset === 0;
@@ -117,7 +158,7 @@ function Card(props: CarouselProps & { item: ItemView; x: number; offset: number
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
     const side = Math.sign(props.offset);
     const target = {
-      x: props.x,
+      x: props.x + props.drag.current,
       z: focused ? props.focusDepth : -props.sideDepth,
       rx: focused ? props.focusRotation[0] : 0,
       ry: focused ? props.focusRotation[1] : -side * props.sideTilt,
@@ -137,7 +178,16 @@ function Card(props: CarouselProps & { item: ItemView; x: number; offset: number
   const ridgeTop = m.height / 2 - Math.max(m.notch, 0.06) - 0.02;
   return (
     <>
-      <group ref={group} position={[props.x, 0, 0]} onClick={focused ? props.onActivate : undefined}>
+      <group
+        ref={group}
+        position={[props.x, 0, 0]}
+        onClick={(e) => {
+          if (e.delta > 10) return; // the end of a drag, not a tap
+          e.stopPropagation();
+          if (focused) props.onActivate();
+          else props.onSelect(props.index);
+        }}
+      >
         <mesh geometry={props.body}>
           <meshStandardMaterial color={m.color} roughness={0.55} metalness={0.05} />
         </mesh>

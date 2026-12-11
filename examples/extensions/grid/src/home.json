@@ -77,6 +77,18 @@
         "select": {
           "action": "kasetka/reload",
           "params": {}
+        },
+        "swipeLeft": {
+          "action": "kasetka/stepShelf",
+          "params": {
+            "delta": 1
+          }
+        },
+        "swipeRight": {
+          "action": "kasetka/stepShelf",
+          "params": {
+            "delta": -1
+          }
         }
       }
     },
@@ -87,7 +99,7 @@
           "$state": "/library/current/items"
         },
         "selected": {
-          "$state": "/library/current/index"
+          "$bindState": "/focus/index"
         },
         "platforms": {
           "$state": "/library/platforms"

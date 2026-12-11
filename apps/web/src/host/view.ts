@@ -94,9 +94,17 @@ export function notify(text: string): void {
   store.set(paths.notice, { text, at: Date.now() });
 }
 
+/** The focus index last published at /focus/index; a different value there was written by a tap. */
+let publishedIndex: number | undefined;
+
 /** Recomputes the views; writes only what changed, so it is safe to run on every store change. */
 function derive(): void {
-  const shelf = currentShelf();
+  let shelf = currentShelf();
+  const asked = store.get(paths.index);
+  if (shelf && typeof asked === "number" && asked !== publishedIndex && shelf.items.length) {
+    focus.set(shelf.id, itemId(shelf.items[Math.max(0, Math.min(shelf.items.length - 1, Math.round(asked)))]));
+    shelf = currentShelf();
+  }
   const index = shelf ? focusIndex(shelf) : 0;
   const items = shelf?.items.map(itemView) ?? [];
   const current: CurrentShelf = {
@@ -121,6 +129,8 @@ function derive(): void {
   put(paths.current, current);
   put(paths.menu, sections);
   if (shelf && store.get(paths.shelf) !== shelf.id) store.set(paths.shelf, shelf.id);
+  publishedIndex = index;
+  if (store.get(paths.index) !== index) store.set(paths.index, index);
 }
 
 function put(path: string, value: unknown): void {

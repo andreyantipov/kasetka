@@ -1,3 +1,4 @@
+import { useBoundProp } from "@json-render/react";
 import { media, widget } from "@kasetka/sdk";
 import { z } from "zod";
 import { Carousel as CarouselView } from "./Carousel";
@@ -24,7 +25,10 @@ export const Carousel = widget(
     }),
     events: ["activate"],
     description:
-      "3D row of game media; the `selected` one comes forward. Each item is drawn as its platform's media (`platforms`, bind to /library/platforms), else `fallback`; labels show cover art, the app icon, or a generated cover. Tapping the focused one emits `activate`.",
+      "3D row of game media; the `selected` one comes forward (bind with $bindState to /focus/index). Each item is drawn as its platform's media (`platforms`, bind to /library/platforms), else `fallback`; labels show cover art, the app icon, or a generated cover. Touch: drag sideways to browse, tap an item to focus it, tap the focused one to emit `activate`.",
   },
-  ({ props, emit }) => <CarouselView {...props} onActivate={() => emit("activate")} />,
+  ({ props, emit, bindings }) => {
+    const [selected, setSelected] = useBoundProp(props.selected, bindings?.selected);
+    return <CarouselView {...props} selected={selected ?? 0} onSelect={(i) => setSelected(i)} onActivate={() => emit("activate")} />;
+  },
 );

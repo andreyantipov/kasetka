@@ -29,7 +29,7 @@
 ## Frontend structure (apps/web/src)
 The shell is a kernel plus extensions (docs/extensions.md). Allowed imports, enforced by `src/architecture.test.ts`:
 - `shared/` — no product logic: `native/NativeBridge` (Effect service over Android, with mock and test layers),
-  `config/DeviceConfig`, `input/pad` (a press goes to the top screen only), `theme.ts` (CSS-variable helpers).
+  `config/DeviceConfig`, `input/pad` (a press goes to the top screen only), `input/gestures` (touch → gesture events), `theme.ts` (CSS-variable helpers).
 - `host/` — the kernel, knows no particular extension: `Host` (install with capabilities, library from sources and
   artwork, launches, actions, the `kasetka/*` navigation actions, screens and home), `view.ts` (the state contract
   layouts bind to: /library, /focus, /menu, /nav, /notice), `Theme`, `loader`, `ui`, pure `shelves.ts`.

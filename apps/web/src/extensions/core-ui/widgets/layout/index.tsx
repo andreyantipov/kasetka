@@ -1,7 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { css } from "styled-system/css";
 import { z } from "zod";
-import { button, widget } from "@kasetka/sdk";
+import { button, gesture, widget } from "@kasetka/sdk";
+import { watchGestures } from "../../../../shared/input/gestures";
 import { onPress } from "../../../../shared/input/pad";
 
 const justify = { start: "flex-start", center: "center", end: "flex-end", between: "space-between" } as const;
@@ -24,17 +25,22 @@ export const Screen = widget(
       padding: z.string().nullable(),
     }),
     slots: ["default"],
-    events: button.options,
+    events: [...button.options, ...gesture.options],
     description:
-      "Full-screen root with the theme background (theme.json: bg, dot, dot-gap). Receives every gamepad button as an event of the same name; bind them with `on` to actions.",
+      "Full-screen root with the theme background (theme.json: bg, dot, dot-gap). Receives every gamepad button and touch gesture (swipeLeft/Right/Up/Down, longPress) as an event of the same name; bind them with `on` to actions.",
   },
   ({ props, children, emit }) => {
-    // Every gamepad press becomes an event on the root; the spec decides what each one does.
+    const root = useRef<HTMLDivElement>(null);
+    // Every gamepad press and gesture becomes an event on the root; the spec decides what each one does.
     useEffect(() => onPress((b) => emit(b)), [emit]);
+    useEffect(() => (root.current ? watchGestures(root.current, (g) => emit(g)) : undefined), [emit]);
     return (
       <div
+        ref={root}
         className={css({ position: "relative", display: "flex", height: "100vh", width: "100vw", overflow: "hidden", color: "fg", fontFamily: "body" })}
         style={{
+          // Gestures are ours: no browser panning or zoom (scrolling areas opt back in with touch-action: pan-y).
+          touchAction: "none",
           flexDirection: props.direction ?? "column",
           gap: props.gap ?? undefined,
           padding: props.padding ?? undefined,

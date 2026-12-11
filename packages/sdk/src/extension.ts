@@ -10,6 +10,13 @@ import type { MenuEntry } from "./state";
 /** Controller buttons, as used in specs and bindings. */
 export type Button = "a" | "b" | "x" | "y" | "l1" | "r1" | "l2" | "r2" | "start" | "select" | "up" | "down" | "left" | "right";
 
+/**
+ * Touch gestures on a screen, bound like buttons. Taps go to what was tapped; a swipe goes to the screen unless the
+ * element it started on owns that direction (a carousel owns horizontal drags, a scrolling grid vertical ones).
+ * (No top-edge pull: in full screen Android keeps the top edge for its own shade.)
+ */
+export type Gesture = "swipeLeft" | "swipeRight" | "swipeUp" | "swipeDown" | "longPress";
+
 /** A UI building block specs can use by name: props schema + description (what spec authors and agents see) + component. */
 export interface Widget<P extends z.ZodType = z.ZodType> {
   definition: { props: P; slots?: string[]; events?: string[]; description: string };
@@ -68,8 +75,8 @@ export interface Extension {
   launchers?: Record<string, Launcher>;
   /** Registered as "<id>/<name>", and as "<name>" too when no other extension took it. */
   actions?: Record<string, Action<any>>;
-  /** Default button → action bindings on the home screen (any layout), applied where its spec leaves a button free. */
-  bindings?: Partial<Record<Button, { action: string; params?: Record<string, unknown> }>>;
+  /** Default button/gesture → action bindings on the home screen (any layout), applied where its spec leaves one free. */
+  bindings?: Partial<Record<Button | Gesture, { action: string; params?: Record<string, unknown> }>>;
   /** Platforms by id ("gba", "android"): names and the media their items are drawn as. */
   platforms?: Record<string, Platform>;
   /** Cover providers. */

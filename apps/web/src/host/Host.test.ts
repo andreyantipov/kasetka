@@ -89,6 +89,9 @@ describe("Host", () => {
         yield* host.runAction("kasetka/step", { delta: 5 }); // clamped to the last item
         expect(focusedItem()?.title).toBe("#1");
         expect(store.get("/library/current/index")).toBe(1);
+        store.set("/focus/index", 0); // a tap on the first item
+        expect(focusedItem()?.title).toBe("#0");
+        expect(store.get("/library/current/index")).toBe(0);
       }),
     );
   });

@@ -25,7 +25,8 @@ export function onPress(listener: Listener): () => void {
   };
 }
 
-function press(button: Button): void {
+/** Presses a button as if on the gamepad (e.g. tapping a hint that shows it). */
+export function press(button: Button): void {
   listeners.at(-1)?.(button);
 }
 

@@ -14,6 +14,8 @@ export const paths = {
   platforms: "/library/platforms",
   /** string — id of the open shelf; writable (bind tabs to it with $bindState). */
   shelf: "/focus/shelf",
+  /** number — index of the focused item on the open shelf; writable (a tapped item binds it with $bindState). */
+  index: "/focus/index",
   /** MenuSection[] — the menu, built from extensions' entries, hidden shelves and layouts. */
   menu: "/menu/sections",
   /** boolean — a screen is open over home (e.g. the menu). */

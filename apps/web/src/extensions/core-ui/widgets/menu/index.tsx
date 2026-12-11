@@ -1,5 +1,6 @@
 import { useBoundProp } from "@json-render/react";
-import { button, Logo, widget } from "@kasetka/sdk";
+import { button, gesture, Logo, widget } from "@kasetka/sdk";
+import { watchGestures } from "../../../../shared/input/gestures";
 import { useEffect, useRef, useState } from "react";
 import { css } from "styled-system/css";
 import { z } from "zod";
@@ -10,15 +11,19 @@ export const Overlay = widget(
   {
     props: z.object({ dim: z.number().nullable() }),
     slots: ["default"],
-    events: [...button.options, "dismiss"],
-    description: "Root for screens opened over home (menus, dialogs). Receives every gamepad button as an event while open; tapping outside emits `dismiss`.",
+    events: [...button.options, ...gesture.options, "dismiss"],
+    description:
+      "Root for screens opened over home (menus, dialogs). Receives every gamepad button and gesture as an event while open; tapping outside emits `dismiss`.",
   },
   ({ props, children, emit }) => {
+    const root = useRef<HTMLDivElement>(null);
     useEffect(() => onPress((b) => emit(b)), [emit]);
+    useEffect(() => (root.current ? watchGestures(root.current, (g) => emit(g)) : undefined), [emit]);
     return (
       <div
+        ref={root}
         className={css({ position: "fixed", inset: 0, zIndex: 10 })}
-        style={{ background: `rgba(0,0,0,${props.dim ?? 0.2})` }}
+        style={{ background: `rgba(0,0,0,${props.dim ?? 0.2})`, touchAction: "none" }}
         onClick={(e) => e.target === e.currentTarget && emit("dismiss")}
       >
         {children}
@@ -51,6 +56,7 @@ export const Menu = widget(
     return (
       <div
         ref={panel}
+        data-gesture-owner="y"
         className={css({ position: "absolute", top: "32px", left: "6px", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", borderRadius: "lg", padding: "1.5", fontSize: "sm", scrollbarWidth: "none" })}
         style={{
           background: "var(--k-bar)",
@@ -58,6 +64,7 @@ export const Menu = widget(
           backdropFilter: "blur(24px) saturate(1.6)",
           WebkitBackdropFilter: "blur(24px) saturate(1.6)",
           boxShadow: "0 12px 40px rgba(0,0,0,0.35), 0 0 0 1px var(--k-bar-edge)",
+          touchAction: "pan-y",
         }}
       >
         <div className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", fontWeight: "bold" })}>

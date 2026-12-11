@@ -49,6 +49,10 @@
         "dismiss": {
           "action": "core.ui/menuClose",
           "params": {}
+        },
+        "swipeUp": {
+          "action": "core.ui/menuClose",
+          "params": {}
         }
       }
     },

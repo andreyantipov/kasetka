@@ -49,11 +49,23 @@ Contribution points:
 | `launchers` | start items of a kind: `app`, `rom`, or a custom item `type` | by item |
 | `actions` | things specs, buttons and menu entries trigger; params validated by zod | `"<id>/<name>"` (and bare `"<name>"` if free) |
 | `menu` | entries in the logo menu, by section | — |
-| `bindings` | default button → action on the home screen (any layout) | only for buttons the layout leaves free |
+| `bindings` | default button or gesture → action on the home screen (any layout) | only for ones the layout leaves free |
 | `themes` | named light/dark palettes; any token becomes `--k-<token>` | `"use": "<name>"` in theme.json |
 
 Kernel actions: `kasetka/step {delta}`, `stepShelf {delta}`, `openShelf {id}`, `launch`, `reload`, `open {screen}`,
 `back`, `setHome {screen}`.
+
+## Input: buttons, touch, gestures
+
+One vocabulary for every input. Screen roots (`Screen`, `Overlay`) emit each gamepad button and each gesture as an
+event of the same name — `swipeLeft`, `swipeRight`, `swipeUp`, `swipeDown`, `longPress` — and specs bind them with `on`.
+Taps go to what was tapped: tabs, the logo (menu), menu entries, an item (focus it; tap again to start it), and
+hints (tapping "☰ Menu" presses Start). An element that handles its own drags marks it with
+`data-gesture-owner="x" | "y"` (the carousel owns sideways drags, a scrolling grid vertical ones), and the screen then
+leaves swipes along that axis alone. The screen turns off browser panning (`touch-action: none`); scrolling areas
+opt back in with `touch-action: pan-y`. There is no top-edge pull: in full screen Android keeps that edge for its shade.
+
+Defaults in the carousel: drag sideways to browse, swipe up/down for the next/previous shelf, long press = ★ (favorites).
 
 ## State contract (for layouts)
 
@@ -65,6 +77,7 @@ Kernel actions: `kasetka/step {delta}`, `stepShelf {delta}`, `openShelf {id}`, `
 | `/library/current` | the open shelf: `items`, `index` (focus), `item` |
 | `/library/platforms` | platform id → `{ title, short, media }` |
 | `/focus/shelf` | open shelf id (writable: bind tabs with `$bindState`) |
+| `/focus/index` | focused item index (writable: a tapped item binds it with `$bindState`) |
 | `/menu/sections`, `/nav/overlay` | the menu; whether a screen is open over home |
 | `/notice` | the latest short message |
 | `/ext/<id>/…` | each extension's own UI state (the `State` capability) |

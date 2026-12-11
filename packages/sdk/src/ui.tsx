@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { z } from "zod";
-import type { Button } from "./extension";
+import type { Button, Gesture } from "./extension";
 
 /**
  * Small UI primitives every layout needs, styled only with theme variables (--k-*), so extensions look native
@@ -9,6 +9,7 @@ import type { Button } from "./extension";
 
 /** Controller buttons as spec values. */
 export const button = z.enum(["a", "b", "x", "y", "l1", "r1", "l2", "r2", "start", "select", "up", "down", "left", "right"]) satisfies z.ZodType<Button>;
+export const gesture = z.enum(["swipeLeft", "swipeRight", "swipeUp", "swipeDown", "longPress"]) satisfies z.ZodType<Gesture>;
 export const tone = z.enum(["light", "dark"]);
 export type Tone = z.infer<typeof tone>;
 
@@ -46,12 +47,15 @@ export function Badge({ button, tone }: { button: Button; tone: Tone }) {
 }
 
 /** Rounded label, optionally led by a button badge. Long text is cut with an ellipsis at `maxWidth`. */
-export function Pill(props: { text: ReactNode; button?: Button | null; tone: Tone; size?: "sm" | "md" | null; maxWidth?: string }) {
+/** `onClick` makes it a touch target (e.g. a hint that presses its button). */
+export function Pill(props: { text: ReactNode; button?: Button | null; tone: Tone; size?: "sm" | "md" | null; maxWidth?: string; onClick?: () => void }) {
   const c = toneColors[props.tone];
   const md = props.size === "md";
   return (
     <span
+      onClick={props.onClick}
       style={{
+        cursor: props.onClick ? "pointer" : undefined,
         display: "inline-flex",
         alignItems: "center",
         gap: "0.4rem",

@@ -1,4 +1,11 @@
-import { defineExtension, type ItemView, loadImage, paintLabel, widget } from "@kasetka/sdk";
+import { useBoundProp } from "@json-render/react";
+import {
+  defineExtension,
+  type ItemView,
+  loadImage,
+  paintLabel,
+  widget,
+} from "@kasetka/sdk";
 import { useEffect, useRef } from "react";
 import { z } from "zod";
 import home from "./home.json";
@@ -8,15 +15,34 @@ import home from "./home.json";
  * It uses only @kasetka/sdk, the shell's state contract (/library/...) and core.ui's widgets — no shell code.
  */
 
-const itemView = z.object({ id: z.string(), label: z.string(), kind: z.string(), platform: z.string(), icon: z.string(), cover: z.string() });
+const itemView = z.object({
+  id: z.string(),
+  label: z.string(),
+  kind: z.string(),
+  platform: z.string(),
+  icon: z.string(),
+  cover: z.string(),
+});
 
 /** "var(--k-x)" → its current value, for canvas drawing. */
 const css = (v: string) => {
   const m = /^var\((--[\w-]+)\)$/.exec(v);
-  return m ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() : v;
+  return m
+    ? getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim()
+    : v;
 };
 
-function Tile({ item, tag, selected, onClick }: { item: ItemView; tag: string; selected: boolean; onClick: () => void }) {
+function Tile({
+  item,
+  tag,
+  selected,
+  onClick,
+}: {
+  item: ItemView;
+  tag: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const tile = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -24,7 +50,10 @@ function Tile({ item, tag, selected, onClick }: { item: ItemView; tag: string; s
     if (!c) return;
     const ctx = c.getContext("2d")!;
     let live = true;
-    const paint = (icon: HTMLImageElement | null, cover: HTMLImageElement | null) =>
+    const paint = (
+      icon: HTMLImageElement | null,
+      cover: HTMLImageElement | null,
+    ) =>
       live &&
       paintLabel(ctx, c.width, c.height, {
         label: item.label,
@@ -36,13 +65,16 @@ function Tile({ item, tag, selected, onClick }: { item: ItemView; tag: string; s
         font: css("var(--k-font)") || "monospace",
       });
     paint(null, null);
-    Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([i, co]) => (i || co) && paint(i, co));
+    Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(
+      ([i, co]) => (i || co) && paint(i, co),
+    );
     return () => {
       live = false;
     };
   }, [item.label, item.icon, item.cover, tag]);
   useEffect(() => {
-    if (selected) tile.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (selected)
+      tile.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [selected]);
   return (
     <div
@@ -53,11 +85,18 @@ function Tile({ item, tag, selected, onClick }: { item: ItemView; tag: string; s
         overflow: "hidden",
         transform: selected ? "scale(1.06)" : "none",
         transition: "transform 140ms, box-shadow 140ms",
-        boxShadow: selected ? "0 0 0 3px var(--k-accent), 0 10px 24px rgba(0,0,0,0.35)" : "0 2px 6px rgba(0,0,0,0.2)",
+        boxShadow: selected
+          ? "0 0 0 3px var(--k-accent), 0 10px 24px rgba(0,0,0,0.35)"
+          : "0 2px 6px rgba(0,0,0,0.2)",
         cursor: "pointer",
       }}
     >
-      <canvas ref={canvas} width={240} height={320} style={{ display: "block", width: "100%", height: "auto" }} />
+      <canvas
+        ref={canvas}
+        width={240}
+        height={320}
+        style={{ display: "block", width: "100%", height: "auto" }}
+      />
     </div>
   );
 }
@@ -67,27 +106,56 @@ const CoverGrid = widget(
     props: z.object({
       items: z.array(itemView),
       selected: z.number(),
-      platforms: z.record(z.string(), z.object({ short: z.string() }).passthrough()),
+      platforms: z.record(
+        z.string(),
+        z.object({ short: z.string() }).passthrough(),
+      ),
       columns: z.number(),
     }),
     events: ["activate"],
-    description: "The open shelf as a grid of covers, `columns` wide; the selected one is outlined. Tapping it emits `activate`.",
+    description:
+      "The open shelf as a grid of covers, `columns` wide; the selected one (bind with $bindState to /focus/index) is outlined. Touch: scroll vertically, tap a cover to focus it, tap the focused one to emit `activate`.",
   },
-  ({ props, emit }) => (
-    <div style={{ position: "absolute", inset: "30px 0 0 0", overflowY: "auto", scrollbarWidth: "none", scrollPadding: "16px 0 96px" }}>
-      <div style={{ display: "grid", gridTemplateColumns: `repeat(${props.columns}, 1fr)`, gap: 14, padding: "18px 24px 110px" }}>
-        {props.items.map((item, i) => (
-          <Tile
-            key={item.id}
-            item={item}
-            tag={props.platforms[item.platform]?.short ?? ""}
-            selected={i === props.selected}
-            onClick={() => i === props.selected && emit("activate")}
-          />
-        ))}
+  ({ props, emit, bindings }) => {
+    const [selected, setSelected] = useBoundProp(
+      props.selected,
+      bindings?.selected,
+    );
+    return (
+      <div
+        data-gesture-owner="y"
+        style={{
+          position: "absolute",
+          inset: "30px 0 0 0",
+          overflowY: "auto",
+          scrollbarWidth: "none",
+          scrollPadding: "16px 0 96px",
+          touchAction: "pan-y",
+        }}
+      >
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${props.columns}, 1fr)`,
+            gap: 14,
+            padding: "18px 24px 110px",
+          }}
+        >
+          {props.items.map((item, i) => (
+            <Tile
+              key={item.id}
+              item={item}
+              tag={props.platforms[item.platform]?.short ?? ""}
+              selected={i === selected}
+              onClick={() =>
+                i === selected ? emit("activate") : setSelected(i)
+              }
+            />
+          ))}
+        </div>
       </div>
-    </div>
-  ),
+    );
+  },
 );
 
 export default defineExtension({
