@@ -11,7 +11,7 @@ The launcher reloads these files when it comes back to the foreground.
 
 ## library.json
 
-Rules that build the shelves; the bundled default is `apps/web/src/specs/library.json`. A shelf gets items from
+Rules that build the shelves; the bundled default is `apps/web/src/features/library/library.json`. A shelf gets items from
 any mix of `items` (explicit), `apps` (installed apps by `include` list, declared `category`, or the `rest`)
 and `roms` (files in a folder, started via an emulator). Empty shelves are hidden; `hide` drops packages everywhere.
 
@@ -30,7 +30,7 @@ and `roms` (files in a folder, started via an emulator). Empty shelves are hidde
 
 ## emulators.json
 
-Android intent templates, merged over `apps/web/src/specs/emulators.json` by key. Placeholders: `{path}`
+Android intent templates, merged over `apps/web/src/features/library/emulators.json` by key. Placeholders: `{path}`
 (relative to /sdcard), `{absPath}`, `{uri}`, plus the ROM source's `args`.
 
 ## theme.json

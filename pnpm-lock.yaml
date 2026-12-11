@@ -208,6 +208,9 @@ importers:
       '@ui-sdk/react':
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24(@types/react@19.3.3)(@ui-sdk/core@0.1.0-beta.24)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      effect:
+        specifier: ^4.2.1
+        version: 4.2.1
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -924,6 +927,9 @@ packages:
 
   draco3d@1.5.9:
     resolution: {integrity: sha512-MqC0eAfW5gPATGY3GABIyFWpHwdDGAyewTdek5R/e+mhI9ZDUMKb2mTDkTMUW0+Vm7an+ThEMUop3+svS72Uug==}
+
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -1977,6 +1983,8 @@ snapshots:
   detect-libc@2.1.2: {}
 
   draco3d@1.5.9: {}
+
+  effect@4.2.1: {}
 
   emoji-regex@10.6.0: {}
 

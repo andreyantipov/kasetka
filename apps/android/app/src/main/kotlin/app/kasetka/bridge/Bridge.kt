@@ -14,7 +14,7 @@ import java.io.File
 
 /**
  * JS-facing API, exposed as `window.KasetkaNative`. Values cross the bridge as JSON strings;
- * apps/web/src/bridge.ts wraps them in typed functions.
+ * apps/web/src/shared/native/NativeBridge.ts wraps them as an Effect service.
  *
  * The bridge only reports what the OS knows and executes intents; deciding what goes on which
  * shelf and how emulators are started is configuration (docs/config.md), not code.

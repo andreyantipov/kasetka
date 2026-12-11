@@ -1,7 +1,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { onThemeChange, resolveColor } from "../theme";
+import { onThemeChange, resolveColor } from "../../features/theme/dom";
 
 type Vec3 = [number, number, number];
 
