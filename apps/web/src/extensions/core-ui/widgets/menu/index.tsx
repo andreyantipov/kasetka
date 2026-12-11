@@ -30,6 +30,7 @@ export const Overlay = widget(
       <div
         ref={root}
         className={css({ position: "fixed", inset: 0, zIndex: 10 })}
+        data-backdrop
         style={{ background: `rgba(0,0,0,${props.dim ?? 0.2})`, touchAction: "none" }}
         onClick={(e) => e.target === e.currentTarget && emit("dismiss")}
       >
@@ -74,11 +75,12 @@ export const Menu = widget(
           ...(props.placement === "center"
             ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)", transformOrigin: "center" }
             : { top: "32px", left: "6px", transformOrigin: "top left" }),
-          background: "var(--k-bar)",
+          // Glass: a thin tint of the bar color over a strong blur of whatever is behind, with a lit top edge.
+          background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 40%), color-mix(in srgb, var(--k-bar) 55%, transparent)",
           color: "var(--k-bar-fg)",
-          backdropFilter: "blur(24px) saturate(1.6)",
-          WebkitBackdropFilter: "blur(24px) saturate(1.6)",
-          boxShadow: "0 12px 40px rgba(0,0,0,0.35), 0 0 0 1px var(--k-bar-edge)",
+          backdropFilter: "blur(28px) saturate(1.8) brightness(0.9)",
+          WebkitBackdropFilter: "blur(28px) saturate(1.8) brightness(0.9)",
+          boxShadow: "0 18px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px rgba(255,255,255,0.07)",
           touchAction: "pan-y",
         }}
       >

@@ -16,6 +16,8 @@ export interface LabelInput {
   /** Left band (a disc case's spine) in label widths, and its color. */
   spine?: number;
   spineColor?: string;
+  /** Marks set by extensions (e.g. "★"), drawn as badges in the top-right corner. */
+  marks?: ReadonlyArray<string>;
 }
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();
@@ -61,7 +63,34 @@ export function paintLabel(ctx: CanvasRenderingContext2D, w: number, h: number, 
   if (input.cover) paintImage(ctx, input.cover, lw, h);
   else if (input.icon) paintIcon(ctx, lw, h, input);
   else paintGenerated(ctx, lw, h, input);
+  paintMarks(ctx, lw, h, input);
   ctx.restore();
+}
+
+/** Round gold badges, right to left from the top-right corner. */
+export function paintMarks(ctx: CanvasRenderingContext2D, w: number, h: number, input: Pick<LabelInput, "marks" | "font">): void {
+  const r = Math.round(Math.min(w, h) * 0.11);
+  (input.marks ?? []).forEach((mark, i) => {
+    const cx = w - r * 1.35 - i * r * 2.2;
+    const cy = r * 1.35;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = r * 0.5;
+    ctx.fillStyle = "#f5c542";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = r * 0.14;
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.stroke();
+    ctx.fillStyle = "#3a2a00";
+    ctx.font = `700 ${Math.round(r * 1.25)}px ${input.font}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(mark, cx, cy + r * 0.06);
+    ctx.restore();
+  });
 }
 
 /** Cover art, cropped to fill; small pixel art (title screens) is scaled up without blurring. */

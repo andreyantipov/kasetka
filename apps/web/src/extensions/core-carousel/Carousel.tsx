@@ -73,6 +73,10 @@ export function Carousel(props: CarouselProps) {
 
   // Switching shelf or filter: keep the old row on screen for a moment so it can leave.
   const lastRow = useRef<{ group: string; cards: Leaving[] } | null>(null);
+  // Cards mounted before this moment (just after a switch or on start) arrive from above; ones that only
+  // scroll into the window later appear in place, so browsing never makes cards jump.
+  const arriveUntil = useRef(performance.now() + 500);
+  if (lastRow.current && lastRow.current.group !== props.group) arriveUntil.current = performance.now() + 500;
   const [leaving, setLeaving] = useState<{ group: string; cards: Leaving[] } | null>(null);
   useEffect(() => {
     const last = lastRow.current;
@@ -161,6 +165,7 @@ export function Carousel(props: CarouselProps) {
             <Card
               key={`${props.group}:${item.id}`}
               {...props}
+              arriveUntil={arriveUntil.current}
               index={i}
               drag={drag}
               item={item}
@@ -179,6 +184,7 @@ export function Carousel(props: CarouselProps) {
             <Card
               key={`${leaving.group}:${c.item.id}:out`}
               {...props}
+              arriveUntil={0}
               index={-1}
               drag={noDrag}
               item={c.item}
@@ -197,11 +203,12 @@ export function Carousel(props: CarouselProps) {
 }
 
 function Card(
-  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean },
+  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; arriveUntil: number },
 ) {
   const group = useRef<THREE.Group>(null);
   // Arrive from above, neighbours one after another outward from the focus; leave downwards the same way.
   const born = useRef<number | null>(null);
+  const [arriving] = useState(() => !props.leaving && performance.now() < props.arriveUntil);
   const shadow = useRef<THREE.Mesh>(null);
   const focused = props.offset === 0;
   const m = props.media;
@@ -214,8 +221,10 @@ function Card(
     const g = group.current;
     if (!g) return;
     born.current ??= state.clock.elapsedTime;
-    const waited = state.clock.elapsedTime - born.current - Math.abs(Math.round(props.offset)) * STAGGER;
-    if (waited < 0) return;
+    if (arriving || props.leaving) {
+      const waited = state.clock.elapsedTime - born.current - Math.abs(Math.round(props.offset)) * STAGGER;
+      if (waited < 0) return;
+    }
     const k = 1 - Math.exp(-Math.min(dt, 0.05) * (props.leaving ? 9 : 10));
     const side = Math.sign(props.offset);
     const target = {
@@ -243,7 +252,7 @@ function Card(
     <>
       <group
         ref={group}
-        position={[props.x, props.leaving ? 0 : ENTER_FROM, props.leaving ? 0 : -props.sideDepth]}
+        position={[props.x, arriving ? ENTER_FROM : 0, -props.sideDepth]}
         onClick={(e) => {
           if (e.delta > 10 || props.leaving) return; // the end of a drag, not a tap
           e.stopPropagation();
@@ -358,6 +367,7 @@ function useLabelTexture(item: ItemView, m: Media, tag: string): THREE.CanvasTex
         font,
         spine: m.label.spine,
         spineColor: m.label.spineColor,
+        marks: item.marks,
       });
       texture.needsUpdate = true;
     };
@@ -370,7 +380,7 @@ function useLabelTexture(item: ItemView, m: Media, tag: string): THREE.CanvasTex
     return () => {
       cancelled = true;
     };
-  }, [item.icon, item.cover, item.label, tag, m.label.background, m.label.text, m.label.spine, m.label.spineColor, texture]);
+  }, [item.icon, item.cover, item.label, item.marks?.join(""), tag, m.label.background, m.label.text, m.label.spine, m.label.spineColor, texture]);
 
   useEffect(() => () => texture.dispose(), [texture]);
   return texture;

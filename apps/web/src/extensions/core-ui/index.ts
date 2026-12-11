@@ -60,7 +60,9 @@ export default defineExtension({
       run: ({ delta, menu }) =>
         Effect.gen(function* () {
           const all = yield* entries(menu);
-          yield* setIndex(menu, Math.max(0, Math.min(all.length - 1, (yield* index(menu)) + delta)));
+          if (all.length === 0) return;
+          // Wraps around: down from the last entry goes to the first.
+          yield* setIndex(menu, ((((yield* index(menu)) + delta) % all.length) + all.length) % all.length);
         }),
     }),
     menuActivate: action({

@@ -1,6 +1,6 @@
 import type { Item } from "@kasetka/schema";
 import { describe, expect, it } from "vitest";
-import { focusedItem, setFilter, setLibrary, step, stepFilter, store } from "./view";
+import { focusedItem, setFilter, setLibrary, setMarks, step, stepFilter, store } from "./view";
 
 const rom = (title: string, platform: string): Item => ({ kind: "rom", title, path: `ROMs/${platform}/${title}`, emulator: "x", platform });
 const media = { width: 1, height: 1, depth: 0.1, radius: 0, notch: 0, shoulder: 0, ridges: 0, color: "#000", label: { inset: [0, 0, 0, 0] as [number, number, number, number], background: "#fff", text: "#000", spine: 0, spineColor: "#000" } };
@@ -39,5 +39,16 @@ describe("platform filter", () => {
     store.set("/focus/shelf", "apps");
     store.set("/focus/shelf", "games");
     expect(store.get("/focus/filter")).toBe("gba");
+  });
+});
+
+describe("marks", () => {
+  it("shows an extension's mark on exactly the items it names", () => {
+    setFilter("");
+    setMarks("★", ["rom:ROMs/gba/B"]);
+    const items = store.get("/library/current/items") as Array<{ label: string; marks: string[] }>;
+    expect(items.map((i) => `${i.label}${i.marks.join("")}`)).toEqual(["A", "B★", "C"]);
+    setMarks("★", []);
+    expect((store.get("/library/current/items") as Array<{ marks: string[] }>).every((i) => i.marks.length === 0)).toBe(true);
   });
 });

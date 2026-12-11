@@ -14,7 +14,22 @@ export const tone = z.enum(["light", "dark"]);
 export type Tone = z.infer<typeof tone>;
 
 /** Glyphs for button badges; anything else is shown as its name. */
-export const glyph: Partial<Record<Button, string>> = { l1: "L", r1: "R", l2: "L2", r2: "R2", start: "☰", select: "⧉", up: "▲", down: "▼", left: "◀", right: "▶" };
+export const glyph: Partial<Record<Button, string>> = { l1: "L", r1: "R", l2: "L2", r2: "R2", start: "☰", select: "⧉" };
+
+export type Direction = "up" | "down" | "left" | "right";
+const isDirection = (b: string): b is Direction => b === "up" || b === "down" || b === "left" || b === "right";
+
+/** A D-pad drawn as a cross, the given arms lit (e.g. ["up", "down"] for "▲/▼ changes this"). Uses the current color. */
+export function DpadIcon({ lit, size = "1.15em" }: { lit: ReadonlyArray<Direction>; size?: string | number }) {
+  const arm = { up: "M9 1h6v7l-3 3-3-3z", down: "M9 23h6v-7l-3-3-3 3z", left: "M1 9v6h7l3-3-3-3z", right: "M23 9v6h-7l-3-3 3-3z" } as const;
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} style={{ flex: "none", display: "inline-block", verticalAlign: "middle" }} aria-hidden>
+      {(Object.keys(arm) as Direction[]).map((d) => (
+        <path key={d} d={arm[d]} fill="currentColor" opacity={lit.includes(d) ? 1 : 0.28} />
+      ))}
+    </svg>
+  );
+}
 
 const toneColors = {
   light: { bg: "var(--k-pill)", fg: "var(--k-pill-fg)" },
@@ -41,7 +56,7 @@ export function Badge({ button, tone }: { button: Button; tone: Tone }) {
         flex: "none",
       }}
     >
-      {glyph[button] ?? button}
+      {isDirection(button) ? <DpadIcon lit={[button]} size="1.05em" /> : (glyph[button] ?? button)}
     </span>
   );
 }
@@ -77,8 +92,13 @@ export function Pill(props: { text: ReactNode; button?: Button | null; tone: Ton
 }
 
 /** A faint button hint for bars: tells which button walks a menu. */
-export function Hint({ button, style }: { button: Button; style?: CSSProperties }) {
-  return <span style={{ fontSize: "0.65rem", fontWeight: 700, opacity: 0.45, paddingInline: "0.375rem", ...style }}>{glyph[button] ?? button}</span>;
+export function Hint({ button, style }: { button: Button | ReadonlyArray<Direction>; style?: CSSProperties }) {
+  const lit = typeof button === "string" ? (isDirection(button) ? [button] : null) : button;
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", fontSize: "0.65rem", fontWeight: 700, opacity: 0.55, paddingInline: "0.375rem", ...style }}>
+      {lit ? <DpadIcon lit={lit} size="1.5em" /> : glyph[button as Button] ?? (button as string)}
+    </span>
+  );
 }
 
 /** The kasetka mark: a cassette. Drawn in the current text color. */

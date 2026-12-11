@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { button, Hint, widget } from "@kasetka/sdk";
+import { type Button, button, type Direction, Hint, widget } from "@kasetka/sdk";
 import { css } from "styled-system/css";
 import { z } from "zod";
 
@@ -24,7 +24,7 @@ export const FilterBar = widget(
         className={css({ position: "absolute", top: "38px", left: "10px", right: "10px", zIndex: 2, display: "flex", alignItems: "center", gap: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
         style={{ touchAction: "pan-x" }}
       >
-        {props.prevButton && <Hint button={props.prevButton} style={{ color: "var(--k-fg)" }} />}
+        {props.prevButton && props.nextButton && <PairHint prev={props.prevButton} next={props.nextButton} />}
         {props.filters.map((f) => {
           const active = f.id === (value ?? "");
           return (
@@ -40,8 +40,20 @@ export const FilterBar = widget(
             </button>
           );
         })}
-        {props.nextButton && <Hint button={props.nextButton} style={{ color: "var(--k-fg)" }} />}
       </div>
     );
   },
 );
+
+const directions: ReadonlyArray<string> = ["up", "down", "left", "right"];
+/** One icon for the pair: a D-pad with both arms lit, or "L2 R2". */
+function PairHint({ prev, next }: { prev: Button; next: Button }) {
+  const style = { color: "var(--k-fg)", paddingInline: "0.25rem", fontSize: "0.85rem", opacity: 0.8 };
+  if (directions.includes(prev) && directions.includes(next)) return <Hint button={[prev as Direction, next as Direction]} style={style} />;
+  return (
+    <span style={{ display: "inline-flex" }}>
+      <Hint button={prev} style={{ ...style, paddingInline: "0.15rem" }} />
+      <Hint button={next} style={{ ...style, paddingInline: "0.15rem" }} />
+    </span>
+  );
+}

@@ -14,6 +14,8 @@ let platforms: Readonly<Record<string, Platform>> = {};
 let menu: ReadonlyArray<MenuSection> = [];
 /** Focused item per shelf and filter ("games|gba"), so coming back returns to where you were. */
 const focus = new Map<string, string>();
+/** Item ids carrying each mark (Library.mark). */
+const marks = new Map<string, ReadonlySet<string>>();
 /** Platform filter per shelf ("" = all). */
 const filters = new Map<string, string>();
 
@@ -31,7 +33,13 @@ const itemView = (item: Item): ItemView => ({
   platform: item.platform ?? "",
   icon: item.kind === "rom" ? "" : (item.icon ?? ""),
   cover: item.cover ?? "",
+  marks: [...marks].flatMap(([mark, ids]) => (ids.has(itemId(item)) ? [mark] : [])),
 });
+
+export function setMarks(mark: string, ids: ReadonlyArray<string>): void {
+  marks.set(mark, new Set(ids));
+  derive();
+}
 const shelfView = (s: Shelf): ShelfView => ({ id: s.id, title: s.title, count: s.items.length });
 
 export const allShelves = () => shelves;
@@ -164,7 +172,7 @@ function derive(): void {
     count: items.length,
     items,
     index,
-    item: items[index] ?? { id: "", label: "", kind: "", platform: "", icon: "", cover: "" },
+    item: items[index] ?? { id: "", label: "", kind: "", platform: "", icon: "", cover: "", marks: [] },
     filters: shelf ? filtersOf(shelf) : [],
     filter,
   };

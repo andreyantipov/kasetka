@@ -92,6 +92,11 @@ export class Library extends Context.Service<Library, {
   launch(item: Item): Effect.Effect<void>;
   /** Rebuilds every shelf (e.g. after a source's data changed). */
   readonly reload: Effect.Effect<void>;
+  /**
+   * Puts `mark` (a short glyph, e.g. "★") on exactly these items (by itemId) and takes it off all others;
+   * layouts show marks as badges. Call it from a source, so marks follow every reload.
+   */
+  mark(mark: string, itemIds: ReadonlyArray<string>): Effect.Effect<void>;
   /** The options menu for an item: every extension's itemMenu entries, one section per extension. */
   itemMenu(item: Item): Effect.Effect<ReadonlyArray<MenuSection>>;
 }>()("kasetka/Library") {}

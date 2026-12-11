@@ -36,6 +36,8 @@ export interface ItemView {
   icon: string;
   /** Cover image URL, or "" (layouts then generate one: see paintLabel). */
   cover: string;
+  /** Marks extensions put on the item (Library.mark), e.g. ["★"]; layouts show them as badges. */
+  marks: string[];
 }
 
 export interface ShelfView {

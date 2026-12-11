@@ -22,6 +22,7 @@ const itemView = z.object({
   platform: z.string(),
   icon: z.string(),
   cover: z.string(),
+  marks: z.array(z.string()).default([]),
 });
 
 /** "var(--k-x)" → its current value, for canvas drawing. */
@@ -66,6 +67,7 @@ function Tile({
         background: css("var(--k-cart-label)"),
         text: css("var(--k-cart-label-fg)"),
         font: css("var(--k-font)") || "monospace",
+        marks: item.marks,
       });
     paint(null, null);
     Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(
@@ -74,7 +76,7 @@ function Tile({
     return () => {
       live = false;
     };
-  }, [item.label, item.icon, item.cover, tag]);
+  }, [item.label, item.icon, item.cover, item.marks?.join(""), tag]);
   useEffect(() => {
     if (selected)
       tile.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });

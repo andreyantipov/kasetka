@@ -18,7 +18,13 @@ export default defineExtension({
   sources: {
     items: {
       description: "Everything pinned with favorites/toggle, most recent first.",
-      run: () => load,
+      // Also marks them ★ on every shelf, so a pinned game shows its badge everywhere.
+      run: () =>
+        Effect.gen(function* () {
+          const items = yield* load;
+          yield* (yield* Library).mark("★", items.map(itemId));
+          return items;
+        }),
     },
   },
 

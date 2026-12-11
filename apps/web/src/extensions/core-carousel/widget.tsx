@@ -4,7 +4,8 @@ import { z } from "zod";
 import { Carousel as CarouselView } from "./Carousel";
 
 const vec3 = z.tuple([z.number(), z.number(), z.number()]);
-const itemView = z.object({ id: z.string(), label: z.string(), kind: z.string(), platform: z.string(), icon: z.string(), cover: z.string() });
+const itemView = z.object({ id: z.string(), label: z.string(), kind: z.string(), platform: z.string(), icon: z.string(), cover: z.string(),
+        marks: z.array(z.string()).default([]) });
 
 export const Carousel = widget(
   {
