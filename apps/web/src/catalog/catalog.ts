@@ -14,6 +14,8 @@ const button = z.enum([
 
 const vec3 = z.tuple([z.number(), z.number(), z.number()]);
 const tone = z.enum(["light", "dark"]);
+/** Status items can sit in a pill (light/dark) or as plain text, e.g. inside the MenuBar. */
+const statusTone = z.enum(["light", "dark", "plain"]);
 
 export const catalog = defineCatalog(schema, {
   components: {
@@ -66,12 +68,25 @@ export const catalog = defineCatalog(schema, {
       description: "Rounded label, optionally led by a controller-button badge. Use for titles and hints.",
     },
     Clock: {
-      props: z.object({ tone, hour12: z.boolean().nullable() }),
-      description: "Current time in a pill.",
+      props: z.object({ tone: statusTone, hour12: z.boolean().nullable(), date: z.boolean().nullable() }),
+      description: "Current time (with weekday and date when `date` is true), in a pill or as plain text.",
     },
     Battery: {
-      props: z.object({ tone }),
-      description: "Battery level in a pill (hidden where the platform does not report it).",
+      props: z.object({ tone: statusTone }),
+      description: "Battery level with a gauge (hidden where the platform does not report it).",
+    },
+    MenuBar: {
+      props: z.object({
+        brand: z.string().nullable(),
+        shelves: z.array(z.object({ id: z.string(), title: z.string() })),
+        value: z.string().nullable(),
+        label: z.string(),
+        prevButton: button.nullable(),
+        nextButton: button.nullable(),
+      }),
+      slots: ["default"],
+      description:
+        "Thin translucent strip across the top: brand, then shelves as menu titles (the open one highlighted), and its children (status items like Battery, Clock) on the right. Bind `value` with $bindState to the selected shelf id.",
     },
     ShelfTabs: {
       props: z.object({

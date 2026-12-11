@@ -7,6 +7,7 @@
     "build:web": "pnpm --filter @kasetka/web build",
     "build:apk": "pnpm build:web && cd apps/android && ./gradlew assembleDebug",
     "install:device": "pnpm --filter @kasetka/cli exec kasetka install",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test"
   }
 }

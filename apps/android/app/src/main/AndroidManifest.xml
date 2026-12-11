@@ -6,7 +6,7 @@
 
     <application
         android:label="kasetka"
-        android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+        android:theme="@style/Kasetka"
         android:hardwareAccelerated="true">
 
         <activity

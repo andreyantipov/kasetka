@@ -1,6 +1,7 @@
 import { Canvas, useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { onThemeChange, resolveColor } from "../theme";
 
 type Vec3 = [number, number, number];
 
@@ -46,6 +47,13 @@ const WINDOW = 5;
 export function Carousel(props: CarouselProps) {
   const body = useMemo(() => cartridgeGeometry(props.cartridge), [props.cartridge]);
   useEffect(() => () => body.dispose(), [body]);
+  // Colors may be theme references ("var(--k-cart)"); re-resolve them when the palette changes.
+  const [themeVersion, setThemeVersion] = useState(0);
+  useEffect(() => onThemeChange(() => setThemeVersion((v) => v + 1)), []);
+  const cartridge = useMemo<Cartridge>(() => {
+    const c = props.cartridge;
+    return { ...c, color: resolveColor(c.color), label: { ...c.label, background: resolveColor(c.label.background), text: resolveColor(c.label.text) } };
+  }, [props.cartridge, themeVersion]);
 
   return (
     <div style={{ position: "absolute", inset: 0 }}>
@@ -54,7 +62,7 @@ export function Carousel(props: CarouselProps) {
         <directionalLight position={props.light.keyPosition} intensity={props.light.key} />
         {props.items.map((item, i) =>
           Math.abs(i - props.selected) <= WINDOW ? (
-            <Card key={item.id} item={item} offset={i - props.selected} body={body} {...props} />
+            <Card key={item.id} {...props} item={item} offset={i - props.selected} body={body} cartridge={cartridge} />
           ) : null,
         )}
       </Canvas>

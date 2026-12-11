@@ -10,9 +10,7 @@
       },
       "children": [
         "carousel",
-        "topLeft",
-        "top",
-        "topRight",
+        "menubar",
         "title",
         "bottomLeft",
         "bottomRight"
@@ -89,7 +87,7 @@
           "depth": 0.22,
           "radius": 0.08,
           "shoulder": 0.14,
-          "color": "#4c4c55",
+          "color": "var(--k-cart)",
           "label": {
             "inset": [
               0.24,
@@ -97,8 +95,8 @@
               0.12,
               0.16
             ],
-            "background": "#f1efe8",
-            "text": "#22222a"
+            "background": "var(--k-cart-label)",
+            "text": "var(--k-cart-label-fg)"
           }
         },
         "camera": {
@@ -127,65 +125,18 @@
         }
       }
     },
-    "topLeft": {
-      "type": "Corner",
-      "props": {
-        "position": "top-left",
-        "inset": "14px 16px",
-        "gap": null
-      },
-      "children": [
-        "clock"
-      ]
-    },
     "clock": {
       "type": "Clock",
       "props": {
-        "tone": "dark",
-        "hour12": false
+        "tone": "plain",
+        "hour12": false,
+        "date": true
       }
-    },
-    "top": {
-      "type": "Corner",
-      "props": {
-        "position": "top",
-        "inset": "18px 0",
-        "gap": null
-      },
-      "children": [
-        "tabs"
-      ]
-    },
-    "tabs": {
-      "type": "ShelfTabs",
-      "props": {
-        "shelves": {
-          "$state": "/view/shelves"
-        },
-        "value": {
-          "$bindState": "/ui/shelf"
-        },
-        "label": "Shelves",
-        "prevButton": "l1",
-        "nextButton": "r1",
-        "uppercase": false
-      }
-    },
-    "topRight": {
-      "type": "Corner",
-      "props": {
-        "position": "top-right",
-        "inset": "14px 16px",
-        "gap": null
-      },
-      "children": [
-        "battery"
-      ]
     },
     "battery": {
       "type": "Battery",
       "props": {
-        "tone": "dark"
+        "tone": "plain"
       }
     },
     "title": {
@@ -259,6 +210,25 @@
           }
         ]
       }
+    },
+    "menubar": {
+      "type": "MenuBar",
+      "props": {
+        "brand": "kasetka",
+        "shelves": {
+          "$state": "/view/shelves"
+        },
+        "value": {
+          "$bindState": "/ui/shelf"
+        },
+        "label": "Shelves",
+        "prevButton": "l1",
+        "nextButton": "r1"
+      },
+      "children": [
+        "battery",
+        "clock"
+      ]
     }
   }
 }

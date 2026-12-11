@@ -2,6 +2,14 @@
   "version": 1,
   "shelves": [
     {
+      "id": "apps",
+      "title": "Apps",
+      "apps": {
+        "rest": true,
+        "system": false
+      }
+    },
+    {
       "id": "games",
       "title": "Games",
       "apps": {
@@ -71,14 +79,6 @@
         "args": {
           "core": "pcsx_rearmed"
         }
-      }
-    },
-    {
-      "id": "apps",
-      "title": "Apps",
-      "apps": {
-        "rest": true,
-        "system": false
       }
     },
     {

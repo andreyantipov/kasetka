@@ -33,6 +33,16 @@ and `roms` (files in a folder, started via an emulator). Empty shelves are hidde
 Android intent templates, merged over `apps/web/src/specs/emulators.json` by key. Placeholders: `{path}`
 (relative to /sdcard), `{absPath}`, `{uri}`, plus the ROM source's `args`.
 
-## theme.json, ui/*.json
+## theme.json
 
-Theme variables (colors, dot grid, font) and screen specs; see AGENTS.md.
+```json
+{ "mode": "system", "light": { "bg": "#dcdbe6" }, "dark": { "bg": "#16151b" } }
+```
+
+`mode` is `system` (follow the Android dark-mode switch), `light` or `dark`. Each palette
+becomes CSS variables `--k-<name>`; specs can use them anywhere a color goes, e.g. the
+cartridge `"color": "var(--k-cart)"`. A device file only needs the keys it changes.
+
+## ui/*.json
+
+Screen specs (layout, components, button bindings); see AGENTS.md.
