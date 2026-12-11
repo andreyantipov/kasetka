@@ -217,6 +217,18 @@ export class Host extends Context.Service<Host, {
           yield* runIn(ext, `action ${name}`, entry.run(parsed.data), undefined);
         });
 
+      const itemMenu = (item: Item) =>
+        Effect.gen(function* () {
+          const sections: MenuSection[] = [];
+          for (const ext of yield* Ref.get(installedRef)) {
+            if (!ext.extension.itemMenu) continue;
+            const entries = yield* runIn(ext, "item menu", ext.extension.itemMenu.entries(item), []);
+            // The kernel's own entries (Play) come first, without a heading.
+            if (entries.length) sections.push({ title: ext.extension.id === KERNEL ? "" : ext.extension.name, entries: [...entries] });
+          }
+          return sections;
+        });
+
       const library = Library.of({
         shelves: Effect.sync(() => view.allShelves()),
         platforms: Effect.map(Ref.get(installedRef), platformsOf),
@@ -226,6 +238,7 @@ export class Host extends Context.Service<Host, {
         stepShelf: (delta) => Effect.sync(() => view.stepShelf(delta)),
         launch: launchItem,
         reload: Effect.suspend(() => reload),
+        itemMenu,
       });
 
       const setHome = (screen: string) =>
@@ -255,6 +268,9 @@ export class Host extends Context.Service<Host, {
       const kernel = defineExtension({
         id: KERNEL,
         name: "kasetka",
+        itemMenu: {
+          entries: (item) => Effect.succeed([{ title: item.kind === "app" ? "Open" : "Play", action: `${KERNEL}/launch` }]),
+        },
         actions: {
           step: action({ params: z.object({ delta: z.number() }), description: "Move focus within the open shelf by delta (±1, or ±columns in a grid).", run: ({ delta }) => library.step(delta) }),
           stepShelf: action({ params: z.object({ delta: z.number() }), description: "Open the previous (-1) or next (+1) shelf of the bar.", run: ({ delta }) => library.stepShelf(delta) }),

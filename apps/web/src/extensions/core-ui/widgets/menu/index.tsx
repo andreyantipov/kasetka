@@ -41,9 +41,13 @@ export const Menu = widget(
       sections: z.array(z.object({ title: z.string(), entries: z.array(entry) })),
       /** Highlighted entry, counted across sections. */
       index: z.number().nullable(),
+      /** Heading; the kasetka mark when empty. */
+      title: z.string().nullable().optional(),
+      /** "bar": a dropdown under the logo; "center": a panel in the middle of the screen (an item's options). */
+      placement: z.enum(["bar", "center"]).nullable().optional(),
     }),
     events: ["select"],
-    description: "Dropdown menu panel under the logo: sections (bind to /menu/sections) with entries; `index` ($bindState) is the highlighted entry across all sections. Tapping an entry highlights it and emits `select`.",
+    description: "Menu panel — a dropdown under the logo or, with placement \"center\", in the middle of the screen: sections with entries (sections with an empty title get no heading); `index` ($bindState) is the highlighted entry across all sections. Tapping an entry highlights it and emits `select`.",
   },
   ({ props, emit, bindings }) => {
     const panel = useRef<HTMLDivElement>(null);
@@ -57,8 +61,9 @@ export const Menu = widget(
       <div
         ref={panel}
         data-gesture-owner="y"
-        className={css({ position: "absolute", top: "32px", left: "6px", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", borderRadius: "lg", padding: "1.5", fontSize: "sm", scrollbarWidth: "none" })}
+        className={css({ position: "absolute", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", borderRadius: "lg", padding: "1.5", fontSize: "sm", scrollbarWidth: "none" })}
         style={{
+          ...(props.placement === "center" ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)" } : { top: "32px", left: "6px" }),
           background: "var(--k-bar)",
           color: "var(--k-bar-fg)",
           backdropFilter: "blur(24px) saturate(1.6)",
@@ -68,12 +73,18 @@ export const Menu = widget(
         }}
       >
         <div className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", fontWeight: "bold" })}>
-          <Logo size={13} /> kasetka
+          {props.title ? (
+            <span className={css({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{props.title}</span>
+          ) : (
+            <>
+              <Logo size={13} /> kasetka
+            </>
+          )}
         </div>
         {props.sections.map((section) => (
-          <div key={section.title}>
+          <div key={section.title || "_"}>
             <div className={css({ height: "1px", marginBlock: "1", marginInline: "2" })} style={{ background: "var(--k-bar-edge)" }} />
-            <div className={css({ paddingInline: "2.5", paddingBlock: "1", fontSize: "xs", opacity: 0.55 })}>{section.title}</div>
+            {section.title && <div className={css({ paddingInline: "2.5", paddingBlock: "1", fontSize: "xs", opacity: 0.55 })}>{section.title}</div>}
             {section.entries.map((e) => {
               const i = n++;
               const active = i === index;

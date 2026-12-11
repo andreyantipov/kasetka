@@ -2,3 +2,5 @@
 
 html, body, #root { height: 100%; }
 body { background: var(--k-bg); color: var(--k-fg); font-family: var(--k-font); overflow: hidden; }
+/* A launcher, not a document: no text selection or callouts (a long press is a gesture). */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }

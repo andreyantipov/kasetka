@@ -58,10 +58,8 @@
           }
         },
         "y": {
-          "action": "kasetka/openShelf",
-          "params": {
-            "id": "apps"
-          }
+          "action": "core.ui/itemMenu",
+          "params": {}
         },
         "select": {
           "action": "kasetka/reload",
@@ -78,6 +76,10 @@
           "params": {
             "delta": -1
           }
+        },
+        "longPress": {
+          "action": "core.ui/itemMenu",
+          "params": {}
         }
       }
     },
@@ -247,7 +249,7 @@
           },
           {
             "button": "y",
-            "label": "Apps"
+            "label": "Options"
           }
         ]
       }

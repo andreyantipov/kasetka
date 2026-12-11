@@ -1,8 +1,8 @@
 {
   "id": "favorites",
   "name": "Favorites",
-  "version": "0.3.0",
-  "description": "Press X or long-press anything to pin it to a \u2605 shelf.",
+  "version": "0.4.0",
+  "description": "Press X, or pick it in an item's options, to pin it to a \u2605 shelf.",
   "main": "index.js",
   "permissions": [
     "library",

@@ -64,6 +64,9 @@ export function watchGestures(el: HTMLElement, report: (g: Gesture) => void): ()
     e.stopPropagation();
     e.preventDefault();
   };
+  // The browser's own long-press menu would fight ours.
+  const menu = (e: Event) => e.preventDefault();
+  el.addEventListener("contextmenu", menu);
   el.addEventListener("pointerdown", down);
   el.addEventListener("pointermove", move);
   el.addEventListener("pointerup", up);
@@ -71,6 +74,7 @@ export function watchGestures(el: HTMLElement, report: (g: Gesture) => void): ()
   el.addEventListener("click", click, true);
   return () => {
     clearTimeout(timer);
+    el.removeEventListener("contextmenu", menu);
     el.removeEventListener("pointerdown", down);
     el.removeEventListener("pointermove", move);
     el.removeEventListener("pointerup", up);

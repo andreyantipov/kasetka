@@ -111,6 +111,7 @@ export interface Emulator {
 }
 
 export interface IntentSpec {
+  /** Empty: let Android choose (system screens such as app info). */
   package: string;
   activity?: string;
   action?: string;

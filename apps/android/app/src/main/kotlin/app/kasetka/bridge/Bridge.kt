@@ -94,9 +94,10 @@ class Bridge(
     fun launchIntent(json: String): Boolean = try {
         val spec = JSONObject(json)
         val intent = Intent(spec.optString("action", Intent.ACTION_MAIN))
-        val pkg = spec.getString("package")
+        val pkg = spec.optString("package", "")
         val activity = spec.optString("activity", "")
-        if (activity.isNotEmpty()) intent.component = ComponentName(pkg, activity) else intent.setPackage(pkg)
+        // An empty package lets Android pick the handler (system screens like app info or uninstall).
+        if (activity.isNotEmpty()) intent.component = ComponentName(pkg, activity) else if (pkg.isNotEmpty()) intent.setPackage(pkg)
         val data = spec.optString("data", "")
         val type = spec.optString("type", "")
         when {

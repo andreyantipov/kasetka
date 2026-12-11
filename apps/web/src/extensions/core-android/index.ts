@@ -40,6 +40,33 @@ export default defineExtension({
       description: "Open an app by package name (e.g. from a menu entry).",
       run: (p) => Effect.gen(function* () { yield* (yield* Launch).app(p.package); }),
     }),
+    info: action({
+      params: z.object({ package: z.string() }),
+      description: "Android's App info screen for a package (storage, permissions, force stop, uninstall).",
+      run: (p) =>
+        Effect.gen(function* () {
+          yield* (yield* Launch).intent({ package: "", action: "android.settings.APPLICATION_DETAILS_SETTINGS", data: `package:${p.package}` });
+        }),
+    }),
+    uninstall: action({
+      params: z.object({ package: z.string() }),
+      description: "Ask Android to uninstall a package (Android shows its own confirmation).",
+      run: (p) =>
+        Effect.gen(function* () {
+          yield* (yield* Launch).intent({ package: "", action: "android.intent.action.DELETE", data: `package:${p.package}` });
+        }),
+    }),
+  },
+  itemMenu: {
+    entries: (item) =>
+      Effect.succeed(
+        item.kind === "app"
+          ? [
+              { title: "App info", action: "core.android/info", params: { package: item.package } },
+              { title: "Uninstall…", action: "core.android/uninstall", params: { package: item.package } },
+            ]
+          : [],
+      ),
   },
   menu: [{ section: "System", title: "Android settings", action: "core.android/open", params: { package: "com.android.settings" } }],
 });

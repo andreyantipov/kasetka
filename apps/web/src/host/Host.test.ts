@@ -111,10 +111,12 @@ describe("Host", () => {
 
   it("applies artwork, builds the menu, and keeps downloads inside the allowed folders", async () => {
     const downloads: string[] = [];
+    const menus: string[] = [];
     const art = defineExtension({
       id: "test.art",
       name: "Art",
-      permissions: ["net"],
+      permissions: ["net", "library"],
+      itemMenu: { entries: (item) => Effect.succeed([{ title: `Inspect ${item.title}`, action: "test.art/grab" }]) },
       shelves: [
         { id: "hidden", title: "Hidden", bar: false, items: [{ kind: "custom", type: "t", id: "1", title: "One", platform: "p" }] },
       ],
@@ -125,6 +127,16 @@ describe("Host", () => {
           params: z.object({ dest: z.string() }),
           description: "",
           run: ({ dest }) => Effect.gen(function* () { downloads.push(yield* (yield* Net).download("https://x/y.png", dest)); }),
+        }),
+        options: action({
+          params: z.object({}),
+          description: "",
+          run: () =>
+            Effect.gen(function* () {
+              const library = yield* Library;
+              const item = Option.getOrThrow(yield* library.focused);
+              menus.push(...(yield* library.itemMenu(item)).map((s) => `${s.title}: ${s.entries.map((e) => e.title).join(", ")}`));
+            }),
         }),
       },
     });
@@ -149,6 +161,8 @@ describe("Host", () => {
         yield* host.runAction("test.art/grab", { dest: "extensions/evil/index.js" });
         yield* host.runAction("test.art/grab", { dest: "covers/../library.json" });
         expect(downloads).toEqual(["kasetka/covers/p/one.png"]);
+        yield* host.runAction("test.art/options", {});
+        expect(menus).toEqual([": Play", "Art: Inspect One"]);
       }).pipe(Effect.provide(netLayer)),
     );
   });

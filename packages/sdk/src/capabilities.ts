@@ -1,6 +1,7 @@
 import type { AndroidApp, IntentSpec, Item } from "@kasetka/schema";
 import { Context, Effect, Option, Schema } from "effect";
 import type { Platform } from "./media";
+import type { MenuSection } from "./state";
 
 /**
  * Capabilities: services the shell provides to extensions. An extension gets only the ones its manifest
@@ -91,6 +92,8 @@ export class Library extends Context.Service<Library, {
   launch(item: Item): Effect.Effect<void>;
   /** Rebuilds every shelf (e.g. after a source's data changed). */
   readonly reload: Effect.Effect<void>;
+  /** The options menu for an item: every extension's itemMenu entries, one section per extension. */
+  itemMenu(item: Item): Effect.Effect<ReadonlyArray<MenuSection>>;
 }>()("kasetka/Library") {}
 
 /** permission "shell" — screens, actions, notices. */

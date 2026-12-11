@@ -1,7 +1,7 @@
 {
   "id": "grid",
   "name": "Grid",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A flat layout: the open shelf as a grid of covers. Pick it in the menu under Layout.",
   "main": "index.js",
   "permissions": []

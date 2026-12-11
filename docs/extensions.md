@@ -49,6 +49,7 @@ Contribution points:
 | `launchers` | start items of a kind: `app`, `rom`, or a custom item `type` | by item |
 | `actions` | things specs, buttons and menu entries trigger; params validated by zod | `"<id>/<name>"` (and bare `"<name>"` if free) |
 | `menu` | entries in the logo menu, by section | — |
+| `itemMenu` | `entries(item)`: options for the focused item (Y or a long press) | one section per extension |
 | `bindings` | default button or gesture → action on the home screen (any layout) | only for ones the layout leaves free |
 | `themes` | named light/dark palettes; any token becomes `--k-<token>` | `"use": "<name>"` in theme.json |
 
@@ -65,7 +66,9 @@ hints (tapping "☰ Menu" presses Start). An element that handles its own drags 
 leaves swipes along that axis alone. The screen turns off browser panning (`touch-action: none`); scrolling areas
 opt back in with `touch-action: pan-y`. There is no top-edge pull: in full screen Android keeps that edge for its shade.
 
-Defaults in the carousel: drag sideways to browse, swipe up/down for the next/previous shelf, long press = ★ (favorites).
+Defaults in the carousel: drag sideways to browse, swipe up/down for the next/previous shelf, long press (or Y) =
+the item's options. Built-in options: Play/Open (kernel), App info and Uninstall (core.android), Open the emulator
+(core.roms), Find cover (core.covers), Add to/Remove from ★ (favorites example).
 
 ## State contract (for layouts)
 

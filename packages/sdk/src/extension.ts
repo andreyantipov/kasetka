@@ -55,6 +55,11 @@ export interface Artwork {
   resolve(items: ReadonlyArray<Item>): Effect.Effect<Readonly<Record<string, string>>, never, Capability>;
 }
 
+/** Entries for the options menu of one item (Y or a long press): play, pin, app info, find a cover… */
+export interface ItemMenu {
+  entries(item: Item): Effect.Effect<ReadonlyArray<MenuEntry>, never, Capability>;
+}
+
 export interface Palette {
   [token: string]: string;
 }
@@ -81,6 +86,8 @@ export interface Extension {
   platforms?: Record<string, Platform>;
   /** Cover providers. */
   artwork?: Record<string, Artwork>;
+  /** Entries for the focused item's options menu; the actions run with that item still focused. */
+  itemMenu?: ItemMenu;
   /** Entries for the menu (the logo / Start), grouped under `section`. */
   menu?: Array<MenuEntry & { section: string }>;
   /** Named light/dark palettes; theme.json picks one with "use". */

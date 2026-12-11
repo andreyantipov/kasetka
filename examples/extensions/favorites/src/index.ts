@@ -3,8 +3,8 @@ import { Effect, Option } from "effect";
 import { z } from "zod";
 
 /**
- * Favorites: X (or a long press) pins whatever has focus (an app, a ROM, anything) to a ★ shelf; X again unpins it.
- * Shows the main contribution points: a source, a shelf, an action, a menu entry and a default button binding.
+ * Favorites: X (or its entry in the item's options) pins whatever has focus (an app, a ROM, anything) to a ★ shelf; X again unpins it.
+ * Shows the main contribution points: a source, a shelf, an action, menu and item-menu entries, a default button binding.
  */
 const load = Effect.gen(function* () {
   return Option.getOrElse(yield* (yield* Storage).get<Item[]>("items"), () => [] as Item[]);
@@ -44,6 +44,13 @@ export default defineExtension({
     }),
   },
 
+  itemMenu: {
+    entries: (item) =>
+      Effect.map(load, (items) => {
+        const pinned = items.some((i) => itemId(i) === itemId(item));
+        return [{ title: pinned ? "Remove from ★ Favorites" : "Add to ★ Favorites", action: "favorites/toggle" }];
+      }),
+  },
   menu: [{ section: "Library", title: "★ Favorites", action: "kasetka/openShelf", params: { id: "favorites" } }],
-  bindings: { x: { action: "favorites/toggle" }, longPress: { action: "favorites/toggle" } },
+  bindings: { x: { action: "favorites/toggle" } },
 });

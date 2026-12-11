@@ -1,5 +1,6 @@
 import type { Emulators, Item, RomSource } from "@kasetka/schema";
-import { Config, defineExtension, Files, Launch, type Platform } from "@kasetka/sdk";
+import { action, Config, defineExtension, Files, Launch, type Platform } from "@kasetka/sdk";
+import { z } from "zod";
 import { Effect, Option, Schema } from "effect";
 import defaultEmulators from "./emulators.json";
 import { romIntent, romTitle } from "./intent";
@@ -18,6 +19,12 @@ const systems = Effect.gen(function* () {
   const out: Record<string, System> = { ...bundled };
   for (const [id, s] of Object.entries(custom)) out[id] = { ...bundled[id], ...s } as System;
   return out;
+});
+
+/** Bundled emulator templates with emulators.json on the device merged over them. */
+const allEmulators = Effect.gen(function* () {
+  const custom = yield* (yield* Config).read<Emulators>("emulators.json");
+  return { ...(defaultEmulators as Emulators), ...Option.getOrElse(custom, () => ({})) };
 });
 
 const folder = (source: RomSource) =>
@@ -58,15 +65,36 @@ export default defineExtension({
       run: (params) => folder(params as unknown as RomSource),
     },
   },
+  itemMenu: {
+    entries: (item) =>
+      Effect.gen(function* () {
+        if (item.kind !== "rom") return [];
+        const emulators = yield* allEmulators;
+        const emulator = emulators[item.emulator];
+        if (!emulator) return [];
+        const core = item.args?.core ? ` (${item.args.core})` : "";
+        return [{ title: `Open ${emulator.title}${core}`, action: "core.roms/openEmulator", params: { emulator: item.emulator } }];
+      }),
+  },
+  actions: {
+    openEmulator: action({
+      params: z.object({ emulator: z.string() }),
+      description: "Open an emulator app by its key in emulators.json (for its settings, controls, cores).",
+      run: ({ emulator }) =>
+        Effect.gen(function* () {
+          const e = (yield* allEmulators)[emulator];
+          if (!e) return yield* new UnknownEmulator({ emulator });
+          yield* (yield* Launch).app(e.intent.package);
+        }),
+    }),
+  },
   launchers: {
     rom: {
       description: "Starts a ROM in its emulator; emulators.json on the device is merged over the bundled templates.",
       launch: (item) =>
         Effect.gen(function* () {
           if (item.kind !== "rom") return;
-          const custom = yield* (yield* Config).read<Emulators>("emulators.json");
-          const emulators = { ...(defaultEmulators as Emulators), ...Option.getOrElse(custom, () => ({})) };
-          const intent = romIntent(emulators, item);
+          const intent = romIntent(yield* allEmulators, item);
           if (!intent) return yield* new UnknownEmulator({ emulator: item.emulator });
           yield* (yield* Launch).intent(intent);
         }),
