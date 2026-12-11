@@ -154,6 +154,12 @@ export class Host extends Context.Service<Host, {
 
       const launchItem = (item: Item): Effect.Effect<void> =>
         Effect.gen(function* () {
+          // Already open (a game left running in its emulator): switch back to it instead of starting it over.
+          const open = (yield* apps.running).find((r) => r.item === itemId(item));
+          if (open && item.kind !== "app") {
+            const resumed = yield* Effect.exit(native.launchApp(open.package));
+            if (resumed._tag === "Success") return;
+          }
           const found = yield* find("launchers", launcherKey(item));
           if (Option.isNone(found)) return yield* Effect.logError(`no extension launches "${launcherKey(item)}" items`);
           const { ext, entry } = found.value as { ext: Installed; entry: NonNullable<Extension["launchers"]>[string] };

@@ -49,8 +49,11 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):
   cartridges hover and sway, Android cards turn all the way round now and then, disc cases rock.
   Switching must not stall (measure the worst frame on the device, not on desktop).
-- AYA over a game opens kasetka's in-game menu on top of it (Resume, kasetka, Screenshot, Close game) — it never
-  throws you out of the game; AYA or B again resumes. In kasetka, AYA opens kasetka's own menu.
+- AYA over a game opens kasetka's in-game menu on top of it — it never throws you out of the game. It is a
+  switcher: the open apps as tiles (the current one first, "Playing"), ◀▶ to pick, A to resume/switch, X to
+  close, ▲▼ to the actions (Resume, Screenshot, kasetka, Close); battery and clock in its bar. B/AYA resumes.
+- Starting something already open switches back to it (a ROM open in its emulator resumes, apps come back
+  where they were) instead of starting it over. In kasetka, AYA opens kasetka's own menu.
 - kasetka is the only shell: no AYANEO launcher or overlay, no Android bars, shade or swipe gestures; the AYA
   button opens kasetka's menu from any app.
 - Light touches over heavy ones: when asked for symmetry or alignment, change that only — don't restyle.

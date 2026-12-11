@@ -82,7 +82,8 @@ class Bridge(
     @JavascriptInterface
     fun launchApp(packageName: String): Boolean {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return false
-        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Like a stock launcher: an app already open comes back where it was instead of starting again.
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
         Running.add(context, packageName)
         return true
     }

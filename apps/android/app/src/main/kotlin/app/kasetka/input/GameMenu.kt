@@ -20,6 +20,7 @@ import androidx.webkit.WebViewClientCompat
 import app.kasetka.MainActivity
 import app.kasetka.Running
 import app.kasetka.bridge.IconHandler
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
@@ -34,15 +35,17 @@ class GameMenu(private val service: KeyService) {
     private var web: WebView? = null
     private var game: String? = null
 
-    val showing get() = root?.isAttachedToWindow == true
+    /** Our own flag: a view is attached to its window only some frames after addView, too late to guard a second press. */
+    var showing = false
+        private set
 
     fun toggle(pkg: String) = if (showing) hide() else show(pkg)
 
     @SuppressLint("SetJavaScriptEnabled")
     fun show(pkg: String) {
         game = pkg
+        if (showing) return
         val view = root ?: build().also { root = it }
-        if (view.isAttachedToWindow) return
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
@@ -57,12 +60,15 @@ class GameMenu(private val service: KeyService) {
         }
         params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         windows.addView(view, params)
+        showing = true
         view.requestFocus()
         web?.evaluateJavascript("window.kasetka?.onShow?.()", null)
     }
 
     fun hide() {
-        root?.takeIf { it.isAttachedToWindow }?.let { windows.removeView(it) }
+        if (!showing) return
+        showing = false
+        root?.let { windows.removeView(it) }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -98,18 +104,37 @@ class GameMenu(private val service: KeyService) {
         Intent(service, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
     )
 
+    private fun label(pkg: String): String = try {
+        service.packageManager.let { it.getApplicationLabel(it.getApplicationInfo(pkg, 0)).toString() }
+    } catch (e: Exception) {
+        pkg
+    }
+
+    private fun app(pkg: String) = JSONObject().put("package", pkg).put("title", label(pkg)).put("icon", IconHandler.url(pkg))
+
     /** Called from overlay.html (on a binder thread: everything goes to the main thread). */
     inner class Api {
+        /** JSON: the app under the menu. */
         @JavascriptInterface
-        fun info(): String {
-            val pkg = game ?: return "{}"
-            val pm = service.packageManager
-            val title = try {
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            } catch (e: Exception) {
-                pkg
-            }
-            return JSONObject().put("title", title).put("package", pkg).put("icon", IconHandler.url(pkg)).toString()
+        fun info(): String = game?.let { app(it).toString() } ?: "{}"
+
+        /** JSON array: the apps left open, the one under the menu first. */
+        @JavascriptInterface
+        fun running(): String {
+            val out = JSONArray()
+            val open = Running.all(service).filter { service.packageManager.getLaunchIntentForPackage(it) != null }
+            (listOfNotNull(game) + open.filter { it != game }.sorted()).forEach { out.put(app(it)) }
+            return out.toString()
+        }
+
+        /** JSON: { battery: 0..100, charging }. The game hides Android's status bar; the menu shows these instead. */
+        @JavascriptInterface
+        fun status(): String {
+            val bm = service.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager
+            return JSONObject()
+                .put("battery", bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY))
+                .put("charging", bm.isCharging)
+                .toString()
         }
 
         @JavascriptInterface
@@ -118,16 +143,31 @@ class GameMenu(private val service: KeyService) {
         @JavascriptInterface
         fun home() = main.post { hide(); toLauncher() }.let {}
 
-        /** Back to kasetka, then end the game (now in the background, which a launcher may do). */
+        /** Brings another open app to the front, where it was. */
         @JavascriptInterface
-        fun close() = main.post {
-            val pkg = game ?: return@post
+        fun switchTo(pkg: String) = main.post {
             hide()
-            toLauncher()
-            main.postDelayed({
-                (service.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).killBackgroundProcesses(pkg)
+            if (pkg == game) return@post
+            service.packageManager.getLaunchIntentForPackage(pkg)?.let {
+                service.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
+            }
+        }.let {}
+
+        /**
+         * Ends an open app. The one under the menu first goes behind kasetka (a launcher may end background apps);
+         * the menu stays up when it was another one, so several can be closed in a row.
+         */
+        @JavascriptInterface
+        fun close(pkg: String) = main.post {
+            val am = service.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            if (pkg == game) {
+                hide()
+                toLauncher()
+                main.postDelayed({ am.killBackgroundProcesses(pkg); Running.remove(service, pkg) }, 700)
+            } else {
+                am.killBackgroundProcesses(pkg)
                 Running.remove(service, pkg)
-            }, 700)
+            }
         }.let {}
 
         @JavascriptInterface
