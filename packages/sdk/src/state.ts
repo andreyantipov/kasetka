@@ -16,6 +16,8 @@ export const paths = {
   shelf: "/focus/shelf",
   /** number — index of the focused item on the open shelf; writable (a tapped item binds it with $bindState). */
   index: "/focus/index",
+  /** string — platform filter of the open shelf, "" for all; writable (bind filter chips with $bindState). */
+  filter: "/focus/filter",
   /** MenuSection[] — the menu, built from extensions' entries, hidden shelves and layouts. */
   menu: "/menu/sections",
   /** boolean — a screen is open over home (e.g. the menu). */
@@ -42,8 +44,19 @@ export interface ShelfView {
   count: number;
 }
 
+/** One platform filter of a shelf ("" = All), with how many items it shows. */
+export interface FilterView {
+  id: string;
+  title: string;
+  count: number;
+}
+
 export interface CurrentShelf extends ShelfView {
+  /** The items the filter lets through. */
   items: ItemView[];
+  /** Platform filters, when the shelf mixes two or more platforms; empty otherwise. */
+  filters: FilterView[];
+  filter: string;
   /** Index of the focused item. */
   index: number;
   /** The focused item, with an empty label when the shelf is empty. */

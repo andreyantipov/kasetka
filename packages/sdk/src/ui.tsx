@@ -14,7 +14,7 @@ export const tone = z.enum(["light", "dark"]);
 export type Tone = z.infer<typeof tone>;
 
 /** Glyphs for button badges; anything else is shown as its name. */
-export const glyph: Partial<Record<Button, string>> = { l1: "L", r1: "R", l2: "L2", r2: "R2", start: "☰", select: "⧉" };
+export const glyph: Partial<Record<Button, string>> = { l1: "L", r1: "R", l2: "L2", r2: "R2", start: "☰", select: "⧉", up: "▲", down: "▼", left: "◀", right: "▶" };
 
 const toneColors = {
   light: { bg: "var(--k-pill)", fg: "var(--k-pill-fg)" },

@@ -11,6 +11,7 @@
       "children": [
         "carousel",
         "menubar",
+        "filters",
         "notice",
         "title",
         "bottomLeft",
@@ -80,6 +81,30 @@
         "longPress": {
           "action": "core.ui/itemMenu",
           "params": {}
+        },
+        "up": {
+          "action": "kasetka/stepFilter",
+          "params": {
+            "delta": -1
+          }
+        },
+        "down": {
+          "action": "kasetka/stepFilter",
+          "params": {
+            "delta": 1
+          }
+        },
+        "l2": {
+          "action": "kasetka/stepFilter",
+          "params": {
+            "delta": -1
+          }
+        },
+        "r2": {
+          "action": "kasetka/stepFilter",
+          "params": {
+            "delta": 1
+          }
         }
       }
     },
@@ -144,7 +169,13 @@
             6
           ]
         },
-        "shadow": 0
+        "shadow": 0,
+        "group": {
+          "$state": "/library/current/id"
+        },
+        "filter": {
+          "$state": "/focus/filter"
+        }
       },
       "on": {
         "activate": {
@@ -275,6 +306,19 @@
             "label": "Reload"
           }
         ]
+      }
+    },
+    "filters": {
+      "type": "FilterBar",
+      "props": {
+        "filters": {
+          "$state": "/library/current/filters"
+        },
+        "value": {
+          "$bindState": "/focus/filter"
+        },
+        "prevButton": "up",
+        "nextButton": "down"
       }
     }
   }

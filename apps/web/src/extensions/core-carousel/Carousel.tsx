@@ -31,10 +31,25 @@ interface CarouselProps {
   onActivate: () => void;
   /** Focus another item (a tap on it, or a drag). */
   onSelect: (index: number) => void;
+  /** Which shelf and filter the items are from: when it changes, the old row leaves and the new one arrives. */
+  group: string;
+}
+
+/** A card of the row that was just replaced, animating out. */
+interface Leaving {
+  item: ItemView;
+  x: number;
+  offset: number;
 }
 
 /** Horizontal drag in progress, in scene units (cards follow the finger). */
 type Drag = { current: number };
+
+const noDrag: Drag = { current: 0 };
+/** Seconds between neighbours arriving, and how far above (scene units) a new row starts. */
+const STAGGER = 0.045;
+const ENTER_FROM = 3.2;
+const LEAVE_TO = -3.4;
 
 /** Media further than this from the selection are not mounted, so long shelves stay cheap. */
 const WINDOW = 5;
@@ -55,9 +70,21 @@ export function Carousel(props: CarouselProps) {
   }, []);
 
   const mediaOf = (item: ItemView): Media => props.platforms[item.platform]?.media ?? props.fallback;
+
+  // Switching shelf or filter: keep the old row on screen for a moment so it can leave.
+  const lastRow = useRef<{ group: string; cards: Leaving[] } | null>(null);
+  const [leaving, setLeaving] = useState<{ group: string; cards: Leaving[] } | null>(null);
+  useEffect(() => {
+    const last = lastRow.current;
+    if (!last || last.group === props.group) return;
+    setLeaving(last);
+    const t = setTimeout(() => setLeaving(null), 450);
+    return () => clearTimeout(t);
+  }, [props.group]);
+
   const looks = useMemo(() => {
     const out = new Map<Media, { media: Media; body: THREE.BufferGeometry }>();
-    for (const item of props.items) {
+    for (const item of [...props.items, ...(leaving?.cards.map((c) => c.item) ?? [])]) {
       const m = mediaOf(item);
       if (out.has(m)) continue;
       const media: Media = {
@@ -68,7 +95,7 @@ export function Carousel(props: CarouselProps) {
       out.set(m, { media, body: mediaGeometry(media) });
     }
     return out;
-  }, [props.items, props.platforms, props.fallback, themeVersion]);
+  }, [props.items, leaving, props.platforms, props.fallback, themeVersion]);
   useEffect(() => () => looks.forEach((l) => l.body.dispose()), [looks]);
 
   // Centers along x relative to the selected item: media differ in width, so positions accumulate.
@@ -80,6 +107,14 @@ export function Carousel(props: CarouselProps) {
     for (let i = props.selected - 1; i >= 0; i--) out[i] = out[i + 1] - width(i + 1) / 2 - props.gap - width(i) / 2;
     return out;
   }, [props.items, props.selected, props.gap, props.focusScale, props.platforms, props.fallback]);
+
+  // Remember the row as committed (after the effect above has read the previous one).
+  useEffect(() => {
+    lastRow.current = {
+      group: props.group,
+      cards: props.items.flatMap((item, i) => (Math.abs(i - props.selected) <= WINDOW ? [{ item, x: xs[i] ?? 0, offset: i - props.selected }] : [])),
+    };
+  });
 
   // Touch: drag the row sideways; on release, land on the item nearest to where it was dragged.
   const drag = useRef(0);
@@ -124,7 +159,7 @@ export function Carousel(props: CarouselProps) {
           const look = looks.get(mediaOf(item))!;
           return (
             <Card
-              key={item.id}
+              key={`${props.group}:${item.id}`}
               {...props}
               index={i}
               drag={drag}
@@ -137,13 +172,36 @@ export function Carousel(props: CarouselProps) {
             />
           );
         })}
+        {leaving?.cards.map((c) => {
+          const look = looks.get(mediaOf(c.item));
+          if (!look) return null;
+          return (
+            <Card
+              key={`${leaving.group}:${c.item.id}:out`}
+              {...props}
+              index={-1}
+              drag={noDrag}
+              item={c.item}
+              x={c.x}
+              offset={c.offset === 0 ? 0.0001 : c.offset}
+              media={look.media}
+              body={look.body}
+              tag={props.platforms[c.item.platform]?.short ?? ""}
+              leaving
+            />
+          );
+        })}
       </Canvas>
     </div>
   );
 }
 
-function Card(props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string }) {
+function Card(
+  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean },
+) {
   const group = useRef<THREE.Group>(null);
+  // Arrive from above, neighbours one after another outward from the focus; leave downwards the same way.
+  const born = useRef<number | null>(null);
   const shadow = useRef<THREE.Mesh>(null);
   const focused = props.offset === 0;
   const m = props.media;
@@ -152,12 +210,16 @@ function Card(props: CarouselProps & { item: ItemView; index: number; drag: Drag
   const labelW = m.width - left - right;
   const labelH = m.height - top - bottom;
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
     const g = group.current;
     if (!g) return;
-    const k = 1 - Math.exp(-Math.min(dt, 0.05) * 10);
+    born.current ??= state.clock.elapsedTime;
+    const waited = state.clock.elapsedTime - born.current - Math.abs(Math.round(props.offset)) * STAGGER;
+    if (waited < 0) return;
+    const k = 1 - Math.exp(-Math.min(dt, 0.05) * (props.leaving ? 9 : 10));
     const side = Math.sign(props.offset);
     const target = {
+      y: props.leaving ? LEAVE_TO : 0,
       x: props.x + props.drag.current,
       z: focused ? props.focusDepth : -props.sideDepth,
       rx: focused ? props.focusRotation[0] : 0,
@@ -166,6 +228,7 @@ function Card(props: CarouselProps & { item: ItemView; index: number; drag: Drag
       s: focused ? props.focusScale : 1,
     };
     g.position.x += (target.x - g.position.x) * k;
+    g.position.y += (target.y - g.position.y) * k;
     g.position.z += (target.z - g.position.z) * k;
     g.rotation.x += (target.rx - g.rotation.x) * k;
     g.rotation.y += (target.ry - g.rotation.y) * k;
@@ -180,9 +243,9 @@ function Card(props: CarouselProps & { item: ItemView; index: number; drag: Drag
     <>
       <group
         ref={group}
-        position={[props.x, 0, 0]}
+        position={[props.x, props.leaving ? 0 : ENTER_FROM, props.leaving ? 0 : -props.sideDepth]}
         onClick={(e) => {
-          if (e.delta > 10) return; // the end of a drag, not a tap
+          if (e.delta > 10 || props.leaving) return; // the end of a drag, not a tap
           e.stopPropagation();
           if (focused) props.onActivate();
           else props.onSelect(props.index);
@@ -203,7 +266,7 @@ function Card(props: CarouselProps & { item: ItemView; index: number; drag: Drag
         </mesh>
       </group>
       {props.shadow > 0 && (
-        <mesh ref={shadow} position={[props.x, -m.height * 0.62, -0.2]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh ref={shadow} visible={!props.leaving} position={[props.x, -m.height * 0.62, -0.2]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[m.width * 0.5, 32]} />
           <meshBasicMaterial color="#000000" transparent opacity={props.shadow} depthWrite={false} />
         </mesh>

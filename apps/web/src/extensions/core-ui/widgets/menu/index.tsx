@@ -17,7 +17,14 @@ export const Overlay = widget(
   },
   ({ props, children, emit }) => {
     const root = useRef<HTMLDivElement>(null);
-    useEffect(() => onPress((b) => emit(b)), [emit]);
+    useEffect(
+      () =>
+        onPress((b) => {
+          if (root.current?.closest('[data-state="leave"]')) return false; // closing: let home have it
+          emit(b);
+        }),
+      [emit],
+    );
     useEffect(() => (root.current ? watchGestures(root.current, (g) => emit(g)) : undefined), [emit]);
     return (
       <div
@@ -60,10 +67,13 @@ export const Menu = widget(
     return (
       <div
         ref={panel}
+        data-panel
         data-gesture-owner="y"
         className={css({ position: "absolute", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", borderRadius: "lg", padding: "1.5", fontSize: "sm", scrollbarWidth: "none" })}
         style={{
-          ...(props.placement === "center" ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)" } : { top: "32px", left: "6px" }),
+          ...(props.placement === "center"
+            ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)", transformOrigin: "center" }
+            : { top: "32px", left: "6px", transformOrigin: "top left" }),
           background: "var(--k-bar)",
           color: "var(--k-bar-fg)",
           backdropFilter: "blur(24px) saturate(1.6)",

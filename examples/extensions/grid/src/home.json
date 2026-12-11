@@ -11,6 +11,7 @@
       "children": [
         "grid",
         "menubar",
+        "filters",
         "notice",
         "bottomLeft",
         "bottomRight"
@@ -91,6 +92,18 @@
         "longPress": {
           "action": "core.ui/itemMenu",
           "params": {}
+        },
+        "l2": {
+          "action": "kasetka/stepFilter",
+          "params": {
+            "delta": -1
+          }
+        },
+        "r2": {
+          "action": "kasetka/stepFilter",
+          "params": {
+            "delta": 1
+          }
         }
       }
     },
@@ -106,7 +119,13 @@
         "platforms": {
           "$state": "/library/platforms"
         },
-        "columns": 6
+        "columns": 6,
+        "group": {
+          "$state": "/library/current/id"
+        },
+        "filter": {
+          "$state": "/focus/filter"
+        }
       },
       "on": {
         "activate": {
@@ -214,6 +233,19 @@
             "label": "Options"
           }
         ]
+      }
+    },
+    "filters": {
+      "type": "FilterBar",
+      "props": {
+        "filters": {
+          "$state": "/library/current/filters"
+        },
+        "value": {
+          "$bindState": "/focus/filter"
+        },
+        "prevButton": "l2",
+        "nextButton": "r2"
       }
     }
   }

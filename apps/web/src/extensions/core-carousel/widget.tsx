@@ -22,6 +22,9 @@ export const Carousel = widget(
       camera: z.object({ position: vec3, fov: z.number() }),
       light: z.object({ ambient: z.number(), key: z.number(), keyPosition: vec3 }),
       shadow: z.number(),
+      /** Bind to /library/current/id and /focus/filter: a change plays the row-switch animation. */
+      group: z.string().nullable().optional(),
+      filter: z.string().nullable().optional(),
     }),
     events: ["activate"],
     description:
@@ -29,6 +32,14 @@ export const Carousel = widget(
   },
   ({ props, emit, bindings }) => {
     const [selected, setSelected] = useBoundProp(props.selected, bindings?.selected);
-    return <CarouselView {...props} selected={selected ?? 0} onSelect={(i) => setSelected(i)} onActivate={() => emit("activate")} />;
+    return (
+      <CarouselView
+        {...props}
+        group={`${props.group ?? ""}|${props.filter ?? ""}`}
+        selected={selected ?? 0}
+        onSelect={(i) => setSelected(i)}
+        onActivate={() => emit("activate")}
+      />
+    );
   },
 );

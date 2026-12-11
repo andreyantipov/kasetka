@@ -36,11 +36,14 @@ function Tile({
   item,
   tag,
   selected,
+  order,
   onClick,
 }: {
   item: ItemView;
   tag: string;
   selected: boolean;
+  /** Position in the grid: tiles arrive one after another. */
+  order: number;
   onClick: () => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -84,6 +87,7 @@ function Tile({
         borderRadius: 10,
         overflow: "hidden",
         transform: selected ? "scale(1.06)" : "none",
+        animation: `grid-tile-in 260ms ${Math.min(order, 24) * 22}ms cubic-bezier(0.2, 0.9, 0.3, 1) both`,
         transition: "transform 140ms, box-shadow 140ms",
         boxShadow: selected
           ? "0 0 0 3px var(--k-accent), 0 10px 24px rgba(0,0,0,0.35)"
@@ -111,6 +115,9 @@ const CoverGrid = widget(
         z.object({ short: z.string() }).passthrough(),
       ),
       columns: z.number(),
+      /** Bind to /library/current/id and /focus/filter: a change replays the arrival animation. */
+      group: z.string().nullable().optional(),
+      filter: z.string().nullable().optional(),
     }),
     events: ["activate"],
     description:
@@ -127,13 +134,16 @@ const CoverGrid = widget(
         style={{
           position: "absolute",
           inset: "30px 0 0 0",
+          paddingTop: 30, // room for the platform filter row
           overflowY: "auto",
           scrollbarWidth: "none",
           scrollPadding: "16px 0 96px",
           touchAction: "pan-y",
         }}
       >
+        <style>{"@keyframes grid-tile-in { from { opacity: 0; translate: 0 18px; scale: 0.96; } }"}</style>
         <div
+          key={`${props.group ?? ""}|${props.filter ?? ""}`}
           style={{
             display: "grid",
             gridTemplateColumns: `repeat(${props.columns}, 1fr)`,
@@ -144,6 +154,7 @@ const CoverGrid = widget(
           {props.items.map((item, i) => (
             <Tile
               key={item.id}
+              order={i}
               item={item}
               tag={props.platforms[item.platform]?.short ?? ""}
               selected={i === selected}

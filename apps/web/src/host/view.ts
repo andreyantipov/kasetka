@@ -1,18 +1,21 @@
 import { createStateStore } from "@json-render/react";
 import { type Item, itemId } from "@kasetka/schema";
-import type { CurrentShelf, ItemView, MenuSection, Platform, Shelf, ShelfView } from "@kasetka/sdk";
+import type { CurrentShelf, FilterView, ItemView, MenuSection, Platform, Shelf, ShelfView } from "@kasetka/sdk";
 import { paths } from "@kasetka/sdk";
 
 /**
  * The state screens bind to (the contract is `paths` in @kasetka/sdk): the library as views, which shelf is open,
- * which item has focus on each shelf, the menu, the screen stack. Specs never compute; everything they show is here.
+ * its platform filter, which item has focus, the menu, the screen stack. Specs never compute; everything they show is here.
  */
 export const store = createStateStore({});
 
 let shelves: ReadonlyArray<Shelf> = [];
+let platforms: Readonly<Record<string, Platform>> = {};
 let menu: ReadonlyArray<MenuSection> = [];
-/** Focused item per shelf, so coming back to a shelf returns to where you were. */
+/** Focused item per shelf and filter ("games|gba"), so coming back returns to where you were. */
 const focus = new Map<string, string>();
+/** Platform filter per shelf ("" = all). */
+const filters = new Map<string, string>();
 
 export interface Nav {
   /** The home screen ("<extension>/<name>"). */
@@ -39,18 +42,41 @@ export function currentShelf(): Shelf | undefined {
   return shelves.find((s) => s.id === id) ?? barShelves()[0] ?? shelves[0];
 }
 
+/** The platforms on a shelf, in order of appearance; a filter is offered only when there are two or more. */
+export function filtersOf(shelf: Shelf): FilterView[] {
+  const counts = new Map<string, number>();
+  for (const item of shelf.items) counts.set(item.platform ?? "", (counts.get(item.platform ?? "") ?? 0) + 1);
+  if (counts.size < 2) return [];
+  return [
+    { id: "", title: "All", count: shelf.items.length },
+    ...[...counts].map(([id, count]) => ({ id, title: platforms[id]?.short ?? (id || "Other"), count })),
+  ];
+}
+
+const filterOf = (shelf: Shelf) => {
+  const f = filters.get(shelf.id) ?? "";
+  return filtersOf(shelf).some((x) => x.id === f) ? f : "";
+};
+/** The items the open filter lets through. */
+export const visible = (shelf: Shelf): ReadonlyArray<Item> => {
+  const f = filterOf(shelf);
+  return f ? shelf.items.filter((i) => (i.platform ?? "") === f) : shelf.items;
+};
+const focusKey = (shelf: Shelf) => `${shelf.id}|${filterOf(shelf)}`;
+
 function focusIndex(shelf: Shelf): number {
-  const id = focus.get(shelf.id);
-  return Math.max(0, shelf.items.findIndex((i) => itemId(i) === id));
+  const id = focus.get(focusKey(shelf));
+  return Math.max(0, visible(shelf).findIndex((i) => itemId(i) === id));
 }
 
 export function focusedItem(): Item | undefined {
   const shelf = currentShelf();
-  return shelf?.items[focusIndex(shelf)];
+  return shelf && visible(shelf)[focusIndex(shelf)];
 }
 
-export function setLibrary(next: ReadonlyArray<Shelf>, platforms: Readonly<Record<string, Platform>>): void {
+export function setLibrary(next: ReadonlyArray<Shelf>, nextPlatforms: Readonly<Record<string, Platform>>): void {
   shelves = next;
+  platforms = nextPlatforms;
   store.set(paths.platforms, Object.fromEntries(Object.entries(platforms).map(([id, p]) => [id, { title: p.title, short: p.short, media: p.media }])));
   derive();
 }
@@ -66,9 +92,10 @@ export function openShelf(id: string): void {
 
 export function step(delta: number): void {
   const shelf = currentShelf();
-  if (!shelf || shelf.items.length === 0) return;
-  const next = Math.max(0, Math.min(shelf.items.length - 1, focusIndex(shelf) + delta));
-  focus.set(shelf.id, itemId(shelf.items[next]));
+  const items = shelf ? visible(shelf) : [];
+  if (!shelf || items.length === 0) return;
+  const next = Math.max(0, Math.min(items.length - 1, focusIndex(shelf) + delta));
+  focus.set(focusKey(shelf), itemId(items[next]));
   derive();
 }
 
@@ -79,6 +106,21 @@ export function stepShelf(delta: number): void {
   // From a shelf outside the bar (opened from the menu), L/R lands on the bar's ends.
   const next = at < 0 ? (delta > 0 ? 0 : bar.length - 1) : (at + delta + bar.length) % bar.length;
   store.set(paths.shelf, bar[next].id);
+}
+
+/** Shows only one platform on the open shelf ("" = all). */
+export function setFilter(id: string): void {
+  const shelf = currentShelf();
+  if (shelf) store.set(paths.filter, filtersOf(shelf).some((f) => f.id === id) ? id : "");
+}
+
+/** The previous (-1) or next (+1) platform filter of the open shelf, wrapping around. */
+export function stepFilter(delta: number): void {
+  const shelf = currentShelf();
+  const all = shelf ? filtersOf(shelf) : [];
+  if (!shelf || all.length === 0) return;
+  const at = Math.max(0, all.findIndex((f) => f.id === filterOf(shelf)));
+  setFilter(all[(at + delta + all.length) % all.length].id);
 }
 
 const noNav: Nav = { home: "", stack: [] };
@@ -94,19 +136,28 @@ export function notify(text: string): void {
   store.set(paths.notice, { text, at: Date.now() });
 }
 
-/** The focus index last published at /focus/index; a different value there was written by a tap. */
+/** What was last published at /focus/index and /focus/filter; a different value there was written by a tap. */
 let publishedIndex: number | undefined;
+let publishedFilter: string | undefined;
+let publishedShelf: string | undefined;
 
 /** Recomputes the views; writes only what changed, so it is safe to run on every store change. */
 function derive(): void {
   let shelf = currentShelf();
-  const asked = store.get(paths.index);
-  if (shelf && typeof asked === "number" && asked !== publishedIndex && shelf.items.length) {
-    focus.set(shelf.id, itemId(shelf.items[Math.max(0, Math.min(shelf.items.length - 1, Math.round(asked)))]));
+  if (shelf && shelf.id === publishedShelf) {
+    // Writes from specs (tapping a filter chip, tapping an item) on the shelf that was already open.
+    const askedFilter = store.get(paths.filter);
+    if (typeof askedFilter === "string" && askedFilter !== publishedFilter) filters.set(shelf.id, askedFilter);
+    const asked = store.get(paths.index);
+    const items = visible(shelf);
+    if (typeof asked === "number" && asked !== publishedIndex && items.length && askedFilter === publishedFilter) {
+      focus.set(focusKey(shelf), itemId(items[Math.max(0, Math.min(items.length - 1, Math.round(asked)))]));
+    }
     shelf = currentShelf();
   }
   const index = shelf ? focusIndex(shelf) : 0;
-  const items = shelf?.items.map(itemView) ?? [];
+  const items = shelf ? visible(shelf).map(itemView) : [];
+  const filter = shelf ? filterOf(shelf) : "";
   const current: CurrentShelf = {
     id: shelf?.id ?? "",
     title: shelf?.title ?? "",
@@ -114,6 +165,8 @@ function derive(): void {
     items,
     index,
     item: items[index] ?? { id: "", label: "", kind: "", platform: "", icon: "", cover: "" },
+    filters: shelf ? filtersOf(shelf) : [],
+    filter,
   };
   const { home } = nav();
   const sections = menu.map((section) => ({
@@ -128,8 +181,11 @@ function derive(): void {
   put(paths.bar, barShelves().map(shelfView));
   put(paths.current, current);
   put(paths.menu, sections);
-  if (shelf && store.get(paths.shelf) !== shelf.id) store.set(paths.shelf, shelf.id);
+  publishedShelf = shelf?.id;
   publishedIndex = index;
+  publishedFilter = filter;
+  if (shelf && store.get(paths.shelf) !== shelf.id) store.set(paths.shelf, shelf.id);
+  if (store.get(paths.filter) !== filter) store.set(paths.filter, filter);
   if (store.get(paths.index) !== index) store.set(paths.index, index);
 }
 
@@ -137,5 +193,5 @@ function put(path: string, value: unknown): void {
   if (JSON.stringify(store.get(path)) !== JSON.stringify(value)) store.set(path, value);
 }
 
-// Tabs bound with $bindState write /focus/shelf directly; keep the views in step.
+// Tabs and chips bound with $bindState write /focus/* directly; keep the views in step.
 store.subscribe(derive);

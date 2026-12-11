@@ -275,6 +275,16 @@ export class Host extends Context.Service<Host, {
           step: action({ params: z.object({ delta: z.number() }), description: "Move focus within the open shelf by delta (±1, or ±columns in a grid).", run: ({ delta }) => library.step(delta) }),
           stepShelf: action({ params: z.object({ delta: z.number() }), description: "Open the previous (-1) or next (+1) shelf of the bar.", run: ({ delta }) => library.stepShelf(delta) }),
           openShelf: action({ params: z.object({ id: z.string() }), description: "Open the shelf with this id.", run: ({ id }) => library.open(id) }),
+          stepFilter: action({
+            params: z.object({ delta: z.number() }),
+            description: "Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…).",
+            run: ({ delta }) => Effect.sync(() => view.stepFilter(delta)),
+          }),
+          setFilter: action({
+            params: z.object({ platform: z.string() }),
+            description: "Show one platform on the open shelf; \"\" for all.",
+            run: ({ platform }) => Effect.sync(() => view.setFilter(platform)),
+          }),
           launch: action({
             params: z.object({}),
             description: "Start the focused item.",

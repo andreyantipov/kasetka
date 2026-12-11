@@ -3,6 +3,7 @@ import { Effect, Option } from "effect";
 import { z } from "zod";
 import itemMenu from "./item-menu.json";
 import menu from "./menu.json";
+import { FilterBar } from "./widgets/filter-bar";
 import { HintBar, Pill } from "./widgets/hints";
 import { Corner, Row, Screen, Text } from "./widgets/layout";
 import { Menu, Notice, Overlay } from "./widgets/menu";
@@ -36,7 +37,7 @@ export default defineExtension({
   id: "core.ui",
   name: "Core UI",
   permissions: ["shell", "library"],
-  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, Overlay, Menu, Notice },
+  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, FilterBar, Overlay, Menu, Notice },
   screens: { menu, itemMenu },
   actions: {
     itemMenu: action({

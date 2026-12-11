@@ -29,60 +29,6 @@
       "apps": {
         "rest": true
       }
-    },
-    {
-      "id": "android",
-      "title": "Android games",
-      "bar": false,
-      "apps": {
-        "category": [
-          "game"
-        ]
-      }
-    },
-    {
-      "id": "gb",
-      "title": "Game Boy",
-      "bar": false,
-      "source": {
-        "from": "core.roms/system",
-        "params": {
-          "id": "gb"
-        }
-      }
-    },
-    {
-      "id": "gbc",
-      "title": "Game Boy Color",
-      "bar": false,
-      "source": {
-        "from": "core.roms/system",
-        "params": {
-          "id": "gbc"
-        }
-      }
-    },
-    {
-      "id": "gba",
-      "title": "Game Boy Advance",
-      "bar": false,
-      "source": {
-        "from": "core.roms/system",
-        "params": {
-          "id": "gba"
-        }
-      }
-    },
-    {
-      "id": "psx",
-      "title": "PlayStation",
-      "bar": false,
-      "source": {
-        "from": "core.roms/system",
-        "params": {
-          "id": "psx"
-        }
-      }
     }
   ]
 }

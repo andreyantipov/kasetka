@@ -12,9 +12,10 @@ export interface PadEvent {
   pressed: boolean;
 }
 
-type Listener = (button: Button) => void;
+/** Returns false to pass the press to the screen below (e.g. a menu that is closing). */
+type Listener = (button: Button) => void | false;
 
-/** A stack: only the most recently added listener (the top screen, e.g. an open menu) gets presses. */
+/** A stack: the most recently added listener (the top screen, e.g. an open menu) gets presses first. */
 const listeners: Listener[] = [];
 
 export function onPress(listener: Listener): () => void {
@@ -27,7 +28,7 @@ export function onPress(listener: Listener): () => void {
 
 /** Presses a button as if on the gamepad (e.g. tapping a hint that shows it). */
 export function press(button: Button): void {
-  listeners.at(-1)?.(button);
+  for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i](button) !== false) return;
 }
 
 const keyboard: Record<string, Button> = {

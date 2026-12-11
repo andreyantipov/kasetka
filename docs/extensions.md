@@ -66,6 +66,10 @@ hints (tapping "☰ Menu" presses Start). An element that handles its own drags 
 leaves swipes along that axis alone. The screen turns off browser panning (`touch-action: none`); scrolling areas
 opt back in with `touch-action: pan-y`. There is no top-edge pull: in full screen Android keeps that edge for its shade.
 
+Platform filter: a shelf mixing platforms publishes `/library/current/filters` (All, Android, GB…) and the active one at
+`/focus/filter` (writable); `kasetka/stepFilter {delta}` and `kasetka/setFilter {platform}` change it, the core.ui
+`FilterBar` widget shows it. Carousel: ▲/▼ (or L2/R2), grid: L2/R2, or tap a chip. Focus is remembered per filter.
+
 Defaults in the carousel: drag sideways to browse, swipe up/down for the next/previous shelf, long press (or Y) =
 the item's options. Built-in options: Play/Open (kernel), App info and Uninstall (core.android), Open the emulator
 (core.roms), Find cover (core.covers), Add to/Remove from ★ (favorites example).

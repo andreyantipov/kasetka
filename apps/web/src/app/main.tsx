@@ -1,7 +1,7 @@
 import type { Spec } from "@json-render/core";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { Effect } from "effect";
-import { StrictMode, useMemo, useSyncExternalStore } from "react";
+import { StrictMode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource/space-mono/400.css";
 import "@fontsource/space-mono/700.css";
@@ -15,18 +15,47 @@ import { builtins } from "./builtins";
 import "./index.css";
 import { runtime } from "./runtime";
 
-/** Home (the chosen layout) with any open screens (the menu) stacked over it. */
+/** How long a closed screen stays to play its exit (matches the k-screen-out animation in index.css). */
+const EXIT_MS = 170;
+
+/** Screens over home, including ones just closed and still animating out. */
+function useStackWithExits(stack: string[]) {
+  const [leaving, setLeaving] = useState<string[]>([]);
+  const previous = useRef(stack);
+  useEffect(() => {
+    const gone = previous.current.filter((s) => !stack.includes(s));
+    previous.current = stack;
+    if (gone.length === 0) return;
+    setLeaving((l) => [...l, ...gone]);
+    const t = setTimeout(() => setLeaving((l) => l.filter((s) => !gone.includes(s))), EXIT_MS);
+    return () => clearTimeout(t);
+  }, [stack]);
+  return [...leaving.filter((s) => !stack.includes(s)).map((name) => ({ name, leaving: true })), ...stack.map((name) => ({ name, leaving: false }))];
+}
+
+/** Home (the chosen layout) with any open screens (the menu) stacked over it; screens animate in and out. */
 function Screens({ screens, installed, registry }: { screens: Readonly<Record<string, unknown>>; installed: ReadonlyArray<Installed>; registry: never }) {
   const { home, stack } = useSyncExternalStore(store.subscribe, nav);
   const homeSpec = useMemo(() => (screens[home] ? applyBindings(screens[home] as Spec, installed) : null), [home, screens, installed]);
+  const layers = useStackWithExits(stack);
   if (!homeSpec) return <p style={{ padding: 24 }}>No layout installed.</p>;
   return (
     <>
-      <Renderer key={home} spec={homeSpec} registry={registry} />
-      {stack.map((name) => (screens[name] ? <Renderer key={name} spec={screens[name] as Spec} registry={registry} /> : null))}
+      <div key={home} className="k-home">
+        <Renderer spec={homeSpec} registry={registry} />
+      </div>
+      {layers.map(({ name, leaving }) =>
+        screens[name] ? (
+          // A leaving screen takes no input: `inert` stops pointers, and its Overlay passes pad presses down.
+          <div key={name} className="k-screen" data-state={leaving ? "leave" : "enter"} inert={leaving}>
+            <Renderer spec={screens[name] as Spec} registry={registry} />
+          </div>
+        ) : null,
+      )}
     </>
   );
 }
+
 
 const boot = Effect.gen(function* () {
   const host = yield* Host;
