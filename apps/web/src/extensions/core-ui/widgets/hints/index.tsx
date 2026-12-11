@@ -55,7 +55,7 @@ function FooterHint({ button: b, label }: z.infer<typeof hintList>[number]) {
     <button
       type="button"
       onClick={() => press(b)}
-      className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", height: "24px", paddingInline: "2", border: "none", outline: "none", borderRadius: "0", background: "transparent", color: "inherit", fontFamily: "body", fontSize: "xs", cursor: "pointer" })}
+      className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", height: "20px", paddingInline: "2", border: "none", outline: "none", borderRadius: "0", background: "transparent", color: "inherit", fontFamily: "body", fontSize: "xs", cursor: "pointer" })}
     >
       <span
         className={css({ display: "inline-grid", placeItems: "center", minWidth: "15px", height: "15px", paddingInline: "1", borderRadius: "full", fontSize: "9px", fontWeight: 700, textTransform: "uppercase", flex: "none" })}

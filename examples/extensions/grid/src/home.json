@@ -154,6 +154,7 @@
         }
       },
       "children": [
+        "battery",
         "clock"
       ],
       "on": {

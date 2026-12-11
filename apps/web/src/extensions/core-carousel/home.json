@@ -203,6 +203,7 @@
         }
       },
       "children": [
+        "battery",
         "clock"
       ],
       "on": {
