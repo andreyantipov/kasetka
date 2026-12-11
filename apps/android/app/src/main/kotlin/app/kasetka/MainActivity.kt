@@ -28,6 +28,11 @@ import app.kasetka.input.GamepadForwarder
  * because Android WebView's Gamepad API is unreliable.
  */
 class MainActivity : Activity() {
+    companion object {
+        /** Set by [app.kasetka.input.KeyService] when a handheld button (e.g. AYA) brought kasetka to the front. */
+        const val EXTRA_SYSTEM_KEY = "app.kasetka.SYSTEM_KEY"
+    }
+
     private lateinit var webView: WebView
     private lateinit var gamepad: GamepadForwarder
 
@@ -85,6 +90,12 @@ class MainActivity : Activity() {
         setContentView(webView)
         hideSystemBars()
         webView.loadUrl("https://appassets.androidplatform.net/web/index.html")
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        val key = intent.getStringExtra(EXTRA_SYSTEM_KEY) ?: return
+        webView.evaluateJavascript("window.kasetka?.onSystemKey?.(${JSONObject.quote(key)})", null)
     }
 
     override fun onResume() {

@@ -28,6 +28,18 @@
         "key": "wifi_sleep_policy",
         "value": "2",
         "why": "keep Wi-Fi (and adb over it) up while the screen is off"
+      },
+      {
+        "namespace": "secure",
+        "key": "enabled_accessibility_services",
+        "value": "app.kasetka/app.kasetka.input.KeyService",
+        "why": "kasetka takes the AYA buttons in every app instead of AYANEO's overlay (com.ayaneo.gamewindow); put back com.ayaneo.gamewindow/com.ayaneo.gamewindow.service.WindowKeyEventService to undo"
+      },
+      {
+        "namespace": "secure",
+        "key": "accessibility_enabled",
+        "value": "1",
+        "why": "turns the service above on"
       }
     ],
     "home": true,

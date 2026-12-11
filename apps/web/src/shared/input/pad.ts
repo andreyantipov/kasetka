@@ -57,6 +57,8 @@ export function installPad(): void {
       if (event.pressed) press(event.button);
     },
     onBack: () => press("b"),
+    // A handheld button (AYA) pressed in any app brought kasetka to the front: open its menu, like Start.
+    onSystemKey: () => press("start"),
   };
   window.addEventListener("keydown", (e) => {
     const button = keyboard[e.key];
@@ -71,6 +73,7 @@ declare global {
     kasetka?: {
       onPad?: (event: PadEvent) => void;
       onBack?: () => void;
+      onSystemKey?: (key: string) => void;
       onResume?: () => void;
       onNet?: (id: string, ok: boolean, payload: string) => void;
     };
