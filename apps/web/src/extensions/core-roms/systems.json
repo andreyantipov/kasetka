@@ -157,5 +157,47 @@
         "core": "pcsx_rearmed"
       }
     }
+  },
+  "md": {
+    "title": "Mega Drive",
+    "short": "MD",
+    "libretro": "Sega - Mega Drive - Genesis",
+    "media": {
+      "width": 1.3,
+      "height": 1.62,
+      "depth": 0.24,
+      "radius": 0.09,
+      "notch": 0,
+      "shoulder": 0,
+      "ridges": 6,
+      "idle": "hover",
+      "color": "#1c1c20",
+      "label": {
+        "inset": [
+          0.42,
+          0.12,
+          0.12,
+          0.12
+        ],
+        "background": "#f1efe8",
+        "text": "#141418",
+        "spine": 0,
+        "spineColor": "#000"
+      }
+    },
+    "roms": {
+      "dir": "ROMs/md",
+      "extensions": [
+        "md",
+        "bin",
+        "gen",
+        "smd",
+        "zip"
+      ],
+      "emulator": "retroarch",
+      "args": {
+        "core": "genesis_plus_gx"
+      }
+    }
   }
 }

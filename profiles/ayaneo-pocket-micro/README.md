@@ -7,6 +7,9 @@ changing the UI for this device; add to it when a decision is made. (No personal
 
 - 3.5" 960×640 IPS (3:2), landscape only; the UI is designed at exactly 960×640.
 - MediaTek Helio G99 (MT6789), Android 13, stock firmware + Magisk (root).
+- Systems: GB, GBC, GBA (mGBA), PS1 (PCSX ReARMed, no BIOS), Mega Drive (Genesis Plus GX) in RetroArch;
+  cores live in /data/data/com.retroarch.aarch64/cores (owner = RetroArch's uid, its SELinux context).
+  Only legal ROMs: homebrew whose authors give it away, or dumps of the user's own cartridges.
 - Input: D-pad, A B X Y, L1 R1, L2 R2 (digital), Start (☰), Select (⧉), one analog stick, touch screen.
   Pad shows up as "Microsoft X-Box 360 pad". The maker's own keys come from `gpio_keys`
   (`/system/usr/keylayout/Vendor_0001_Product_0001.kl`: AYA_A, AYA_B, AYA_C, AYA_LC, AYA_RC, key codes past
