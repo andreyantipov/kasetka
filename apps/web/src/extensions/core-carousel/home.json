@@ -196,8 +196,8 @@
           "$bindState": "/focus/shelf"
         },
         "label": "Shelves",
-        "prevButton": "l1",
-        "nextButton": "r1",
+        "prevButton": null,
+        "nextButton": null,
         "menuOpen": {
           "$state": "/nav/overlay"
         }

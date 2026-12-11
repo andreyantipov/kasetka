@@ -27,18 +27,15 @@ export const HintBar = widget(
 
 const hintList = z.array(z.object({ button, label: z.string() }));
 
-/** The bottom strip, the mirror of the top bar: same height, same dark square band. */
+/** Hints along the bottom, the mirror of the platform row at the top: the same light pills, the same height. */
 export const FooterBar = widget(
   {
     props: z.object({ left: hintList, right: hintList }),
     description:
-      "Thin dark square strip along the bottom (as tall as the top bar), with controller hints on the left and right, e.g. ☰ Menu, Y Options … ⧉ Reload. Tapping a hint presses its button.",
+      "Controller hints along the bottom edge as small floating pills (left and right groups), matching the platform filter row at the top, e.g. ☰ Menu, Y Options … ⧉ Reload. Tapping a hint presses its button.",
   },
   ({ props }) => (
-    <div
-      className={css({ position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 2, display: "flex", alignItems: "center", height: "24px", paddingInline: "1", fontSize: "xs", whiteSpace: "nowrap" })}
-      style={{ background: "color-mix(in srgb, var(--k-bar) 35%, #000)", color: "var(--k-bar-fg)", boxShadow: "0 -1px 0 var(--k-bar-edge)" }}
-    >
+    <div className={css({ position: "absolute", bottom: "8px", left: "10px", right: "10px", zIndex: 2, display: "flex", alignItems: "center", gap: "1", fontSize: "xs", whiteSpace: "nowrap", pointerEvents: "none" })}>
       {props.left.map((h) => (
         <FooterHint key={h.button} {...h} />
       ))}
@@ -55,15 +52,16 @@ function FooterHint({ button: b, label }: z.infer<typeof hintList>[number]) {
     <button
       type="button"
       onClick={() => press(b)}
-      className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", height: "20px", paddingInline: "2", border: "none", outline: "none", borderRadius: "0", background: "transparent", color: "inherit", fontFamily: "body", fontSize: "xs", cursor: "pointer" })}
+      className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", height: "20px", paddingInline: "2.5", paddingLeft: "1", border: "none", outline: "none", borderRadius: "full", fontFamily: "body", fontSize: "xs", cursor: "pointer", pointerEvents: "auto" })}
+      style={{ background: "var(--k-pill)", color: "var(--k-pill-fg)" }}
     >
       <span
-        className={css({ display: "inline-grid", placeItems: "center", minWidth: "15px", height: "15px", paddingInline: "1", borderRadius: "full", fontSize: "9px", fontWeight: 700, textTransform: "uppercase", flex: "none" })}
-        style={{ background: "var(--k-bar-fg)", color: "#000", opacity: 0.85 }}
+        className={css({ display: "inline-grid", placeItems: "center", minWidth: "14px", height: "14px", paddingInline: "1", borderRadius: "full", fontSize: "9px", fontWeight: 700, textTransform: "uppercase", flex: "none" })}
+        style={{ background: "var(--k-pill-fg)", color: "var(--k-pill)" }}
       >
         {glyph[b] ?? b}
       </span>
-      <span style={{ opacity: 0.8 }}>{label}</span>
+      {label}
     </button>
   );
 }
