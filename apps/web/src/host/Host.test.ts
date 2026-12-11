@@ -157,7 +157,9 @@ describe("Host", () => {
         // A shelf kept out of the bar is reachable from the menu instead.
         expect((store.get("/library/bar") as Array<{ id: string }>).map((s) => s.id)).not.toContain("hidden");
         const menu = store.get("/menu/sections") as Array<{ title: string; entries: Array<{ title: string }> }>;
-        expect(menu.map((m) => m.title)).toEqual(["Library", "Tools"]);
+        expect(menu.map((m) => m.title)).toEqual(["Library", "Tools", "Device"]);
+        // Not a system app here: open apps fall back to what kasetka started.
+        expect(menu[2].entries.map((e) => e.title)).toEqual(["Regular app", "Open apps: what kasetka started", "In-game menu (AYA)"]);
         expect(menu[0].entries.map((e) => e.title)).toContain("Hidden");
         yield* host.runAction("kasetka/openShelf", { id: "hidden" });
         expect(store.get("/library/current/item")).toMatchObject({ label: "One", platform: "p", cover: "cover.png" });

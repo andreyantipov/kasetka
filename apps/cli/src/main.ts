@@ -31,7 +31,7 @@ interface Profile {
     /** Packages turned off for this user (pm disable-user; undo with pm enable). Applied after kasetka is home. */
     disable?: Array<{ package: string; why?: string }>;
     /** Magisk modules (folders in the profile), zipped and installed; they take effect after a reboot. */
-    magisk?: Array<{ module: string; why?: string }>;
+    magisk?: Array<{ module: string; why?: string; add?: Record<string, string> }>;
     /** adb shell commands run last (fixed strings from the profile, in the repo). */
     commands?: Array<{ run: string; why?: string }>;
     home?: boolean;
@@ -144,7 +144,15 @@ const commands: Record<string, (args: string[]) => void> = {
     for (const m of profile.android?.magisk ?? []) {
       const dir = join(PROFILES, id, m.module);
       const zip = join(tmpdir(), `${m.module.replace(/\W/g, "_")}.zip`);
-      execFileSync("sh", ["-c", `rm -f "$1" && cd "$2" && zip -qr "$1" .`, "sh", zip, dir]);
+      // Build artifacts (e.g. the APK) join the module's own files in a staging copy, never in the repo.
+      const stage = join(tmpdir(), `${m.module.replace(/\W/g, "_")}-stage`);
+      execFileSync("sh", ["-c", `rm -rf "$1" && cp -R "$2" "$1"`, "sh", stage, dir]);
+      for (const [to, from] of Object.entries(m.add ?? {})) {
+        if (!existsSync(from)) throw new Error(`${from} is missing: build it first (pnpm build:apk)`);
+        mkdirSync(dirname(join(stage, to)), { recursive: true });
+        execFileSync("cp", [from, join(stage, to)]);
+      }
+      execFileSync("sh", ["-c", `rm -f "$1" && cd "$2" && zip -qr "$1" .`, "sh", zip, stage]);
       adb("push", zip, "/data/local/tmp/kasetka-module.zip");
       adb("shell", "su", "-c", "magisk --install-module /data/local/tmp/kasetka-module.zip");
       console.log(`magisk module ${m.module} installed${m.why ? `  (${m.why})` : ""} — reboot to apply`);

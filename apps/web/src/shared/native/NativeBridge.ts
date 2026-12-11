@@ -1,4 +1,5 @@
 import type { AndroidApp, IntentSpec } from "@kasetka/schema";
+import type { DeviceInfo } from "@kasetka/sdk";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { mockDevice } from "./mock";
 
@@ -7,7 +8,11 @@ export interface NativeApi {
   listApps(): string;
   listFiles(dir: string, extensionsJson: string): string;
   launchApp(packageName: string): boolean;
-  /** JSON array of apps kasetka started and has not stopped. */
+  /** JSON { system, tasks, overlay }: what this install can do (Device.kt). */
+  device?(): string;
+  /** Brings an open app back where it was. */
+  resumeApp?(packageName: string): boolean;
+  /** JSON array of the apps open now (exact as a system app, else what kasetka started). */
   runningPackages(): string;
   /** Stops an app left open behind kasetka, and forgets it. */
   stopApp(packageName: string): boolean;
@@ -64,6 +69,8 @@ export class NativeBridge extends Context.Service<NativeBridge, {
   listFiles(dir: string, extensions: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>>;
   launchApp(packageName: string): Effect.Effect<void, LaunchRefused>;
   readonly runningApps: Effect.Effect<ReadonlyArray<string>>;
+  readonly device: Effect.Effect<DeviceInfo>;
+  resumeApp(packageName: string): Effect.Effect<void, LaunchRefused>;
   stopApp(packageName: string): Effect.Effect<void>;
   launchIntent(intent: IntentSpec): Effect.Effect<void, LaunchRefused>;
   /** Raw text of /sdcard/kasetka/<name>, if present. */
@@ -85,6 +92,14 @@ export class NativeBridge extends Context.Service<NativeBridge, {
         }
       }),
       stopApp: (pkg) => Effect.sync(() => void api.stopApp?.(pkg)),
+      device: Effect.sync(() => {
+        try {
+          return { system: false, tasks: false, overlay: false, ...JSON.parse(api.device?.() ?? "{}") } as DeviceInfo;
+        } catch {
+          return { system: false, tasks: false, overlay: false };
+        }
+      }),
+      resumeApp: (pkg) => (api.resumeApp?.(pkg) ? Effect.void : Effect.fail(new LaunchRefused({ target: pkg }))),
       launchIntent: (intent) =>
         api.launchIntent(JSON.stringify(intent)) ? Effect.void : Effect.fail(new LaunchRefused({ target: intent.package })),
       // The Android bridge returns undefined for a Java null.

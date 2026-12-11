@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Environment
 import android.util.Log
 import android.webkit.JavascriptInterface
+import app.kasetka.Device
 import app.kasetka.Running
 import org.json.JSONArray
 import org.json.JSONObject
@@ -88,26 +89,25 @@ class Bridge(
         return true
     }
 
-    /** Apps kasetka started and has not stopped (see [Running]), still installed and launchable. */
+    /** JSON: what this install can do ({ system, tasks, overlay }), see [Device]. */
     @JavascriptInterface
-    fun runningPackages(): String {
-        val out = JSONArray()
-        Running.all(context).filter { context.packageManager.getLaunchIntentForPackage(it) != null }.sorted().forEach { out.put(it) }
-        return out.toString()
-    }
+    fun device(): String = Device.json(context)
 
-    /**
-     * Stops an app left open behind kasetka. A launcher may kill background apps (which it is, with kasetka in
-     * front); it forgets the app either way.
-     */
+    /** JSON array of the apps open now (exact as a system app, else what kasetka started), see [Device.open]. */
+    @JavascriptInterface
+    fun runningPackages(): String = JSONArray(Device.open(context)).toString()
+
+    /** Ends an app left open behind kasetka. */
     @JavascriptInterface
     fun stopApp(packageName: String): Boolean {
         if (!PACKAGE_NAME.matches(packageName)) return false
-        (context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as android.app.ActivityManager)
-            .killBackgroundProcesses(packageName)
-        Running.remove(context, packageName)
+        Device.stop(context, packageName)
         return true
     }
+
+    /** Brings an open app back where it was. */
+    @JavascriptInterface
+    fun resumeApp(packageName: String): Boolean = PACKAGE_NAME.matches(packageName) && Device.bringToFront(context, packageName)
 
     /**
      * Starts an arbitrary intent described as JSON — this is how emulators are launched, from

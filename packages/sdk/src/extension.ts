@@ -1,3 +1,4 @@
+import type { DeviceFeature } from "./state";
 import type { BaseComponentProps } from "@json-render/react";
 import type { Item, ShelfRule } from "@kasetka/schema";
 import type { Effect } from "effect";
@@ -71,6 +72,11 @@ export interface Palette {
 export interface Extension {
   id: string;
   name: string;
+  /**
+   * Device features it needs to work (see DeviceFeature). It still loads without them; the menu's Device section
+   * marks it as not working on this install.
+   */
+  requires?: DeviceFeature[];
   /** Capabilities used by this extension's effects (third-party: the manifest's list is authoritative). */
   permissions?: Permission[];
   /** Catalog components, by the name specs use (PascalCase). */

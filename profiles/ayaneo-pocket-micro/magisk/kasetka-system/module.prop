@@ -1,0 +1,6 @@
+id=kasetka-system
+name=kasetka system app
+version=1
+versionCode=1
+author=kasetka
+description=Installs kasetka as a privileged system app (systemless), so it sees which apps are really open.

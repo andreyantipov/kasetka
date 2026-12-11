@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The privileged permissions kasetka may hold as a system app. This device enforces the list
+  (ro.control_privapp_permissions=enforce): every privileged permission in kasetka's manifest must be here,
+  or Android refuses to boot. Today that is only REAL_GET_TASKS (seeing other apps' tasks and processes).
+-->
+<permissions>
+    <privapp-permissions package="app.kasetka">
+        <permission name="android.permission.REAL_GET_TASKS" />
+    </privapp-permissions>
+</permissions>

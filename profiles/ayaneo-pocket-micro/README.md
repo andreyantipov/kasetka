@@ -12,7 +12,15 @@ changing the UI for this device; add to it when a decision is made. (No personal
   (`/system/usr/keylayout/Vendor_0001_Product_0001.kl`: AYA_A, AYA_B, AYA_C, AYA_LC, AYA_RC, key codes past
   Android's own 310); kasetka's `KeyService` takes them in every app.
 - Stock UI that kasetka replaces: `com.ayaneo.home` and `com.ayaneo.gamelauncher` (disabled by the profile),
-  `com.ayaneo.gamewindow` (the AYA-button overlay: its accessibility service is swapped for kasetka's).
+  `com.ayaneo.gamewindow` (the AYA-button overlay; it re-enabled its service at boot, so it is disabled too).
+
+## kasetka's mode here
+
+kasetka runs as a **privileged system app** on this device (the `kasetka-system` Magisk module puts its APK in
+`/system/priv-app`, systemless, and allow-lists REAL_GET_TASKS — this device enforces the allow-list, so keep it in
+step with the manifest or it will not boot). So "open apps" are exact: an app that quits itself drops off at once.
+The code works as a regular app too (open = what kasetka started); the menu's Device section shows the mode, and
+extensions declare what they need with `requires`.
 
 ## Quirks
 
@@ -39,9 +47,8 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   D-pad ↑↓ (and L2/R2) step through it; the hint is a D-pad icon whose pressed arm moves.
 - Footer: light floating pills (☰ Menu, Y Options … ⧉ Reload), never a dark strip.
 - Menus: no empty gutter on the left (a check mark goes on the right); text lines up with the title.
-- Running = what kasetka started (or saw in front) and has not stopped; no root (the user does not want it). A ▶
-  badge on the app and on the ROM running in an emulator, a Running chip after All, Stop in the item's options.
-  An app Android closes by itself keeps its ▶ until started again or stopped.
+- Open apps: a ▶ badge on the app and on the ROM running in an emulator, a Running chip after All, Stop in the
+  item's options. Exact here (system app); no root — the user does not want kasetka to have root.
 - Every list wraps around (carousel, filters, menus).
 - Favorites are gold metal cartridges (a "special" finish), not just a badge; unfavoriting restores the plastic.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the

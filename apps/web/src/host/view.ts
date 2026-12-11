@@ -215,7 +215,7 @@ function derive(): void {
   if (store.get(paths.index) !== index) store.set(paths.index, index);
 }
 
-function put(path: string, value: unknown): void {
+export function put(path: string, value: unknown): void {
   if (JSON.stringify(store.get(path)) !== JSON.stringify(value)) store.set(path, value);
 }
 

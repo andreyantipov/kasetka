@@ -10,6 +10,7 @@ import {
   Launch,
   Library,
   type MenuSection,
+  paths,
   Net,
   NetError,
   type Permission,
@@ -157,7 +158,7 @@ export class Host extends Context.Service<Host, {
           // Already open (a game left running in its emulator): switch back to it instead of starting it over.
           const open = (yield* apps.running).find((r) => r.item === itemId(item));
           if (open && item.kind !== "app") {
-            const resumed = yield* Effect.exit(native.launchApp(open.package));
+            const resumed = yield* Effect.exit(native.resumeApp(open.package));
             if (resumed._tag === "Success") return;
           }
           const found = yield* find("launchers", launcherKey(item));
@@ -191,6 +192,23 @@ export class Host extends Context.Service<Host, {
             entries: layouts.map((e) => ({ title: e.extension.name, action: `${KERNEL}/setHome`, params: { screen: `${e.extension.id}/home` } })),
           });
         }
+        // What this install can do, and which extensions need more than it has.
+        const device = yield* native.device;
+        view.put(paths.device, device);
+        const about = { action: `${KERNEL}/explain` };
+        const needing = all.filter((e) => e.extension.requires?.length);
+        sections.push({
+          title: "Device",
+          entries: [
+            { title: device.system ? "System app" : "Regular app", checked: device.system, ...about, params: { what: "system" } },
+            { title: device.tasks ? "Open apps: exact" : "Open apps: what kasetka started", checked: device.tasks, ...about, params: { what: "tasks" } },
+            { title: "In-game menu (AYA)", checked: device.overlay, ...about, params: { what: "overlay" } },
+            ...needing.map((e) => {
+              const missing = (e.extension.requires ?? []).filter((f) => !device[f]);
+              return { title: missing.length ? `${e.extension.name} — needs ${missing.join(", ")}` : e.extension.name, checked: missing.length === 0, ...about, params: { what: missing[0] ?? "ok" } };
+            }),
+          ],
+        });
         view.setMenu(sections);
       });
 
@@ -305,6 +323,20 @@ export class Host extends Context.Service<Host, {
           step: action({ params: z.object({ delta: z.number() }), description: "Move focus within the open shelf by delta (±1, or ±columns in a grid).", run: ({ delta }) => library.step(delta) }),
           stepShelf: action({ params: z.object({ delta: z.number() }), description: "Open the previous (-1) or next (+1) shelf of the bar.", run: ({ delta }) => library.stepShelf(delta) }),
           openShelf: action({ params: z.object({ id: z.string() }), description: "Open the shelf with this id.", run: ({ id }) => library.open(id) }),
+          explain: action({
+            params: z.object({ what: z.string() }),
+            description: "Say in a notice what a device feature (system, tasks, overlay) is and how to get it.",
+            run: ({ what }) =>
+              Effect.sync(() =>
+                view.notify(
+                  ({
+                    system: "Installed as a system app via the kasetka-system Magisk module",
+                    tasks: "Exact open apps need kasetka as a system app",
+                    overlay: "Needs kasetka's button service on (Accessibility)",
+                  } as Record<string, string>)[what] ?? "Works on this device",
+                ),
+              ),
+          }),
           stepFilter: action({
             params: z.object({ delta: z.number() }),
             description: "Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…).",

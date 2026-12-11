@@ -1,7 +1,6 @@
 package app.kasetka.input
 
 import android.annotation.SuppressLint
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -18,7 +17,7 @@ import android.widget.FrameLayout
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
 import app.kasetka.MainActivity
-import app.kasetka.Running
+import app.kasetka.Device
 import app.kasetka.bridge.IconHandler
 import org.json.JSONArray
 import org.json.JSONObject
@@ -122,8 +121,8 @@ class GameMenu(private val service: KeyService) {
         @JavascriptInterface
         fun running(): String {
             val out = JSONArray()
-            val open = Running.all(service).filter { service.packageManager.getLaunchIntentForPackage(it) != null }
-            (listOfNotNull(game) + open.filter { it != game }.sorted()).forEach { out.put(app(it)) }
+            val open = Device.open(service)
+            (listOfNotNull(game) + open.filter { it != game }).forEach { out.put(app(it)) }
             return out.toString()
         }
 
@@ -147,10 +146,7 @@ class GameMenu(private val service: KeyService) {
         @JavascriptInterface
         fun switchTo(pkg: String) = main.post {
             hide()
-            if (pkg == game) return@post
-            service.packageManager.getLaunchIntentForPackage(pkg)?.let {
-                service.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
-            }
+            if (pkg != game) Device.bringToFront(service, pkg)
         }.let {}
 
         /**
@@ -159,14 +155,12 @@ class GameMenu(private val service: KeyService) {
          */
         @JavascriptInterface
         fun close(pkg: String) = main.post {
-            val am = service.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             if (pkg == game) {
                 hide()
                 toLauncher()
-                main.postDelayed({ am.killBackgroundProcesses(pkg); Running.remove(service, pkg) }, 700)
+                main.postDelayed({ Device.stop(service, pkg) }, 700)
             } else {
-                am.killBackgroundProcesses(pkg)
-                Running.remove(service, pkg)
+                Device.stop(service, pkg)
             }
         }.let {}
 

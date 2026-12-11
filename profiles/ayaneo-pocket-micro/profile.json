@@ -51,6 +51,10 @@
       {
         "package": "com.ayaneo.gamelauncher",
         "why": "AYANEO's game launcher, replaced by kasetka (re-enable: pm enable com.ayaneo.gamelauncher)"
+      },
+      {
+        "package": "com.ayaneo.gamewindow",
+        "why": "AYANEO's AYA-button overlay re-enables its accessibility service at boot; kasetka's in-game menu replaces it (re-enable: pm enable com.ayaneo.gamewindow)"
       }
     ],
     "commands": [
@@ -71,6 +75,13 @@
       {
         "module": "magisk/kasetka-shell",
         "why": "no navigation bar or swipe gestures, no shade, after every boot (needs a reboot)"
+      },
+      {
+        "module": "magisk/kasetka-system",
+        "add": {
+          "system/priv-app/Kasetka/Kasetka.apk": "apps/android/app/build/outputs/apk/debug/app-debug.apk"
+        },
+        "why": "kasetka as a privileged system app: it sees which apps are really open (needs a reboot)"
       }
     ]
   }

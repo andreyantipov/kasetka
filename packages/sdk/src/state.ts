@@ -4,6 +4,8 @@
  * nothing else. Extensions keep their own UI state under /ext/<id>/ (the State capability).
  */
 export const paths = {
+  /** DeviceInfo — what this install of kasetka can do here (system app or not, see DeviceFeature). */
+  device: "/device",
   /** ShelfView[] — every shelf. */
   shelves: "/library/shelves",
   /** ShelfView[] — the shelves shown in the bar. */
@@ -52,6 +54,15 @@ export interface ShelfView {
  * How a mark looks. `finish` changes the media itself (a gold cartridge, like the special editions of old);
  * `badge` draws the mark's glyph on the label. Layouts honour what they can.
  */
+/**
+ * Things only some installs can do. kasetka runs as a regular app or as a privileged system app:
+ * - "system": installed as a system app;
+ * - "tasks": sees which apps are really open (system app); without it "open" means what kasetka started;
+ * - "overlay": its button service is on (the handheld's own buttons, the in-game menu over games).
+ */
+export type DeviceFeature = "system" | "tasks" | "overlay";
+export type DeviceInfo = Record<DeviceFeature, boolean>;
+
 export interface MarkStyle {
   badge?: boolean;
   finish?: "gold" | "silver" | "clear";

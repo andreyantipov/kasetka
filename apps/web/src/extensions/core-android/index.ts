@@ -7,6 +7,7 @@ export default defineExtension({
   id: "core.android",
   name: "Android apps",
   permissions: ["launch", "apps", "library", "shell"],
+  // Open apps are exact only as a system app; as a regular app it falls back to what kasetka started.
   sources: {
     running: {
       description: "Apps and games left open (started from kasetka and not stopped). Marks them ▶ everywhere, with a Running filter.",

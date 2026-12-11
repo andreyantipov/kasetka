@@ -25,6 +25,8 @@ export function mockDevice(): NativeApi {
     // The desktop pretends the first app is running, so the indicator and the Running filter can be seen.
     runningPackages: () => JSON.stringify(apps.slice(0, 1).map((a) => a.package)),
     stopApp: (pkg) => (console.info("[mock] stop", pkg), true),
+    device: () => JSON.stringify({ system: false, tasks: false, overlay: false }),
+    resumeApp: (pkg) => (console.info("[mock] resume", pkg), true),
     launchIntent: (json) => (console.info("[mock] intent", json), true),
     readConfig: () => null,
     httpGet: (url, id) => answer(id, false, url),
