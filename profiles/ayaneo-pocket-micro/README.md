@@ -42,3 +42,18 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   Switching must not stall (measure the worst frame on the device, not on desktop).
 - kasetka is the only shell: no AYANEO launcher or overlay; the AYA button opens kasetka's menu from any app.
 - Light touches over heavy ones: when asked for symmetry or alignment, change that only — don't restyle.
+- Spacing comes from the layout grid tokens, never from numbers picked by eye.
+
+## Working on this device
+
+- The user holds and uses the device. Don't launch games or apps on it to test (agents included); install the
+  launcher and check the screen with `screencap`, nothing more, unless asked.
+- Every decision about this device's UI or setup goes into this file in the same change.
+
+## Open
+
+- Android's shade stays off only until reboot; making kasetka a privileged system app (Magisk module) would let it
+  switch the shade and the navigation bar off itself.
+- AYA button → kasetka menu: the service is on, the press on real hardware is not confirmed yet.
+- Fallout 2 (fallout2-ce fork): the cursor/touch work stopped halfway; the build on the device may be an
+  intermediate one with a cropped picture.
