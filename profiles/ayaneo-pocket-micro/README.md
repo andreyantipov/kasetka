@@ -118,7 +118,9 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - The carousel is a ring (3+ items): past the last item comes the first, and each card sits at its shortest
   distance from the focus, so jumping from the very beginning to the very end is an ordinary one-card step (the
   last item slides in from the left) instead of a sweep across the whole row. In a short row a card crossing the
-  seam shrinks away and grows back in its new place rather than flying across the focus.
+  seam comes in from beyond its new side, like a card entering the row, rather than flying across the
+  focus. Only a step within the same row counts as crossing the seam: when the row changes (a filter), staying
+  cards glide to their new places (the first version shrank them to nothing on every filter switch).
 - Frame rate: browsing measured 58–60 fps with a 2–4 frame hitch about once a second, from painting each card's
   label as it entered the drawn window; painted labels are now kept (LRU of 48) and the label font read once.
   Measure with logcat `BufferQueueProducer: [app.kasetka/...MainActivity] ... fps=` while stepping — and only

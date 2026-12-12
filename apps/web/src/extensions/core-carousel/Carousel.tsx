@@ -222,6 +222,7 @@ export function Carousel(props: CarouselProps) {
               x={xs[i] ?? 0}
               offset={off(i)}
               ringSize={n}
+              ring={props.items}
               media={look.media}
               body={look.body}
               tag={props.platforms[item.platform]?.short ?? ""}
@@ -255,7 +256,7 @@ export function Carousel(props: CarouselProps) {
 }
 
 function Card(
-  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; ringSize?: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; onGone?: () => void; arriveUntil: number },
+  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; ringSize?: number; ring?: ReadonlyArray<unknown>; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; onGone?: () => void; arriveUntil: number },
 ) {
   const { finish, badges } = markLook(props.item, props.markStyles);
   const studio = useStudio();
@@ -278,11 +279,14 @@ function Card(
   }, []);
   const focused = props.offset === 0;
   // Crossing the ring's seam (a short row: the far-left card becomes the far-right one) would sweep a card across
-  // the focus; instead it shrinks away and grows back in its new place.
+  // the focus; instead it comes in from beyond its new side, like a card entering the row. Only a step within the
+  // same row counts: when the row itself changes (a filter), staying cards glide to their new places.
   const lastOffset = useRef(props.offset);
+  const lastRing = useRef(props.ring);
   const seam = useRef(false);
-  if (!props.leaving && props.ringSize && Math.abs(props.offset - lastOffset.current) > props.ringSize / 2) seam.current = true;
+  if (!props.leaving && props.ringSize && lastRing.current === props.ring && Math.abs(props.offset - lastOffset.current) > props.ringSize / 2) seam.current = true;
   lastOffset.current = props.offset;
+  lastRing.current = props.ring;
   const m = props.media;
   const label = useLabelTexture(props.item, m, props.tag, badges);
   const [top, right, bottom, left] = m.label.inset;
@@ -321,8 +325,8 @@ function Card(
     };
     if (seam.current) {
       seam.current = false;
-      g.position.x = target.x;
-      g.scale.setScalar(0.01);
+      g.position.x = target.x + side * (m.width + props.gap);
+      g.scale.setScalar(target.s * 0.8);
     }
     g.position.x += (target.x - g.position.x) * k;
     if (props.leaving) g.position.y = LEAVE_TO * fall;
