@@ -114,6 +114,8 @@ export interface MarkStyle {
   finish?: "gold" | "silver" | "clear";
   /** Also offer a filter chip with this title, listing only the marked items (e.g. "Running"). */
   filter?: string;
+  /** Where the chip goes among the mark chips after All: lower first (default 0). */
+  order?: number;
   /** What A does to a marked item, shown with its title (ItemView.verb), e.g. "Resume". */
   verb?: string;
 }
@@ -128,7 +130,7 @@ export interface FilterView {
 export interface CurrentShelf extends ShelfView {
   /** The items the filter lets through. */
   items: ItemView[];
-  /** Platform filters, when the shelf mixes two or more platforms; empty otherwise. */
+  /** Filters: All, then mark chips (★, Running), then platforms when the shelf mixes two or more; empty when none apply. */
   filters: FilterView[];
   filter: string;
   /** Index of the focused item. */

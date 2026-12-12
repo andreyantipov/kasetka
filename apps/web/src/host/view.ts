@@ -60,11 +60,13 @@ export function filtersOf(shelf: Shelf): FilterView[] {
   const counts = new Map<string, number>();
   for (const item of shelf.items) counts.set(item.platform ?? "", (counts.get(item.platform ?? "") ?? 0) + 1);
   // Marks that ask for a filter (e.g. ▶ Running) come right after All, when any item here has them.
-  const byMark = Object.entries(markStyles).flatMap(([mark, style]) => {
-    const ids = marks.get(mark);
-    const count = style.filter && ids ? shelf.items.filter((i) => ids.has(itemId(i))).length : 0;
-    return count ? [{ id: `${MARK_FILTER}${mark}`, title: style.filter as string, count }] : [];
-  });
+  const byMark = Object.entries(markStyles)
+    .sort(([, a], [, b]) => (a.order ?? 0) - (b.order ?? 0))
+    .flatMap(([mark, style]) => {
+      const ids = marks.get(mark);
+      const count = style.filter && ids ? shelf.items.filter((i) => ids.has(itemId(i))).length : 0;
+      return count ? [{ id: `${MARK_FILTER}${mark}`, title: style.filter as string, count }] : [];
+    });
   if (counts.size < 2 && byMark.length === 0) return [];
   return [
     { id: "", title: "All", count: shelf.items.length },

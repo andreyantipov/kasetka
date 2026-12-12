@@ -19,14 +19,6 @@
       "id": "apps",
       "title": "Apps",
       "apps": {
-        "rest": true,
-        "system": false
-      }
-    },
-    {
-      "id": "system",
-      "title": "System",
-      "apps": {
         "rest": true
       }
     }

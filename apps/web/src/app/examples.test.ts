@@ -41,8 +41,9 @@ describe("favorites example", () => {
         for (let round = 0; round < 2; round++) {
           yield* host.runAction("favorites/toggle", {});
           expect(chess()?.marks).toEqual(["★"]);
-          expect(store.get("/library/marks")).toEqual({ "★": { finish: "gold" } });
+          expect(store.get("/library/marks")).toEqual({ "★": { finish: "gold", filter: "★", order: -1 } });
           expect(shelfIds()).toContain("favorites");
+          expect((store.get("/library/current/filters") as Array<{ title: string }> | undefined)?.map((f) => f.title).slice(0, 2)).toEqual(["All", "★"]);
 
           yield* host.runAction("favorites/toggle", {});
           expect(chess()?.marks).toEqual([]); // no leftover mark: the media goes back to its own plastic

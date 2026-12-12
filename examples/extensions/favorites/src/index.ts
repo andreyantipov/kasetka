@@ -3,8 +3,9 @@ import { Effect, Option } from "effect";
 import { z } from "zod";
 
 /**
- * Favorites: X (or its entry in the item's options) pins whatever has focus (an app, a ROM, anything) to a ★ shelf; X again unpins it.
- * Shows the main contribution points: a source, a shelf, an action, menu and item-menu entries, a default button binding.
+ * Favorites: X (or its entry in the item's options) pins whatever has focus (an app, a ROM, anything); X again unpins it.
+ * Pinned items turn into gold cartridges and get a ★ filter chip on their shelf, first after All (one press down).
+ * Shows the main contribution points: a source, a mark with a filter, an action, item-menu entries, a default button binding.
  */
 const load = Effect.gen(function* () {
   return Option.getOrElse(yield* (yield* Storage).get<Item[]>("items"), () => [] as Item[]);
@@ -18,17 +19,18 @@ export default defineExtension({
   sources: {
     items: {
       description: "Everything pinned with favorites/toggle, most recent first.",
-      // Also marks them ★ on every shelf: a pinned game becomes a gold cartridge everywhere.
+      // Marks them ★ on every shelf: a gold cartridge everywhere, and a ★ chip right after All.
       run: () =>
         Effect.gen(function* () {
           const items = yield* load;
-          yield* (yield* Library).mark("★", items.map(itemId), { finish: "gold" });
+          yield* (yield* Library).mark("★", items.map(itemId), { finish: "gold", filter: "★", order: -1 });
           return items;
         }),
     },
   },
 
-  shelves: [{ id: "favorites", title: "★", source: { from: "favorites/items" } }],
+  // Off the bar (the ★ chip is the way in); still listed in the menu under Library.
+  shelves: [{ id: "favorites", title: "★", bar: false, source: { from: "favorites/items" } }],
 
   actions: {
     toggle: action({
@@ -57,6 +59,5 @@ export default defineExtension({
         return [{ title: pinned ? "Remove from ★ Favorites" : "Add to ★ Favorites", action: "favorites/toggle" }];
       }),
   },
-  menu: [{ section: "Library", title: "★ Favorites", action: "kasetka/openShelf", params: { id: "favorites" } }],
   bindings: { x: { action: "favorites/toggle" } },
 });

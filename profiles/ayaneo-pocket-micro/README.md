@@ -57,6 +57,8 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   item's options. Exact here (system app); no root — the user does not want kasetka to have root.
 - Every list wraps around (carousel, filters, menus).
 - Favorites are gold metal cartridges (a "special" finish), not just a badge; unfavoriting restores the plastic.
+- Favorites are a ★ filter chip, first after All (from All, one press down), on whatever shelf holds them — not a
+  tab of their own. Apps and System are one Apps tab: the split was not useful (2026-12-12). Bar: Games, Apps, Settings.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the
   bottom edge — never easing to a stop in view) and new ones arrive from above.
 - Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):
