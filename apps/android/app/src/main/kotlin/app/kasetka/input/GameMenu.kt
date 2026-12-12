@@ -38,69 +38,133 @@ class GameMenu(private val service: KeyService) {
     var showing = false
         private set
 
-    /** The game as it was when the menu opened (small JPEG data URL), drawn blurred behind the menu. */
-    @Volatile
-    private var backdrop: String = ""
+    /** The picture of the game behind the panel (blurred, darkened); native, so no image crosses into the page. */
+    private var backdrop: android.widget.ImageView? = null
+    private val work = java.util.concurrent.Executors.newSingleThreadExecutor()
 
-    fun toggle(pkg: String) = if (showing) hide() else capture { show(pkg) }
+    /** The panel's width in overlay.css (--panel: 248px; a CSS px is a dp here), in pixels. */
+    private val panelPx get() = 248 * service.resources.displayMetrics.density
 
-    /** Takes a picture of the screen before the menu covers it (this device cannot blur other windows itself). */
-    private fun capture(then: () -> Unit) {
-        if (Build.VERSION.SDK_INT < 30) return then()
-        service.takeScreenshot(android.view.Display.DEFAULT_DISPLAY, service.mainExecutor, object : android.accessibilityservice.AccessibilityService.TakeScreenshotCallback {
+    fun toggle(pkg: String) {
+        if (showing) dismiss {} else capture { show(pkg, it) }
+    }
+
+    /**
+     * Takes a picture of the screen before the menu covers it (this device cannot blur other windows itself) and
+     * makes it soft off the main thread: shrunk to 1/12 and stretched back (a cheap, smooth blur), then darkened.
+     */
+    private fun capture(then: (android.graphics.Bitmap?) -> Unit) {
+        if (Build.VERSION.SDK_INT < 30) return then(null)
+        service.takeScreenshot(android.view.Display.DEFAULT_DISPLAY, work, object : android.accessibilityservice.AccessibilityService.TakeScreenshotCallback {
             override fun onSuccess(shot: android.accessibilityservice.AccessibilityService.ScreenshotResult) {
-                backdrop = try {
-                    val full = android.graphics.Bitmap.wrapHardwareBuffer(shot.hardwareBuffer, shot.colorSpace)
-                        ?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                val soft = try {
+                    val hw = android.graphics.Bitmap.wrapHardwareBuffer(shot.hardwareBuffer, shot.colorSpace)
+                    val full = hw?.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
                     shot.hardwareBuffer.close()
-                    full?.let {
-                        // Half size: the game stays recognisable next to the panel, and it crosses into JS as a string.
-                        val small = android.graphics.Bitmap.createScaledBitmap(it, it.width / 2, it.height / 2, true)
-                        val out = java.io.ByteArrayOutputStream()
-                        small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 75, out)
-                        "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
-                    } ?: ""
+                    full?.let { blurred(it) }
                 } catch (e: Exception) {
-                    ""
+                    null
                 }
-                then()
+                main.post { then(soft) }
             }
 
             override fun onFailure(errorCode: Int) {
-                backdrop = ""
-                then()
+                android.util.Log.i("kasetka", "menu screenshot failed $errorCode")
+                main.post { then(null) }
             }
         })
     }
 
-    @SuppressLint("SetJavaScriptEnabled")
-    fun show(pkg: String) {
-        game = pkg
-        if (showing) return
-        val view = root ?: build().also { root = it }
-        val params = WindowManager.LayoutParams(
+    private fun blurred(src: android.graphics.Bitmap): android.graphics.Bitmap {
+        val tiny = android.graphics.Bitmap.createScaledBitmap(src, (src.width / 12).coerceAtLeast(1), (src.height / 12).coerceAtLeast(1), true)
+        val out = android.graphics.Bitmap.createScaledBitmap(tiny, src.width / 2, src.height / 2, true)
+        val canvas = android.graphics.Canvas(out)
+        canvas.drawColor(0x8C000000.toInt()) // ~55% darker
+        return out
+    }
+
+    private val hiddenFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+    private var params: WindowManager.LayoutParams? = null
+    private var shown = 0L
+
+    /**
+     * The window is added once and then only hidden (its view GONE, so the system hides its surface, and it takes no
+     * touches or keys). Re-adding it every time made the page take ~0.6 s to draw again — the stutter on opening.
+     */
+    private fun attach(): FrameLayout {
+        root?.let { return it }
+        val view = build().also { root = it }
+        view.visibility = android.view.View.GONE
+        val p = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or hiddenFlags,
             PixelFormat.TRANSLUCENT,
         )
-        // The game behind goes soft (where the device supports cross-window blur).
-        if (Build.VERSION.SDK_INT >= 31 && windows.isCrossWindowBlurEnabled) {
-            params.flags = params.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-            params.blurBehindRadius = 48
-        }
-        params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        windows.addView(view, params)
-        showing = true
-        view.requestFocus()
-        web?.evaluateJavascript("window.kasetka?.onShow?.()", null)
+        p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        windows.addView(view, p)
+        params = p
+        return view
     }
 
-    fun hide() {
+    private fun interactive(on: Boolean) {
+        val p = params ?: return
+        p.flags = if (on) p.flags and hiddenFlags.inv() else p.flags or hiddenFlags
+        root?.let { windows.updateViewLayout(it, p) }
+    }
+
+    fun show(pkg: String, picture: android.graphics.Bitmap? = null) {
+        game = pkg
+        if (showing) return
+        showing = true
+        val view = attach()
+        val page = web ?: return
+        backdrop?.setImageBitmap(picture)
+        backdrop?.setBackgroundColor(if (picture == null) 0xE6101016.toInt() else Color.TRANSPARENT)
+        view.animate().cancel()
+        page.animate().cancel()
+        view.alpha = 0f
+        // The page's panel is its right edge; sliding the whole (otherwise transparent) page slides the panel.
+        page.translationX = panelPx
+        view.visibility = android.view.View.VISIBLE
+        interactive(true)
+        view.requestFocus()
+        page.evaluateJavascript("window.kasetka?.onShow?.()", null)
+        // Animate only once the page has drawn its fresh state (else the panel pops in after the slide).
+        val id = ++shown
+        val go = Runnable {
+            if (id != shown || !showing) return@Runnable
+            shown++ // once
+            view.animate().alpha(1f).setDuration(160).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            page.animate().translationX(0f).setDuration(260).setInterpolator(android.view.animation.PathInterpolator(0.16f, 1f, 0.3f, 1f)).start()
+        }
+        page.postVisualStateCallback(id, object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) = main.post(go).let {}
+        })
+        main.postDelayed(go, 250) // in case the page never answers
+    }
+
+    /**
+     * The one way the menu goes away (every action, B, a tap on the game, AYA again): fade out, hide the window,
+     * then do `then`. Safe to call twice — only the first counts.
+     */
+    fun dismiss(then: () -> Unit) {
         if (!showing) return
         showing = false
-        root?.let { windows.removeView(it) }
+        shown++
+        val view = root ?: return then()
+        val page = web
+        view.animate().cancel()
+        page?.animate()?.cancel()
+        page?.animate()?.translationX(panelPx)?.setDuration(140)?.setInterpolator(android.view.animation.AccelerateInterpolator())?.start()
+        view.animate().alpha(0f).setDuration(140).setInterpolator(android.view.animation.AccelerateInterpolator()).withEndAction {
+            view.visibility = android.view.View.GONE
+            interactive(false)
+            backdrop?.setImageBitmap(null)
+            page?.evaluateJavascript("window.kasetka?.onHidden?.()", null)
+            then()
+        }.start()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -128,6 +192,10 @@ class GameMenu(private val service: KeyService) {
         }.apply {
             isFocusable = true
             isFocusableInTouchMode = true
+            addView(android.widget.ImageView(service).apply {
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                backdrop = this
+            })
             addView(view)
         }
     }
@@ -146,10 +214,6 @@ class GameMenu(private val service: KeyService) {
 
     /** Called from overlay.html (on a binder thread: everything goes to the main thread). */
     inner class Api {
-        /** The game under the menu as a picture (data URL), or "". */
-        @JavascriptInterface
-        fun backdrop(): String = backdrop
-
         /** JSON: { volume, brightness } in 0..1. */
         @JavascriptInterface
         fun levels(): String {
@@ -203,16 +267,16 @@ class GameMenu(private val service: KeyService) {
         }
 
         @JavascriptInterface
-        fun resume() = main.post { hide() }.let {}
+        fun resume() = main.post { dismiss {} }.let {}
 
         @JavascriptInterface
-        fun home() = main.post { hide(); toLauncher() }.let {}
+        fun home() = main.post { dismiss { toLauncher() } }.let {}
 
         /** Brings another open app to the front, where it was. */
         @JavascriptInterface
         fun switchTo(pkg: String) = main.post {
-            hide()
-            if (pkg != game) Device.bringToFront(service, pkg)
+            val from = game
+            dismiss { if (pkg != from) Device.bringToFront(service, pkg) }
         }.let {}
 
         /**
@@ -222,19 +286,19 @@ class GameMenu(private val service: KeyService) {
         @JavascriptInterface
         fun close(pkg: String) = main.post {
             if (pkg == game) {
-                hide()
-                toLauncher()
-                main.postDelayed({ Device.stop(service, pkg) }, 700)
+                dismiss {
+                    toLauncher()
+                    main.postDelayed({ Device.stop(service, pkg) }, 700)
+                }
             } else {
                 Device.stop(service, pkg)
             }
         }.let {}
 
+        /** After the menu is gone from the screen. */
         @JavascriptInterface
         fun screenshot() = main.post {
-            hide()
-            // After the menu is gone from the screen.
-            main.postDelayed({ service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) }, 250)
+            dismiss { main.postDelayed({ service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT) }, 150) }
         }.let {}
     }
 }

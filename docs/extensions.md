@@ -134,3 +134,9 @@ pnpm install:device           # = kasetka ext . → /sdcard/kasetka/extensions/f
 
 The launcher loads every `/sdcard/kasetka/extensions/<id>/manifest.json` at start. Disable one (built-ins too)
 with `/sdcard/kasetka/extensions.json`: `{ "disabled": ["favorites"] }`. `kasetka ext-list`, `kasetka ext-remove <id>`.
+
+## Icons
+
+`Icon` from `@kasetka/sdk` draws a Phosphor icon by name (`<Icon name="play" weight="fill" />`); `iconName` is its
+zod enum for widget props, so a spec can name an icon as data. Only the icons listed in `packages/sdk/src/icon.tsx`
+are bundled — add a line there to use another.

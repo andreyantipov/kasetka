@@ -65,16 +65,26 @@ class KeyService : AccessibilityService() {
         }
     }
 
+    private val menuProbe = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            menu.toggle(intent.getStringExtra("pkg") ?: lastApp ?: packageName)
+        }
+    }
+
     override fun onServiceConnected() {
         Log.i("kasetka", "KeyService connected; named system keys: $keys, max Android key code ${KeyEvent.getMaxKeyCode()}")
         registerReceiver(battery, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         registerReceiver(probe, IntentFilter("app.kasetka.TOAST"), android.Manifest.permission.DUMP, null, Context.RECEIVER_EXPORTED)
+        // The in-game menu over whatever is on screen, for checking it without starting a game (adb only, as above):
+        // `adb shell am broadcast -a app.kasetka.MENU [--es pkg <package shown as the game>]`.
+        registerReceiver(menuProbe, IntentFilter("app.kasetka.MENU"), android.Manifest.permission.DUMP, null, Context.RECEIVER_EXPORTED)
     }
 
     override fun onDestroy() {
         try {
             unregisterReceiver(battery)
             unregisterReceiver(probe)
+            unregisterReceiver(menuProbe)
         } catch (_: Exception) {
         }
         super.onDestroy()

@@ -8,8 +8,13 @@
     ".": "./src/index.ts",
     "./vite": "./src/vite.ts"
   },
-  "scripts": { "typecheck": "tsc --noEmit" },
-  "dependencies": { "@kasetka/schema": "workspace:*" },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@kasetka/schema": "workspace:*",
+    "@phosphor-icons/react": "2.1.10"
+  },
   "peerDependencies": {
     "@json-render/react": "^0.24.0",
     "effect": "^4.2.1",

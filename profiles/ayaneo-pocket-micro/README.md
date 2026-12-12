@@ -66,6 +66,16 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   volume and brightness at the bottom. ▲▼ through the column, ◀▶ within the tiles or a slider, X closes an app,
   B/AYA back to the game. (A first try spread things over the screen like a pause screen: rejected as messy.)
   Designed for the WebView's real viewport here: 640×427 CSS px (density 1.5) — check layouts at that size.
+  Smoothness (it stuttered): the native side does all the motion — the game picture is blurred natively (shrink to
+  1/12 and stretch back, darkened, off the main thread; no image crosses into the page), the window fades and the
+  page slides in on the render thread, and only after the WebView reports its fresh frame drawn
+  (postVisualStateCallback). The window is added once and then only hidden (GONE, not touchable): re-adding it
+  made the page take ~0.6 s to draw. No CSS filter or backdrop-filter animations — they stutter on this GPU.
+  Every way out (actions, B, tapping the game, AYA) goes through one native dismiss. Bridge methods must be called
+  on their object (`api.resume()`), never passed bare (`leave(api.resume)` throws "Illegal invocation" in a
+  WebView) — that was why some actions did not close the menu. Icons are Phosphor (SDK `Icon`).
+  Check it without a game: `am broadcast -a app.kasetka.MENU --es pkg <package>` (adb only). Only press keys after
+  checking the menu is open — presses that land on the launcher start games.
 - Starting something already open switches back to it (a ROM open in its emulator resumes, apps come back
   where they were) instead of starting it over. In kasetka, AYA opens kasetka's own menu.
 - kasetka is the only shell: no AYANEO launcher or overlay, no Android bars, shade or swipe gestures; the AYA
