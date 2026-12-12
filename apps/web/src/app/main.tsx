@@ -14,7 +14,10 @@ import { installPad } from "../shared/input/pad";
 import { watchBattery } from "../host/battery";
 import { builtins } from "./builtins";
 import "./index.css";
+import { applyTokens } from "@kasetka/sdk";
 import { runtime } from "./runtime";
+
+applyTokens();
 
 /** How long a closed screen stays to play its exit (matches the k-screen-out animation in index.css). */
 const EXIT_MS = 170;

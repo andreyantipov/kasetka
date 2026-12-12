@@ -1,4 +1,6 @@
-import { Icon, type IconName, Logo } from "@kasetka/sdk";
+import "@fontsource/space-mono/400.css";
+import "@fontsource/space-mono/700.css";
+import { applyTokens, ButtonHint, Icon, type IconName, ListRow, Logo, paletteDefaults, SectionLabel, Slider, Surface, Thumb, Tile } from "@kasetka/sdk";
 import { StrictMode, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import "./overlay.css";
@@ -57,10 +59,15 @@ const api: OverlayApi = native ?? {
 // In a desktop browser (no native side) a picture can stand in for the game: ?bg=<url>.
 const desktopBg = (window as unknown as { KasetkaOverlay?: unknown }).KasetkaOverlay ? "" : (new URLSearchParams(location.search).get("bg") ?? "");
 
-try {
-  const saved = JSON.parse(localStorage.getItem("kasetka.palette") ?? "{}") as Record<string, string>;
-  if (saved.accent) document.documentElement.style.setProperty("--k-accent", saved.accent);
-} catch {}
+// The launcher's look: its tokens, and the palette it last painted (it saves it for this page, same origin).
+applyTokens();
+(() => {
+  let saved: Record<string, string> = {};
+  try {
+    saved = JSON.parse(localStorage.getItem("kasetka.palette") ?? "{}");
+  } catch {}
+  for (const [k, v] of Object.entries({ ...paletteDefaults, ...saved })) document.documentElement.style.setProperty(`--k-${k}`, v);
+})();
 
 const parse = <T,>(s: string | undefined, fallback: T): T => {
   try {
@@ -190,84 +197,62 @@ function Overlay() {
   });
 
   const on = (k: Spot["kind"], pkg?: string) => spot.kind === k && (k !== "app" || (spot.kind === "app" && spot.app.package === pkg));
-  const pct = (v: number) => `${Math.round(v * 100)}`;
   const volumeIcon: IconName = s.levels.volume === 0 ? "speaker-off" : s.levels.volume < 0.5 ? "speaker-low" : "speaker-high";
   return (
     // A tap on the game side goes back to the game.
     <div className={`screen${open ? " open" : ""}${native ? "" : " desktop"}`} onClick={(e) => e.target === e.currentTarget && leave(() => api.resume())} style={desktopBg ? { backgroundImage: `url(${desktopBg})` } : undefined}>
       <div className="panel">
-        <div className="head">
-          <Logo size={12} />
-          <span className="sp" />
-          <span className="stat">
-            <Icon name={batteryIcon(s.status.battery, s.status.charging)} size={14} />
-            {s.status.battery}%
-          </span>
-          <span>{time}</span>
-        </div>
-        <div className="now">
-          {s.current.icon ? <img src={s.current.icon} alt="" /> : <div className="ph" />}
-          <div style={{ minWidth: 0 }}>
-            <div className="t">{s.current.title}</div>
-            <div className="s">
-              <Icon name="pause" weight="fill" size={9} /> Paused
+        <Surface variant="solid" radius="none">
+          <div className="head">
+            <Logo size={12} />
+            <span className="sp" />
+            <span className="stat">
+              <Icon name={batteryIcon(s.status.battery, s.status.charging)} size={14} />
+              {s.status.battery}%
+            </span>
+            <span>{time}</span>
+          </div>
+          <div className="now">
+            <Thumb src={s.current.icon} size={40} radius="md" />
+            <div style={{ minWidth: 0 }}>
+              <div className="t">{s.current.title}</div>
+              <div className="s">
+                <Icon name="pause" weight="fill" size={10} /> Paused
+              </div>
             </div>
           </div>
-        </div>
-        <div className="tiles">
-          {tiles.map((t, i) => (
-            <div key={t.id} className={`tile${t.danger ? " danger" : ""}${on("tiles") && tile === i ? " focus" : ""}`} onClick={t.run}>
-              <span className="g">{t.glyph}</span>
-              {t.title}
-            </div>
-          ))}
-        </div>
-        {others.length > 0 && (
-          <>
-            <div className="label">Also open</div>
+          <div className="tiles">
+            {tiles.map((t, i) => (
+              <Tile key={t.id} glyph={t.glyph} title={t.title} danger={t.danger} focused={on("tiles") && tile === i} onClick={t.run} />
+            ))}
+          </div>
+          {others.length > 0 && (
             <div className="list">
+              <SectionLabel>Also open</SectionLabel>
               {others.map((a) => (
-                <div key={a.package} className={`row${on("app", a.package) ? " focus" : ""}`} onClick={() => leave(() => api.switchTo(a.package))}>
-                  {a.icon ? <img src={a.icon} alt="" /> : <div className="ph" />}
-                  <span className="n">{a.title}</span>
-                  <span className="x">
-                    <b>X</b> close
-                  </span>
-                </div>
+                <ListRow
+                  key={a.package}
+                  title={a.title}
+                  focused={on("app", a.package)}
+                  leading={<Thumb src={a.icon} size={20} />}
+                  trailing={<span style={{ fontSize: "var(--k-text-caption)" }}>X close</span>}
+                  trailingOnFocus
+                  onClick={() => leave(() => api.switchTo(a.package))}
+                />
               ))}
             </div>
-          </>
-        )}
-        <div className="grow" />
-        <div className="list">
-          <div className={`slider${on("volume") ? " focus" : ""}`}>
-            <Icon name={volumeIcon} size={15} />
-            <div className="track">
-              <div className="fill" style={{ transform: `scaleX(${s.levels.volume})` }} />
-            </div>
-            <span className="v">{pct(s.levels.volume)}</span>
-          </div>
-          {s.levels.canBrightness && (
-            <div className={`slider${on("brightness") ? " focus" : ""}`}>
-              <Icon name={s.levels.brightness < 0.4 ? "sun-dim" : "sun"} size={15} />
-              <div className="track">
-                <div className="fill" style={{ transform: `scaleX(${s.levels.brightness})` }} />
-              </div>
-              <span className="v">{pct(s.levels.brightness)}</span>
-            </div>
           )}
-        </div>
-        <div className="hints">
-          <span>
-            <b>A</b>Select
-          </span>
-          <span>
-            <b>X</b>Close
-          </span>
-          <span>
-            <b>B</b>Back to game
-          </span>
-        </div>
+          <div className="grow" />
+          <div className="list">
+            <Slider icon={<Icon name={volumeIcon} size={15} />} value={s.levels.volume} focused={on("volume")} />
+            {s.levels.canBrightness && <Slider icon={<Icon name={s.levels.brightness < 0.4 ? "sun-dim" : "sun"} size={15} />} value={s.levels.brightness} focused={on("brightness")} />}
+          </div>
+          <div className="hints">
+            <ButtonHint button="a" label="Select" />
+            <ButtonHint button="x" label="Close" />
+            <ButtonHint button="b" label="Back" />
+          </div>
+        </Surface>
       </div>
     </div>
   );

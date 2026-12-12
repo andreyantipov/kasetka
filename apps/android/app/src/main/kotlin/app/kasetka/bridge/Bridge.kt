@@ -44,6 +44,10 @@ class Bridge(
      * HEAVY_CLICK, DOUBLE_CLICK, no amplitude control): "tick", "click", "heavy", "double". Off when the system's
      * touch feedback setting is off.
      */
+    /** The launcher's palette and design tokens (JSON), kept for the native cards drawn over games (NativeTheme). */
+    @JavascriptInterface
+    fun setTheme(json: String) = app.kasetka.input.NativeTheme.save(context, json)
+
     @JavascriptInterface
     fun haptic(kind: String) {
         if (android.provider.Settings.System.getInt(context.contentResolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return

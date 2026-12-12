@@ -18,6 +18,10 @@
     "cart": "#4c4c55",
     "cart-label": "#f1efe8",
     "cart-label-fg": "#22222a",
+    "good": "#2f9e44",
+    "warn": "#d9820b",
+    "critical": "#d93a3f",
+    "on-accent": "#ffffff",
     "font": "'Space Mono', ui-monospace, monospace"
   },
   "dark": {
@@ -39,6 +43,10 @@
     "cart": "#34333c",
     "cart-label": "#d9d6cc",
     "cart-label-fg": "#1c1c22",
+    "good": "#3fb950",
+    "warn": "#f0a020",
+    "critical": "#e5484d",
+    "on-accent": "#ffffff",
     "font": "'Space Mono', ui-monospace, monospace"
   }
 }

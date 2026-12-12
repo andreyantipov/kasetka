@@ -1,4 +1,4 @@
-import { button, glyph, Pill as PillView, tone, widget } from "@kasetka/sdk";
+import { button, ButtonHint, Pill as PillView, tone, widget } from "@kasetka/sdk";
 import { css } from "styled-system/css";
 import { z } from "zod";
 import { press } from "../../../../shared/input/pad";
@@ -48,20 +48,5 @@ export const FooterBar = widget(
 );
 
 function FooterHint({ button: b, label }: z.infer<typeof hintList>[number]) {
-  return (
-    <button
-      type="button"
-      onClick={() => press(b)}
-      className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", height: "var(--k-row)", paddingInline: "2.5", paddingLeft: "1", border: "none", outline: "none", borderRadius: "full", fontFamily: "body", fontSize: "xs", cursor: "pointer", pointerEvents: "auto" })}
-      style={{ background: "var(--k-pill)", color: "var(--k-pill-fg)" }}
-    >
-      <span
-        className={css({ display: "inline-grid", placeItems: "center", minWidth: "14px", height: "14px", paddingInline: "1", borderRadius: "full", fontSize: "9px", fontWeight: 700, textTransform: "uppercase", flex: "none" })}
-        style={{ background: "var(--k-pill-fg)", color: "var(--k-pill)" }}
-      >
-        {glyph[b] ?? b}
-      </span>
-      {label}
-    </button>
-  );
+  return <ButtonHint button={b} label={label} onClick={() => press(b)} />;
 }

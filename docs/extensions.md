@@ -140,3 +140,20 @@ with `/sdcard/kasetka/extensions.json`: `{ "disabled": ["favorites"] }`. `kasetk
 `Icon` from `@kasetka/sdk` draws a Phosphor icon by name (`<Icon name="play" weight="fill" />`); `iconName` is its
 zod enum for widget props, so a spec can name an icon as data. Only the icons listed in `packages/sdk/src/icon.tsx`
 are bundled — add a line there to use another.
+
+## Look: tokens and base components
+
+Every surface kasetka draws — launcher widgets, the in-game menu (`overlay.html`), the native cards over games — is
+built from one set of parts, so none invents its own look:
+
+- **Palette**: the theme's colors as `--k-<name>` CSS variables. Besides the launcher's own (`bg`, `fg`, `accent`,
+  `bar`, `pill`, `pill-dark`…) every palette has `good`, `warn`, `critical` (notice and gauge tones; info is the
+  accent) and `on-accent` (text on the accent); `paletteDefaults` fills in any a theme leaves out.
+- **Tokens** (`tokens` in `@kasetka/sdk`): layout grid, gaps, radii, type sizes, motion — as CSS variables
+  (`--k-space-md`, `--k-radius-lg`, `--k-text-body`, `--k-motion-base`…) after `applyTokens()`.
+- **Components**: `Surface` (panels: `glass` or `solid`), `SectionLabel`, `Divider`, `ListRow`, `Tile`, `Slider`,
+  `Thumb`, `ToastCard`, `ButtonHint`, plus `Pill`, `Badge`, `Icon`, `Logo`. One focus style everywhere: the accent
+  with `on-accent` text (`focusStyle`). Widgets should compose these rather than style their own panels and rows.
+- **Native cards** (toasts and the volume card over games) are drawn to match `ToastCard`: the launcher sends its
+  palette and tokens to the native side whenever it paints a theme (`KasetkaNative.setTheme`), and they use the
+  same font (Space Mono, bundled as TTF).

@@ -1,0 +1,219 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { Button } from "./extension";
+import { glyph } from "./ui";
+import { type NoticeToneName, toneColor } from "./tokens";
+
+/*
+ * The base components every kasetka surface is built from — launcher widgets, the in-game menu, extensions.
+ * They draw only from the theme palette (`--k-<name>`) and the tokens (tokens.ts), so a theme restyles all of
+ * them at once and no surface invents its own look. One focus style everywhere: the accent, with `on-accent` text.
+ */
+
+const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 };
+
+/**
+ * A panel: menus, the in-game menu, sheets. `glass` blurs what is behind it (in the launcher); `solid` is for
+ * when there is nothing to blur or it is blurred already (the in-game menu, over the natively blurred game).
+ */
+export function Surface(props: { variant?: "glass" | "solid"; radius?: "md" | "lg" | "none"; style?: CSSProperties; className?: string; children?: ReactNode } & Record<`data-${string}`, unknown>) {
+  const { variant = "glass", radius = "lg", style, className, children, ...data } = props;
+  const glass = variant === "glass";
+  return (
+    <div
+      {...data}
+      className={className}
+      style={{
+        borderRadius: radius === "none" ? 0 : `var(--k-radius-${radius})`,
+        color: "var(--k-bar-fg)",
+        background: glass
+          ? "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 40%), color-mix(in srgb, var(--k-bar) 55%, transparent)"
+          : "linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0) 30%), color-mix(in srgb, var(--k-bar) 100%, var(--k-bg) 60%)",
+        backdropFilter: glass ? "blur(28px) saturate(1.8) brightness(0.9)" : undefined,
+        WebkitBackdropFilter: glass ? "blur(28px) saturate(1.8) brightness(0.9)" : undefined,
+        boxShadow: "0 18px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px var(--k-bar-edge)",
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** A quiet heading over a group of rows ("Also open", a menu section). */
+export function SectionLabel({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+  return <div style={{ paddingInline: "var(--k-space-md)", paddingBlock: "var(--k-space-xs)", fontSize: "var(--k-text-caption)", opacity: 0.55, ...style }}>{children}</div>;
+}
+
+/** A hairline between groups. */
+export function Divider() {
+  return <div style={{ height: 1, marginBlock: "var(--k-space-xs)", marginInline: "var(--k-space-sm)", background: "var(--k-bar-edge)" }} />;
+}
+
+/** The focus look shared by rows, tiles and sliders. */
+export const focusStyle = (on: boolean): CSSProperties => (on ? { background: "var(--k-accent)", color: "var(--k-on-accent)" } : {});
+
+/** A picture in a row or a header: an app icon, or a placeholder of the same size. */
+export function Thumb({ src, size, radius = "sm" }: { src?: string | null; size: number; radius?: "sm" | "md" | "lg" }) {
+  const style: CSSProperties = { width: size, height: size, borderRadius: `var(--k-radius-${radius})`, flex: "none", objectFit: "cover" };
+  return src ? <img src={src} alt="" style={style} /> : <div style={{ ...style, background: "var(--k-highlight)" }} />;
+}
+
+/**
+ * One line of a list: menu entries, open apps. `leading` (an icon or Thumb) and `trailing` (a check, a hint)
+ * are optional; `trailing` shows only when focused if `trailingOnFocus`.
+ */
+export function ListRow(props: { title: ReactNode; focused?: boolean; leading?: ReactNode; trailing?: ReactNode; trailingOnFocus?: boolean; onClick?: () => void } & Record<`data-${string}`, unknown>) {
+  const { title, focused = false, leading, trailing, trailingOnFocus, onClick, ...data } = props;
+  return (
+    <div
+      {...data}
+      onClick={onClick}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "var(--k-space-md)",
+        minHeight: 28,
+        paddingInline: "var(--k-space-md)",
+        paddingBlock: "var(--k-space-xs)",
+        borderRadius: "var(--k-radius-md)",
+        cursor: onClick ? "pointer" : undefined,
+        transition: "background-color var(--k-motion-fast), color var(--k-motion-fast)",
+        ...focusStyle(focused),
+      }}
+    >
+      {leading}
+      <span style={{ ...ellipsis, flex: 1 }}>{title}</span>
+      {trailing != null && <span style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: "var(--k-space-xs)", opacity: trailingOnFocus && !focused ? 0 : 1 }}>{trailing}</span>}
+    </div>
+  );
+}
+
+/** A square action button with a glyph over a short title (the in-game menu's Home, Resume, Capture, Close). */
+export function Tile(props: { glyph: ReactNode; title: string; focused?: boolean; danger?: boolean; onClick?: () => void }) {
+  const on = props.focused ?? false;
+  return (
+    <div
+      onClick={props.onClick}
+      style={{
+        height: 54,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: "var(--k-space-sm)",
+        borderRadius: "var(--k-radius-lg)",
+        fontSize: "var(--k-text-caption)",
+        cursor: props.onClick ? "pointer" : undefined,
+        background: "var(--k-highlight)",
+        boxShadow: "inset 0 0 0 1px var(--k-bar-edge)",
+        transition: "background-color var(--k-motion-fast), color var(--k-motion-fast), transform var(--k-motion-fast) var(--k-motion-out)",
+        transform: on ? "scale(1.05)" : undefined,
+        ...(on ? (props.danger ? { background: "var(--k-critical)", color: "var(--k-on-accent)" } : focusStyle(true)) : {}),
+      }}
+    >
+      <span style={{ height: 18, display: "grid", placeItems: "center" }}>{props.glyph}</span>
+      {props.title}
+    </div>
+  );
+}
+
+/** A level from 0 to 1 with an icon and the percentage (volume, brightness). Left/right adjust it. */
+export function Slider(props: { icon: ReactNode; value: number; focused?: boolean }) {
+  const on = props.focused ?? false;
+  return (
+    <div
+      style={{
+        height: 28,
+        display: "grid",
+        gridTemplateColumns: "16px 1fr 24px",
+        alignItems: "center",
+        gap: "var(--k-space-md)",
+        paddingInline: "var(--k-space-md)",
+        borderRadius: "var(--k-radius-md)",
+        transition: "background-color var(--k-motion-fast), color var(--k-motion-fast)",
+        ...focusStyle(on),
+      }}
+    >
+      {props.icon}
+      <div style={{ position: "relative", height: 4, borderRadius: 99, overflow: "hidden", background: "color-mix(in srgb, currentColor 22%, transparent)" }}>
+        <div
+          style={{ position: "absolute", inset: 0, borderRadius: 99, background: "currentColor", transformOrigin: "left center", transform: `scaleX(${props.value})`, transition: "transform 90ms ease-out" }}
+        />
+      </div>
+      <span style={{ textAlign: "right", fontSize: "var(--k-text-caption)", opacity: 0.75 }}>{Math.round(props.value * 100)}</span>
+    </div>
+  );
+}
+
+/**
+ * A notification card: a tone-colored round badge, a bold title and a line of text. `shown` drives its enter and
+ * leave. The native cards over games (Toast.kt, the volume card) are drawn to match it from the same tokens.
+ */
+export function ToastCard(props: { tone: NoticeToneName; icon?: string; title?: string; text: string; shown?: boolean; style?: CSSProperties }) {
+  const shown = props.shown ?? true;
+  const critical = props.tone === "critical";
+  return (
+    <div
+      role={critical ? "alert" : "status"}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "var(--k-space-md)",
+        minHeight: "var(--k-row)",
+        maxWidth: "min(360px, 80vw)",
+        paddingBlock: "var(--k-space-sm)",
+        paddingInline: "var(--k-space-md) var(--k-space-lg)",
+        borderRadius: "var(--k-radius-lg)",
+        fontSize: "var(--k-text-body)",
+        lineHeight: 1.25,
+        background: "var(--k-pill-dark)",
+        color: "var(--k-pill-dark-fg)",
+        boxShadow: `${critical ? "0 0 0 1.5px var(--k-critical), " : ""}0 8px 24px rgba(0,0,0,0.28)`,
+        opacity: shown ? 1 : 0,
+        transform: `translateY(${shown ? 0 : -10}px) scale(${shown ? 1 : 0.96})`,
+        transition: "opacity 220ms, transform 260ms cubic-bezier(.2,.9,.3,1.15)",
+        ...props.style,
+      }}
+    >
+      <span
+        style={{ flex: "none", display: "inline-grid", placeItems: "center", width: 18, height: 18, borderRadius: 99, fontSize: "var(--k-text-caption)", fontWeight: 700, background: toneColor(props.tone), color: "var(--k-on-accent)" }}
+      >
+        {props.icon || "•"}
+      </span>
+      <span style={{ minWidth: 0 }}>
+        {props.title && <span style={{ display: "block", fontWeight: 700 }}>{props.title}</span>}
+        <span style={{ ...ellipsis, display: "block", opacity: props.title ? 0.75 : 1 }}>{props.text}</span>
+      </span>
+    </div>
+  );
+}
+
+/** A footer hint: what a button does ("Ⓐ Select"). A touch target when `onClick` is given. */
+export function ButtonHint({ button, label, onClick }: { button: Button; label: ReactNode; onClick?: () => void }) {
+  return (
+    <span
+      onClick={onClick}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: "var(--k-space-sm)",
+        height: "var(--k-row)",
+        paddingInline: "var(--k-space-xs) 10px",
+        borderRadius: 999,
+        fontSize: "var(--k-text-body)",
+        whiteSpace: "nowrap",
+        cursor: onClick ? "pointer" : undefined,
+        pointerEvents: onClick ? "auto" : undefined,
+        background: "var(--k-pill)",
+        color: "var(--k-pill-fg)",
+      }}
+    >
+      <span
+        style={{ display: "inline-grid", placeItems: "center", minWidth: 14, height: 14, paddingInline: 4, borderRadius: 999, fontSize: 9, fontWeight: 700, textTransform: "uppercase", flex: "none", background: "var(--k-pill-fg)", color: "var(--k-pill)" }}
+      >
+        {glyph[button] ?? button}
+      </span>
+      {label}
+    </span>
+  );
+}

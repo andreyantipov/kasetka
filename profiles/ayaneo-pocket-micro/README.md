@@ -128,8 +128,16 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   media volume itself without system UI, and shows a small card at the top centre — Phosphor speaker icon (vector
   drawables from the same icon set as the web UI), a bar that glides to the level, the number — fading after
   1.4 s. The in-game menu's slider follows. Without the service running, the keys fall back to Android.
-  Unverified yet: whether volume keys injected with `input keyevent` reach the service (the first injected test
-  still showed Android's panel); check with a physical press.
+  Physical volume keys do reach the service (logged `volume key 24`); keys injected with `input keyevent` do
+  not, so they still open Android's panel — test it with the real buttons.
+
+- One look for every surface: the in-game menu used to have its own colors, focus style (white) and system
+  monospace; it is now built from the SDK's base components (Surface, ListRow, Tile, Slider, ButtonHint…) with
+  the launcher's palette and tokens, so it matches the launcher's menus (accent focus, Space Mono, same section
+  labels and footer hints). The native cards over games (toasts, volume) get the same palette and tokens from the
+  launcher (KasetkaNative.setTheme → SharedPreferences) and use Space Mono bundled as TTF.
+- The two bottom AYA buttons both report the same key code (754, AYA_B in the keylayout) — so far they cannot be
+  told apart; to be confirmed by pressing only the right one.
 
 ## Working on this device
 

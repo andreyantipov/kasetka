@@ -10,6 +10,8 @@ export interface NativeApi {
   launchApp(packageName: string): boolean;
   /** A short vibration: "tick", "click", "heavy", "double" (Bridge.kt). */
   haptic?(kind: string): void;
+  /** The current palette and design tokens, for the native cards drawn over games (JSON). */
+  setTheme?(json: string): void;
   /** JSON { system, tasks, overlay }: what this install can do (Device.kt). */
   device?(): string;
   /** Brings an open app back where it was. */

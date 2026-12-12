@@ -16,13 +16,15 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * A notification drawn over a running game, the same look as the launcher's toasts (core-ui Notice): a dark rounded
- * card at the top centre with a coloured badge, a bold title and a line of text. It never takes touches or keys, and
+ * A notification drawn over a running game, the same look as the launcher's toasts (the SDK's ToastCard), drawn from
+ * the launcher's palette and tokens (NativeTheme): a rounded card at the top centre with a tone-colored badge, a bold
+ * title and a line of text. It never takes touches or keys, and
  * leaves by itself. Shown from the accessibility service, so it needs no overlay permission.
  */
 class Toast(private val service: AccessibilityService) {
 
-    enum class Tone(val color: Int) { INFO(0xFF6D5CFF.toInt()), GOOD(0xFF3FB950.toInt()), WARN(0xFFF0A020.toInt()), CRITICAL(0xFFE5484D.toInt()) }
+    /** Notice tones; the color of each is the theme's (`accent` for info, then `good`, `warn`, `critical`). */
+    enum class Tone(val token: String) { INFO("info"), GOOD("good"), WARN("warn"), CRITICAL("critical") }
 
     private val windows = service.getSystemService(Context.WINDOW_SERVICE) as WindowManager
     private val main = Handler(Looper.getMainLooper())
@@ -32,39 +34,44 @@ class Toast(private val service: AccessibilityService) {
 
     fun show(title: String, text: String, icon: String, tone: Tone, ttlMs: Long = if (tone == Tone.CRITICAL) 6000 else 3500) = main.post {
         current?.let { remove(it) }
+        val t = NativeTheme.load(service)
+        val toneColor = t.tone(tone.token)
+        val fg = t.color("pill-dark-fg")
         val card = LinearLayout(service).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            val pad = dp(8f).toInt()
-            setPadding(pad, dp(6f).toInt(), dp(12f).toInt(), dp(6f).toInt())
+            setPadding(t.px("space", "md").toInt(), t.px("space", "sm").toInt(), t.px("space", "lg").toInt(), t.px("space", "sm").toInt())
             background = GradientDrawable().apply {
-                cornerRadius = dp(12f)
-                setColor(0xEE15141A.toInt())
-                if (tone == Tone.CRITICAL) setStroke(dp(1.5f).toInt(), tone.color) else setStroke(dp(1f).toInt(), 0x1FFFFFFF)
+                cornerRadius = t.px("radius", "lg")
+                setColor(t.color("pill-dark"))
+                if (tone == Tone.CRITICAL) setStroke(dp(1.5f).toInt(), toneColor)
             }
             elevation = dp(8f)
         }
         val badge = TextView(service).apply {
             this.text = icon
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 9f)
-            typeface = Typeface.DEFAULT_BOLD
-            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(tone.color) }
+            setTextColor(t.color("on-accent"))
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, t.dp("text", "caption"))
+            typeface = t.fontBold
+            includeFontPadding = false
+            background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(toneColor) }
         }
-        card.addView(badge, LinearLayout.LayoutParams(dp(18f).toInt(), dp(18f).toInt()).apply { marginEnd = dp(8f).toInt() })
+        card.addView(badge, LinearLayout.LayoutParams(dp(18f).toInt(), dp(18f).toInt()).apply { marginEnd = t.px("space", "md").toInt() })
         val lines = LinearLayout(service).apply { orientation = LinearLayout.VERTICAL }
-        lines.addView(TextView(service).apply {
+        if (title.isNotEmpty()) lines.addView(TextView(service).apply {
             this.text = title
-            setTextColor(0xFFF2F0F7.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11f)
-            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            setTextColor(fg)
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, t.dp("text", "body"))
+            typeface = t.fontBold
         })
         lines.addView(TextView(service).apply {
             this.text = text
-            setTextColor(0xBFF2F0F7.toInt())
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10f)
-            typeface = Typeface.MONOSPACE
+            setTextColor(if (title.isNotEmpty()) (fg and 0x00FFFFFF) or (0xBF shl 24) else fg)
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, t.dp("text", "body"))
+            typeface = t.font
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
         })
         card.addView(lines)
 
@@ -77,7 +84,8 @@ class Toast(private val service: AccessibilityService) {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(12f).toInt()
+            // Over a game there is no top bar: the card keeps the layout's edge gap from the top.
+            y = t.px("layout", "edge").toInt()
         }
         try {
             windows.addView(card, params)

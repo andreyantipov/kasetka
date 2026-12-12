@@ -2,13 +2,11 @@
 
 html, body, #root { height: 100%; }
 /*
- * The layout grid every screen sits on (4px steps). Top bar, then the edge gap, then a 20px row (platform filters);
- * the footer mirrors it from the bottom. Anything placed near an edge uses these, never its own numbers.
+ * The layout grid every screen sits on: --k-bar-h, --k-edge, --k-row and the other tokens come from the SDK's
+ * tokens.ts (applyTokens, at start-up), the one source shared with the in-game menu and the native cards.
+ * Anything placed near an edge uses these, never its own numbers.
  */
 :root {
-  --k-bar-h: 24px;
-  --k-edge: 12px;
-  --k-row: 20px;
   --k-content-top: calc(var(--k-bar-h) + var(--k-edge) + var(--k-row) + var(--k-edge));
   --k-content-bottom: calc(var(--k-edge) + var(--k-row) + var(--k-edge));
 }

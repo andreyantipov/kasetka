@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { button, gesture, hold, Logo, widget } from "@kasetka/sdk";
+import { button, Divider, gesture, hold, ListRow, Logo, SectionLabel, Surface, ToastCard, widget } from "@kasetka/sdk";
 import { watchGestures } from "../../../../shared/input/gestures";
 import { useEffect, useRef, useState } from "react";
 import { css } from "styled-system/css";
@@ -70,20 +70,15 @@ export const Menu = widget(
         ref={panel}
         data-panel
         data-gesture-owner="y"
-        className={css({ position: "absolute", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", borderRadius: "lg", padding: "1.5", fontSize: "sm", scrollbarWidth: "none" })}
+        className={css({ position: "absolute", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", scrollbarWidth: "none", borderRadius: "lg" })}
         style={{
           ...(props.placement === "center"
             ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)", transformOrigin: "center" }
             : { top: "26px", left: "4px", transformOrigin: "top left" }),
-          // Glass: a thin tint of the bar color over a strong blur of whatever is behind, with a lit top edge.
-          background: "linear-gradient(180deg, rgba(255,255,255,0.10), rgba(255,255,255,0.02) 40%), color-mix(in srgb, var(--k-bar) 55%, transparent)",
-          color: "var(--k-bar-fg)",
-          backdropFilter: "blur(28px) saturate(1.8) brightness(0.9)",
-          WebkitBackdropFilter: "blur(28px) saturate(1.8) brightness(0.9)",
-          boxShadow: "0 18px 50px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18), inset 0 0 0 1px rgba(255,255,255,0.07)",
           touchAction: "pan-y",
         }}
       >
+        <Surface variant="glass" style={{ padding: "var(--k-space-sm)", fontSize: "var(--k-text-title)" }}>
         <div className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", fontWeight: "bold" })}>
           {props.title ? (
             <span className={css({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{props.title}</span>
@@ -95,31 +90,30 @@ export const Menu = widget(
         </div>
         {props.sections.map((section) => (
           <div key={section.title || "_"}>
-            <div className={css({ height: "1px", marginBlock: "1", marginInline: "2" })} style={{ background: "var(--k-bar-edge)" }} />
-            {section.title && <div className={css({ paddingInline: "2.5", paddingBlock: "1", fontSize: "xs", opacity: 0.55 })}>{section.title}</div>}
+            <Divider />
+            {section.title && <SectionLabel>{section.title}</SectionLabel>}
             {section.entries.map((e) => {
               const i = n++;
               const active = i === index;
               return (
-                <div
+                <ListRow
                   key={`${section.title}/${e.title}`}
                   data-entry={i}
+                  focused={active}
+                  title={e.title}
+                  // The check sits at the end, so entries line up with the title instead of leaving a gutter.
+                  trailing={e.checked ? "✓" : undefined}
                   onClick={() => {
                     setIndex(i);
                     // Let the bound index land in state before the action reads it.
                     setTimeout(() => emit("select"), 0);
                   }}
-                  className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", borderRadius: "md", cursor: "pointer", whiteSpace: "nowrap" })}
-                  style={active ? { background: "var(--k-accent)", color: "#fff" } : undefined}
-                >
-                  <span className={css({ overflow: "hidden", textOverflow: "ellipsis" })}>{e.title}</span>
-                  {/* The check sits at the end, so entries line up with the title instead of leaving a gutter. */}
-                  {e.checked && <span className={css({ marginLeft: "auto", paddingLeft: "3", flex: "none" })}>✓</span>}
-                </div>
+                />
               );
             })}
           </div>
         ))}
+        </Surface>
       </div>
     );
   },
@@ -135,9 +129,6 @@ const noticeShape = z.object({
   key: z.string(),
   at: z.number(),
 });
-/** The dot/icon colour of each tone. */
-const toneColor = { info: "var(--k-accent)", good: "#3fb950", warn: "#f0a020", critical: "#e5484d" } as const;
-
 /** One notification: slides in, stays `ttl`, slides out. */
 function Toast({ n }: { n: z.infer<typeof noticeShape> }) {
   const [phase, setPhase] = useState<"in" | "on" | "out">("in");
@@ -150,31 +141,7 @@ function Toast({ n }: { n: z.infer<typeof noticeShape> }) {
       clearTimeout(out);
     };
   }, [n.at, n.ttl]);
-  const shown = phase === "on";
-  return (
-    <div
-      role={n.tone === "critical" ? "alert" : "status"}
-      className={css({ display: "flex", alignItems: "center", gap: "2", minHeight: "var(--k-row)", maxWidth: "min(360px, 80vw)", paddingBlock: "1.5", paddingInline: "2.5", borderRadius: "12px", fontSize: "xs", lineHeight: "1.25", boxShadow: "0 8px 24px rgba(0,0,0,0.28)", transition: "opacity 220ms, transform 260ms cubic-bezier(.2,.9,.3,1.15)" })}
-      style={{
-        background: "var(--k-pill-dark)",
-        color: "var(--k-pill-dark-fg)",
-        opacity: shown ? 1 : 0,
-        transform: `translateY(${shown ? 0 : -10}px) scale(${shown ? 1 : 0.96})`,
-        boxShadow: n.tone === "critical" ? `0 0 0 1.5px ${toneColor.critical}, 0 8px 24px rgba(0,0,0,0.28)` : undefined,
-      }}
-    >
-      <span
-        className={css({ flex: "none", display: "inline-grid", placeItems: "center", width: "18px", height: "18px", borderRadius: "full", fontSize: "10px", fontWeight: "bold" })}
-        style={{ background: toneColor[n.tone], color: "#fff" }}
-      >
-        {n.icon || "•"}
-      </span>
-      <span className={css({ minWidth: 0 })}>
-        {n.title && <span className={css({ display: "block", fontWeight: "bold" })}>{n.title}</span>}
-        <span className={css({ display: "block", opacity: n.title ? 0.75 : 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{n.text}</span>
-      </span>
-    </div>
-  );
+  return <ToastCard tone={n.tone} icon={n.icon} title={n.title} text={n.text} shown={phase === "on"} />;
 }
 
 /** Notifications (bind `notices` to /notices): a stack under the top bar, newest at the bottom, each leaving on its own. */

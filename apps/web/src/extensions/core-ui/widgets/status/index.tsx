@@ -12,7 +12,7 @@ function Status({ text, tone }: { text: ReactNode; tone: z.infer<typeof statusTo
 
 /** Gauge colour by level, as handhelds do: amber at 20% and under, red at 10% and under, green while charging. */
 const gaugeColor = (level: number, charging: boolean) =>
-  charging ? "#3fb950" : level <= 10 ? "#e5484d" : level <= 20 ? "#f0a020" : "currentColor";
+  charging ? "var(--k-good)" : level <= 10 ? "var(--k-critical)" : level <= 20 ? "var(--k-warn)" : "currentColor";
 
 /** A small battery outline filled to `level`%, with a bolt while charging. */
 function Gauge({ level, charging }: { level: number; charging: boolean }) {
