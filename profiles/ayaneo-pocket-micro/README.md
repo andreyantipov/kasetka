@@ -115,6 +115,15 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Holding a shoulder shows only the category bar filling; it no longer rings the next filter chip first (that
   read as "about to switch the sub-category" while the intent was the category).
 
+- The carousel is a ring (3+ items): past the last item comes the first, and each card sits at its shortest
+  distance from the focus, so jumping from the very beginning to the very end is an ordinary one-card step (the
+  last item slides in from the left) instead of a sweep across the whole row. In a short row a card crossing the
+  seam shrinks away and grows back in its new place rather than flying across the focus.
+- Frame rate: browsing measured 58–60 fps with a 2–4 frame hitch about once a second, from painting each card's
+  label as it entered the drawn window; painted labels are now kept (LRU of 48) and the label font read once.
+  Measure with logcat `BufferQueueProducer: [app.kasetka/...MainActivity] ... fps=` while stepping — and only
+  when kasetka is in front (check topResumedActivity first: key presses go to whatever app is in front).
+
 ## Working on this device
 
 - The user holds and uses the device. Don't launch games or apps on it to test (agents included); install the

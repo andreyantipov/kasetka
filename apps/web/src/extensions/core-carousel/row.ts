@@ -54,3 +54,14 @@ export function rowChange(before: ReadonlyArray<Placed>, after: ReadonlyArray<Pi
     staying: new Set(before.filter((c) => next.has(c.item.id)).map((c) => c.item.id)),
   };
 }
+
+/** From this many items the row is a ring (fewer: a plain row with ends). */
+export const RING_MIN = 3;
+
+/** An item's place relative to the focus: in a ring, the shorter way round (…-2, -1, 0, 1, 2…). */
+export function ringOffset(i: number, selected: number, n: number): number {
+  const d = i - selected;
+  if (n < RING_MIN) return d;
+  const half = Math.floor(n / 2);
+  return ((((d + half) % n) + n) % n) - half;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markLook, type Placed, rowChange, shellLook } from "./row";
+import { markLook, type Placed, ringOffset, rowChange, shellLook } from "./row";
 
 const item = (id: string, marks: string[] = []) => ({ id, label: id, kind: "rom", platform: "gb", icon: "", cover: "", marks, verb: "" });
 const placed = (...ids: string[]): Placed[] => ids.map((id, i) => ({ item: item(id), x: i * 2, offset: i }));
@@ -53,5 +53,13 @@ describe("mark looks", () => {
   it("a mark shown as a verb only (badge: false) is not drawn on the item", () => {
     const look = markLook({ marks: ["▶", "★"] }, { "▶": { badge: false, verb: "Resume" }, "★": { finish: "gold" } });
     expect(look).toEqual({ finish: "gold", badges: [] });
+  });
+});
+
+describe("ring", () => {
+  it("wrapping is a one-step move: from the first item the last one is the left neighbour", () => {
+    expect([0, 1, 2, 3, 4, 5].map((i) => ringOffset(i, 0, 6))).toEqual([0, 1, 2, -3, -2, -1]);
+    expect([0, 1, 2, 3, 4, 5].map((i) => ringOffset(i, 5, 6))).toEqual([1, 2, -3, -2, -1, 0]);
+    expect([0, 1].map((i) => ringOffset(i, 1, 2))).toEqual([-1, 0]); // two items: a plain row
   });
 });

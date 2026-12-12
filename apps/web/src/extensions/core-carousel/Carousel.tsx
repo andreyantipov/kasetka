@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { onThemeChange, resolveColor } from "../../shared/theme";
-import { type Finish, markLook, type Placed, rowChange, shellLook } from "./row";
+import { type Finish, markLook, type Placed, RING_MIN, ringOffset, rowChange, shellLook } from "./row";
 
 type Vec3 = [number, number, number];
 
@@ -86,7 +86,14 @@ const CURVE = { turn: 0.22, sink: 0.45, shrink: 0.1 };
 export function Carousel(props: CarouselProps) {
   // Colors may be theme references ("var(--k-cart)"); re-resolve them when the palette changes.
   const [themeVersion, setThemeVersion] = useState(0);
-  useEffect(() => onThemeChange(() => setThemeVersion((v) => v + 1)), []);
+  useEffect(
+    () =>
+      onThemeChange(() => {
+        labelFont = undefined;
+        setThemeVersion((v) => v + 1);
+      }),
+    [],
+  );
   // The canvas measures itself on resize; under StrictMode's double mount the first measurement can be lost,
   // leaving a 300×150 canvas until something resizes. Nudge it once after mounting.
   useEffect(() => {
@@ -133,20 +140,33 @@ export function Carousel(props: CarouselProps) {
   }, [mediaKey, props.platforms, props.fallback, themeVersion]);
   useEffect(() => () => looks.forEach((l) => l.body.dispose()), [looks]);
 
-  // Centers along x relative to the selected item: media differ in width, so positions accumulate.
+  // The row is a ring: past the last item comes the first (stepping wraps), so each item sits at its shortest
+  // distance from the focus — wrapping is then an ordinary one-card step, not a sweep across the whole row.
+  const n = props.items.length;
+  const off = (i: number) => ringOffset(i, props.selected, n);
+  // Centers along x relative to the selected item: media differ in width, so positions accumulate outward.
   const xs = useMemo(() => {
     const width = (i: number) => mediaOf(props.items[i]).width * (i === props.selected ? props.focusScale : 1);
+    const byOffset = new Map<number, number>();
+    props.items.forEach((_, i) => byOffset.set(ringOffset(i, props.selected, n), i));
     const out: number[] = [];
     out[props.selected] = 0;
-    for (let i = props.selected + 1; i < props.items.length; i++) out[i] = out[i - 1] + width(i - 1) / 2 + props.gap + width(i) / 2;
-    for (let i = props.selected - 1; i >= 0; i--) out[i] = out[i + 1] - width(i + 1) / 2 - props.gap - width(i) / 2;
+    for (let o = 1; byOffset.has(o); o++) {
+      const i = byOffset.get(o)!, prev = byOffset.get(o - 1)!;
+      out[i] = out[prev] + width(prev) / 2 + props.gap + width(i) / 2;
+    }
+    for (let o = -1; byOffset.has(o); o--) {
+      const i = byOffset.get(o)!, prev = byOffset.get(o + 1)!;
+      out[i] = out[prev] - width(prev) / 2 - props.gap - width(i) / 2;
+    }
     return out;
+    // biome-ignore lint/correctness/useExhaustiveDependencies: n follows items
   }, [props.items, props.selected, props.gap, props.focusScale, props.platforms, props.fallback]);
 
   // Remember the row as committed (after the effect above has read the previous one).
   useEffect(() => {
     lastRowKey.current = rowKey;
-    lastPlaced.current = props.items.flatMap((item, i) => (Math.abs(i - props.selected) <= WINDOW ? [{ item, x: xs[i] ?? 0, offset: i - props.selected }] : []));
+    lastPlaced.current = props.items.flatMap((item, i) => (Math.abs(off(i)) <= WINDOW ? [{ item, x: xs[i] ?? 0, offset: off(i) }] : []));
   });
 
   // Touch: drag the row sideways; on release, land on the item nearest to where it was dragged.
@@ -173,7 +193,8 @@ export function Carousel(props: CarouselProps) {
       let n = Math.round((-dx * unitsPerPx(e.currentTarget)) / step);
       if (n === 0 && Math.abs(dx) / Math.max(1, e.timeStamp - t.t) > 0.4) n = dx < 0 ? 1 : -1; // a quick flick moves one
       drag.current = 0;
-      const next = Math.max(0, Math.min(props.items.length - 1, props.selected + n));
+      const len = props.items.length;
+      const next = len >= RING_MIN ? (((props.selected + n) % len) + len) % len : Math.max(0, Math.min(len - 1, props.selected + n));
       if (next !== props.selected) props.onSelect(next);
     },
     onPointerCancel: () => {
@@ -188,7 +209,7 @@ export function Carousel(props: CarouselProps) {
         <hemisphereLight args={["#ffffff", "#8a8798", props.light.ambient]} />
         <directionalLight position={props.light.keyPosition} intensity={props.light.key} />
         {props.items.map((item, i) => {
-          if (Math.abs(i - props.selected) > WINDOW) return null;
+          if (Math.abs(off(i)) > WINDOW) return null;
           const look = looks.get(mediaOf(item))!;
           return (
             <Card
@@ -199,7 +220,8 @@ export function Carousel(props: CarouselProps) {
               drag={drag}
               item={item}
               x={xs[i] ?? 0}
-              offset={i - props.selected}
+              offset={off(i)}
+              ringSize={n}
               media={look.media}
               body={look.body}
               tag={props.platforms[item.platform]?.short ?? ""}
@@ -233,7 +255,7 @@ export function Carousel(props: CarouselProps) {
 }
 
 function Card(
-  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; onGone?: () => void; arriveUntil: number },
+  props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; ringSize?: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; onGone?: () => void; arriveUntil: number },
 ) {
   const { finish, badges } = markLook(props.item, props.markStyles);
   const studio = useStudio();
@@ -255,6 +277,12 @@ function Card(
     group.current?.position.set(props.x, arriving ? ENTER_FROM : 0, -props.sideDepth);
   }, []);
   const focused = props.offset === 0;
+  // Crossing the ring's seam (a short row: the far-left card becomes the far-right one) would sweep a card across
+  // the focus; instead it shrinks away and grows back in its new place.
+  const lastOffset = useRef(props.offset);
+  const seam = useRef(false);
+  if (!props.leaving && props.ringSize && Math.abs(props.offset - lastOffset.current) > props.ringSize / 2) seam.current = true;
+  lastOffset.current = props.offset;
   const m = props.media;
   const label = useLabelTexture(props.item, m, props.tag, badges);
   const [top, right, bottom, left] = m.label.inset;
@@ -291,6 +319,11 @@ function Card(
       rz: focused ? props.focusRotation[2] : 0,
       s: focused ? props.focusScale : Math.max(0.6, 1 - far * CURVE.shrink),
     };
+    if (seam.current) {
+      seam.current = false;
+      g.position.x = target.x;
+      g.scale.setScalar(0.01);
+    }
     g.position.x += (target.x - g.position.x) * k;
     if (props.leaving) g.position.y = LEAVE_TO * fall;
     else g.position.y += (target.y - g.position.y) * k;
@@ -445,28 +478,62 @@ function Shell({ color, roughness, finish, studio }: { color: string; roughness:
 }
 
 /** The label: cover art, the app's icon over its name, or a generated cover (SDK paintLabel). */
+/**
+ * Painted labels, kept after their card leaves the screen: a card coming back (browsing back and forth, wrapping
+ * round the ring) reuses its label instead of painting a canvas and uploading it again — that cost dropped frames.
+ * Least recently used ones go first.
+ */
+const labels = new Map<string, THREE.CanvasTexture>();
+const LABELS_KEPT = 48;
+function keptLabel(key: string, make: () => THREE.CanvasTexture): { texture: THREE.CanvasTexture; fresh: boolean } {
+  const had = labels.get(key);
+  if (had) {
+    labels.delete(key);
+    labels.set(key, had);
+    return { texture: had, fresh: false };
+  }
+  const texture = make();
+  labels.set(key, texture);
+  while (labels.size > LABELS_KEPT) {
+    const [oldest, t] = labels.entries().next().value as [string, THREE.CanvasTexture];
+    labels.delete(oldest);
+    t.dispose();
+  }
+  return { texture, fresh: true };
+}
+
+/** The label font, read from the theme once (reading computed style per card forced a style recalculation). */
+let labelFont: string | undefined;
+const fontOf = () => (labelFont ??= getComputedStyle(document.documentElement).getPropertyValue("--k-font").trim() || "monospace");
+
 function useLabelTexture(item: ItemView, m: Media, tag: string, badges: ReadonlyArray<string>): THREE.CanvasTexture {
   const [top, right, bottom, left] = m.label.inset;
   const aspect = (m.width - left - right) / (m.height - top - bottom);
-  const texture = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.height = 384;
-    canvas.width = Math.round(384 * aspect);
-    const t = new THREE.CanvasTexture(canvas);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    return t;
-  }, [aspect]);
+  const key = [item.id, item.label, item.icon, item.cover, tag, badges.join(""), aspect.toFixed(4), m.label.background, m.label.text, m.label.spine, m.label.spineColor].join("|");
+  const { texture, fresh } = useMemo(
+    () =>
+      keptLabel(key, () => {
+        const canvas = document.createElement("canvas");
+        canvas.height = 384;
+        canvas.width = Math.round(384 * aspect);
+        const t = new THREE.CanvasTexture(canvas);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        return t;
+      }),
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the key covers everything painted
+    [key],
+  );
 
   // Painted before the first frame (layout effect, images already loaded taken as they are), so a card never
-  // shows up blank; images still loading are painted in when they arrive.
+  // shows up blank; images still loading are painted in when they arrive. A kept label is already painted.
   useLayoutEffect(() => {
+    if (!fresh) return;
     const canvas = texture.image as HTMLCanvasElement;
     const ctx = canvas.getContext("2d")!;
-    const font = getComputedStyle(document.documentElement).getPropertyValue("--k-font").trim() || "monospace";
     let cancelled = false;
     const paint = (icon: HTMLImageElement | null, cover: HTMLImageElement | null) => {
-      if (cancelled) return;
+      if (cancelled && labels.get(key) !== texture) return;
       paintLabel(ctx, canvas.width, canvas.height, {
         label: item.label,
         platform: tag,
@@ -474,7 +541,7 @@ function useLabelTexture(item: ItemView, m: Media, tag: string, badges: Readonly
         cover,
         background: m.label.background,
         text: m.label.text,
-        font,
+        font: fontOf(),
         spine: m.label.spine,
         spineColor: m.label.spineColor,
         marks: badges,
@@ -484,18 +551,21 @@ function useLabelTexture(item: ItemView, m: Media, tag: string, badges: Readonly
     const icon = peekImage(item.icon);
     const cover = peekImage(item.cover);
     paint(icon ?? null, cover ?? null);
+    // Images still loading land in the kept texture even if this card has left meanwhile.
     if (icon === undefined || cover === undefined) {
       Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([i, c]) => (i || c) && paint(i, c));
     }
     // Repaint once the bundled font is ready, so labels never stay in a fallback face.
     if (document.fonts && document.fonts.status !== "loaded") {
-      document.fonts.ready.then(() => Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([i, c]) => paint(i, c)));
+      document.fonts.ready.then(() => {
+        labelFont = undefined;
+        return Promise.all([loadImage(item.icon), loadImage(item.cover)]).then(([i, c]) => paint(i, c));
+      });
     }
     return () => {
       cancelled = true;
     };
-  }, [item.icon, item.cover, item.label, badges.join(""), tag, m.label.background, m.label.text, m.label.spine, m.label.spineColor, texture]);
+  }, [texture, fresh]);
 
-  useEffect(() => () => texture.dispose(), [texture]);
   return texture;
 }
