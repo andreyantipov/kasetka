@@ -2,10 +2,13 @@
 <!--
   The privileged permissions kasetka may hold as a system app. This device enforces the list
   (ro.control_privapp_permissions=enforce): every privileged permission in kasetka's manifest must be here,
-  or Android refuses to boot. Today that is only REAL_GET_TASKS (seeing other apps' tasks and processes).
+  or Android refuses to boot. Today: REAL_GET_TASKS (seeing other apps' tasks and processes) and
+  BLUETOOTH_PRIVILEGED (Settings: switching Bluetooth, pairing without Android's dialog, connecting and
+  forgetting devices).
 -->
 <permissions>
     <privapp-permissions package="app.kasetka">
         <permission name="android.permission.REAL_GET_TASKS" />
+        <permission name="android.permission.BLUETOOTH_PRIVILEGED" />
     </privapp-permissions>
 </permissions>

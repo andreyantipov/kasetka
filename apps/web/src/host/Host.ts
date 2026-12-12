@@ -16,6 +16,7 @@ import {
   type Permission,
   permissions as allPermissions,
   type Platform,
+  Radios,
   Shell,
   State,
   Storage,
@@ -23,6 +24,7 @@ import {
 import { Context, Effect, Layer, Option, Ref } from "effect";
 import { z } from "zod";
 import { DeviceConfig } from "../shared/config/DeviceConfig";
+import { radios } from "./radios";
 import { MEDIA_BASE, NativeBridge } from "../shared/native/NativeBridge";
 import defaultLibrary from "./library.json";
 import { buildShelves, sourcesOf } from "./shelves";
@@ -374,6 +376,7 @@ export class Host extends Context.Service<Host, {
         if (granted.has("net")) context = Context.add(context, Net, netFor(id));
         if (granted.has("library")) context = Context.add(context, Library, library);
         if (granted.has("shell")) context = Context.add(context, Shell, shell);
+        if (granted.has("radios")) context = Context.add(context, Radios, radios);
         return context as Context.Context<never>;
       };
 

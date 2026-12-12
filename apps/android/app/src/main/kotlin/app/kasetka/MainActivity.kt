@@ -90,6 +90,12 @@ class MainActivity : Activity() {
             }, "KasetkaNative")
         }
         gamepad = GamepadForwarder(webView)
+        // Bluetooth/Wi-Fi changes: the page re-reads them (Settings), at most every 150 ms.
+        val connectivityChanged = Runnable { webView.evaluateJavascript("window.kasetka?.onConnectivity?.()", null) }
+        app.kasetka.bridge.Connectivity.get(this).listener = {
+            webView.removeCallbacks(connectivityChanged)
+            webView.postDelayed(connectivityChanged, 150)
+        }
 
         setContentView(webView)
         hideSystemBars()

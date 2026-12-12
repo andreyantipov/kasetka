@@ -30,7 +30,49 @@ export const paths = {
   notices: "/notices",
   /** BatteryState | null — null where the platform does not report it. */
   battery: "/battery",
+  /** BluetoothState — the radio and the devices paired or found nearby (Settings). */
+  bluetooth: "/bluetooth",
+  /** WifiState — the radio and the networks around (Settings). */
+  wifi: "/wifi",
 } as const;
+
+export interface BluetoothDevice {
+  address: string;
+  name: string;
+  /** What it is, for its icon: "audio" (headphones, speakers), "input" (controllers, keyboards), "phone", "computer", "other". */
+  kind: string;
+  paired: boolean;
+  /** A pairing is under way. */
+  pairing: boolean;
+  connected: boolean;
+}
+export interface BluetoothState {
+  /** The device has Bluetooth at all. */
+  available: boolean;
+  enabled: boolean;
+  /** Looking for devices nearby now. */
+  scanning: boolean;
+  /** Paired ones first, then the ones found nearby. */
+  devices: BluetoothDevice[];
+}
+export interface WifiNetwork {
+  ssid: string;
+  /** Signal, 0–4. */
+  level: number;
+  /** Needs a password. */
+  secure: boolean;
+  /** Joined before (no password needed again). */
+  saved: boolean;
+  connected: boolean;
+}
+export interface WifiState {
+  available: boolean;
+  enabled: boolean;
+  /** The network joined now, if any. */
+  connected: string | null;
+  /** The joined network first, then by signal. */
+  networks: WifiNetwork[];
+}
 
 export interface ItemView {
   /** Stable id (itemId). */

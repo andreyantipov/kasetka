@@ -12,6 +12,7 @@ import { applyBindings, buildUi } from "../host/ui";
 import { nav, store } from "../host/view";
 import { installPad } from "../shared/input/pad";
 import { watchBattery } from "../host/battery";
+import { watchRadios } from "../host/radios";
 import { builtins } from "./builtins";
 import "./index.css";
 import { applyTokens } from "@kasetka/sdk";
@@ -76,6 +77,7 @@ const boot = Effect.gen(function* () {
 
   installPad();
   watchBattery();
+  watchRadios();
   // Coming back from a game: pick up anything an agent or the CLI changed meanwhile.
   window.kasetka = {
     ...window.kasetka,

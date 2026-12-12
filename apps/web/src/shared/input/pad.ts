@@ -122,6 +122,8 @@ declare global {
       onSystemKey?: (key: string) => void;
       onResume?: () => void;
       onNet?: (id: string, ok: boolean, payload: string) => void;
+      /** Bluetooth or Wi-Fi changed (Connectivity.kt): read them again. */
+      onConnectivity?: () => void;
     };
   }
 }

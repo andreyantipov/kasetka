@@ -147,6 +147,17 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   (`dumpsys activity exit-info`: reason 9 EXCESSIVE RESOURCE USAGE, subreason 7 EXCESSIVE CPU) — its game loop
   keeps running while paused; the fix belongs in the fork (sleep while in the background), not in kasetka.
 
+- Settings live in kasetka (a Settings tab, extension core.settings), not Android's settings app: Bluetooth
+  (switch, search, pair — confirmed by kasetka, no system dialog — connect, disconnect, forget) and Wi-Fi
+  (switch, networks, join with a gamepad on-screen keyboard, forget). Native side: Connectivity.kt; the web reads
+  /bluetooth and /wifi and acts through the Radios capability.
+  Device setup this needs (done 2026-12-12): the kasetka-system module's allow-list gained BLUETOOTH_PRIVILEGED
+  (module v2; pushed into /data/adb/modules/kasetka-system and checked byte for byte — the device enforces the
+  list and will not boot with a privileged permission missing from it; old list kept in /data/local/tmp/pk.bak);
+  runtime grants `pm grant app.kasetka android.permission.{BLUETOOTH_CONNECT,BLUETOOTH_SCAN,ACCESS_FINE_LOCATION}`
+  (Wi-Fi networks need location on, which it is). BLUETOOTH_PRIVILEGED takes effect after a reboot; until then
+  switching Bluetooth and connecting/forgetting devices are refused with a notice saying so.
+
 ## Working on this device
 
 - The user holds and uses the device. Don't launch games or apps on it to test (agents included); install the

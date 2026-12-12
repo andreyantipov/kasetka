@@ -9,8 +9,8 @@ import type { MarkStyle, MenuSection, NoticeInit } from "./state";
  * Effect context. Types here, implementations in the shell.
  */
 
-export type Permission = "apps" | "files" | "launch" | "config" | "library" | "shell" | "net";
-export const permissions: ReadonlyArray<Permission> = ["apps", "files", "launch", "config", "library", "shell", "net"];
+export type Permission = "apps" | "files" | "launch" | "config" | "library" | "shell" | "net" | "radios";
+export const permissions: ReadonlyArray<Permission> = ["apps", "files", "launch", "config", "library", "shell", "net", "radios"];
 
 /** The native side refused to start something. */
 export class LaunchRefused extends Schema.TaggedError<LaunchRefused>()("LaunchRefused", { target: Schema.String }) {}
@@ -122,5 +122,27 @@ export class Shell extends Context.Service<Shell, {
   notify(notice: string | NoticeInit): Effect.Effect<void>;
 }>()("kasetka/Shell") {}
 
+/**
+ * permission "radios" — Bluetooth and Wi-Fi: switching them, pairing, connecting, joining networks. Their state is
+ * published at /bluetooth and /wifi (see `paths`). Each operation answers whether the device accepted it; some need
+ * kasetka installed as a system app (switching radios, connecting and forgetting Bluetooth devices).
+ */
+export class Radios extends Context.Service<Radios, {
+  bluetoothEnable(on: boolean): Effect.Effect<boolean>;
+  /** Starts (or stops) looking for Bluetooth devices nearby, for about 12 seconds. */
+  bluetoothScan(on: boolean): Effect.Effect<boolean>;
+  bluetoothPair(address: string): Effect.Effect<boolean>;
+  bluetoothConnect(address: string): Effect.Effect<boolean>;
+  bluetoothDisconnect(address: string): Effect.Effect<boolean>;
+  /** Unpairs a device. */
+  bluetoothForget(address: string): Effect.Effect<boolean>;
+  wifiEnable(on: boolean): Effect.Effect<boolean>;
+  /** Asks for a fresh list of networks (Android limits how often). */
+  readonly wifiScan: Effect.Effect<boolean>;
+  /** Joins a network: a saved one as it is, a new one with `password` ("" for an open network). */
+  wifiConnect(ssid: string, password: string): Effect.Effect<boolean>;
+  wifiForget(ssid: string): Effect.Effect<boolean>;
+}>()("kasetka/Radios") {}
+
 /** Everything an extension's effects may require; the shell provides the permitted subset. */
-export type Capability = Apps | Files | Launch | Config | Net | Storage | State | Library | Shell;
+export type Capability = Apps | Files | Launch | Config | Net | Storage | State | Library | Shell | Radios;

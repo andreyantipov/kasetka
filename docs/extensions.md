@@ -93,6 +93,8 @@ the item's options. Built-in options: Play/Open (kernel), App info and Uninstall
 | `/menu/sections`, `/nav/overlay` | the menu; whether a screen is open over home |
 | `/notices` | notifications on screen now (Shell.notify: text, or title/tone/icon/ttl/key) |
 | `/battery` | `{ level, charging }`, or null where the platform does not report it |
+| `/bluetooth` | `{ available, enabled, scanning, devices: [{ address, name, kind, paired, pairing, connected }] }` |
+| `/wifi` | `{ available, enabled, connected, networks: [{ ssid, level, secure, saved, connected }] }` |
 | `/ext/<id>/…` | each extension's own UI state (the `State` capability) |
 
 ## Capabilities
@@ -111,6 +113,7 @@ simply not in its context, so the effect fails (and the shell logs it) instead o
 | `library` | `Library` | shelves, platforms, focus, launching, reload |
 | `shell` | `Shell` | running actions, opening screens, switching layout, notices |
 | `net` | `Net` | HTTPS GET; downloads only into `kasetka/covers/` or `kasetka/data/<id>/` |
+| `radios` | `Radios` | Bluetooth and Wi-Fi: switching, searching, pairing, connecting, joining networks (some need kasetka as a system app) |
 
 For third-party extensions the manifest's `permissions` is authoritative, not the code.
 Caveat: extensions share the page's JavaScript realm, so capabilities are a contract, not yet a sandbox;

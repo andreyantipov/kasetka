@@ -44,6 +44,24 @@ class Bridge(
      * HEAVY_CLICK, DOUBLE_CLICK, no amplitude control): "tick", "click", "heavy", "double". Off when the system's
      * touch feedback setting is off.
      */
+    private val connectivity get() = Connectivity.get(context)
+
+    /** Bluetooth state as JSON (see [Connectivity.bluetooth]). */
+    @JavascriptInterface fun bluetooth(): String = connectivity.bluetooth().toString()
+    @JavascriptInterface fun bluetoothEnable(on: Boolean): Boolean = connectivity.bluetoothEnable(on)
+    @JavascriptInterface fun bluetoothScan(on: Boolean): Boolean = connectivity.bluetoothScan(on)
+    @JavascriptInterface fun bluetoothPair(address: String): Boolean = connectivity.bluetoothPair(address)
+    @JavascriptInterface fun bluetoothConnect(address: String): Boolean = connectivity.bluetoothConnect(address)
+    @JavascriptInterface fun bluetoothDisconnect(address: String): Boolean = connectivity.bluetoothDisconnect(address)
+    @JavascriptInterface fun bluetoothForget(address: String): Boolean = connectivity.bluetoothForget(address)
+
+    /** Wi-Fi state as JSON (see [Connectivity.wifi]). */
+    @JavascriptInterface fun wifi(): String = connectivity.wifi().toString()
+    @JavascriptInterface fun wifiEnable(on: Boolean): Boolean = connectivity.wifiEnable(on)
+    @JavascriptInterface fun wifiScan(): Boolean = connectivity.wifiScan()
+    @JavascriptInterface fun wifiConnect(ssid: String, password: String): Boolean = connectivity.wifiConnect(ssid, password)
+    @JavascriptInterface fun wifiForget(ssid: String): Boolean = connectivity.wifiForget(ssid)
+
     /** The launcher's palette and design tokens (JSON), kept for the native cards drawn over games (NativeTheme). */
     @JavascriptInterface
     fun setTheme(json: String) = app.kasetka.input.NativeTheme.save(context, json)
