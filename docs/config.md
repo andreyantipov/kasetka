@@ -57,6 +57,14 @@ Screen specs (layout, components, button bindings); see AGENTS.md.
 Third-party extensions live in `extensions/<id>/` (manifest.json + bundle); `extensions.json` can disable any,
 built-ins included: `{ "disabled": ["favorites"] }`. See docs/extensions.md.
 
+## store.json
+
+Where the Store tab (`core.store`) reads its catalog: `{ "catalog": "https://…/v1/catalog" }`. The catalog
+(version 1: sections and listings with id, title, platform, kind rom|apk, author, license, year, version, size,
+summary, tags, price, currency, cover) is checked on arrival; listings take their platform's media, covers are
+resolved against the catalog's address. Without the file the tab shows one card saying where to put it. On the
+desktop, `localStorage["kasetka:config:store.json"]` stands in for the file.
+
 ## ui.json, systems.json, covers/
 
 - `ui.json`: `{ "home": "grid/home" }` pins the home layout (otherwise the one last picked in the menu).

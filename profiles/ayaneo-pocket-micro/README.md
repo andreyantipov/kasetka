@@ -58,7 +58,10 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Every list wraps around (carousel, filters, menus).
 - Favorites are gold metal cartridges (a "special" finish), not just a badge; unfavoriting restores the plastic.
 - Favorites are a ★ filter chip, first after All (from All, one press down), on whatever shelf holds them — not a
-  tab of their own. Apps and System are one Apps tab: the split was not useful (2026-12-12). Bar: Games, Apps, Settings.
+  tab of their own. Apps and System are one Apps tab: the split was not useful (2026-12-12).
+- Bar: Games, Apps, Store, Settings. Store (core.store) lists what kasetka's store sells — homebrew games and
+  Android apps — in their systems' media, filters by system and Free; A opens a listing (Get says sales are not
+  open yet). The catalog's address is only on the device (/sdcard/kasetka/store.json), not in this repo.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the
   bottom edge — never easing to a stop in view) and new ones arrive from above.
 - Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):

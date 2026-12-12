@@ -28,8 +28,21 @@ export function mockDevice(): NativeApi {
     device: () => JSON.stringify({ system: false, tasks: false, overlay: false }),
     resumeApp: (pkg) => (console.info("[mock] resume", pkg), true),
     launchIntent: (json) => (console.info("[mock] intent", json), true),
-    readConfig: () => null,
-    httpGet: (url, id) => answer(id, false, url),
+    // A config file can be tried on the desktop from localStorage ("kasetka:config:store.json"); none by default.
+    readConfig: (name) => {
+      try {
+        return localStorage.getItem(`kasetka:config:${name}`);
+      } catch {
+        return null;
+      }
+    },
+    // The browser's own fetch: works against anything that allows CORS (the store's API does).
+    httpGet: (url, id) => {
+      fetch(url).then(
+        async (r) => answer(id, r.ok, r.ok ? await r.text() : url),
+        () => answer(id, false, url),
+      );
+    },
     download: (url, _dest, id) => answer(id, false, url),
   };
 }
