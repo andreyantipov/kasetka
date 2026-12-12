@@ -26,6 +26,7 @@ import { DeviceConfig } from "../shared/config/DeviceConfig";
 import { MEDIA_BASE, NativeBridge } from "../shared/native/NativeBridge";
 import defaultLibrary from "./library.json";
 import { buildShelves, sourcesOf } from "./shelves";
+import { stepWithFeedback } from "./stepping";
 import * as view from "./view";
 
 /** An extension as installed: what it may use is fixed here, by the shell. */
@@ -282,7 +283,7 @@ export class Host extends Context.Service<Host, {
         focused: Effect.sync(() => Option.fromNullishOr(view.focusedItem())),
         open: (id) => Effect.sync(() => view.openShelf(id)),
         step: (delta) => Effect.sync(() => view.step(delta)),
-        stepShelf: (delta) => Effect.sync(() => view.stepShelf(delta)),
+        stepShelf: (delta) => Effect.sync(() => stepWithFeedback("shelf", delta)),
         launch: launchItem,
         reload: Effect.suspend(() => reload),
         mark: (mark, ids, style) => Effect.sync(() => view.setMarks(mark, ids, style)),
@@ -321,7 +322,11 @@ export class Host extends Context.Service<Host, {
         },
         actions: {
           step: action({ params: z.object({ delta: z.number() }), description: "Move focus within the open shelf by delta (±1, or ±columns in a grid).", run: ({ delta }) => library.step(delta) }),
-          stepShelf: action({ params: z.object({ delta: z.number() }), description: "Open the previous (-1) or next (+1) shelf of the bar.", run: ({ delta }) => library.stepShelf(delta) }),
+          stepShelf: action({
+            params: z.object({ delta: z.number(), hint: z.string().optional() }),
+            description: "Open the previous (-1) or next (+1) shelf of the bar (with a vibration; `hint` is shown the first few times it wraps or cannot move).",
+            run: ({ delta, hint }) => Effect.sync(() => stepWithFeedback("shelf", delta, hint)),
+          }),
           openShelf: action({ params: z.object({ id: z.string() }), description: "Open the shelf with this id.", run: ({ id }) => library.open(id) }),
           explain: action({
             params: z.object({ what: z.string() }),
@@ -338,9 +343,10 @@ export class Host extends Context.Service<Host, {
               ),
           }),
           stepFilter: action({
-            params: z.object({ delta: z.number() }),
-            description: "Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…).",
-            run: ({ delta }) => Effect.sync(() => view.stepFilter(delta)),
+            params: z.object({ delta: z.number(), hint: z.string().optional() }),
+            description:
+              "Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…), with a vibration; `hint` is shown the first few times it wraps or there is nothing to step to (e.g. how to switch category).",
+            run: ({ delta, hint }) => Effect.sync(() => stepWithFeedback("filter", delta, hint)),
           }),
           setFilter: action({
             params: z.object({ platform: z.string() }),

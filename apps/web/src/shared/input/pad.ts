@@ -1,3 +1,5 @@
+import { HOLD_EVENT, type HoldCue } from "../feedback";
+
 /** One input vocabulary for the whole UI: native gamepad, keyboard (dev) and touch map onto it. */
 /** Same names as @kasetka/sdk Button. */
 export type Button =
@@ -7,7 +9,7 @@ export type Button =
   | "up" | "down" | "left" | "right";
 
 /** A shoulder held down rather than tapped (Hold in @kasetka/sdk). */
-export type Hold = "l1Hold" | "r1Hold" | "l2Hold" | "r2Hold";
+export type Hold = "l1Hold" | "r1Hold";
 export type Press = Button | Hold;
 
 export interface PadEvent {
@@ -57,7 +59,8 @@ const keyboard: Record<string, Button> = {
 
 /** How long a shoulder must stay down to count as held. */
 export const HOLD_MS = 450;
-const shoulders = new Set<Button>(["l1", "r1", "l2", "r2"]);
+const shoulders = new Set<Button>(["l1", "r1"]);
+const holdCue = (detail: HoldCue) => window.dispatchEvent(new CustomEvent(HOLD_EVENT, { detail }));
 const down = new Map<Button, { timer: ReturnType<typeof setTimeout>; held: boolean }>();
 
 /**
@@ -74,15 +77,20 @@ export function pad(button: Button, pressed: boolean): void {
     if (state) return; // key repeat
     const s = { held: false, timer: setTimeout(() => {
       s.held = true;
+      holdCue({ button, phase: "done", ms: HOLD_MS });
       press(`${button}Hold` as Hold);
     }, HOLD_MS) };
     down.set(button, s);
+    holdCue({ button, phase: "start", ms: HOLD_MS });
     return;
   }
   if (!state) return;
   clearTimeout(state.timer);
   down.delete(button);
-  if (!state.held) press(button);
+  if (!state.held) {
+    holdCue({ button, phase: "cancel", ms: HOLD_MS });
+    press(button);
+  }
 }
 
 /** Called by the Android shell (GamepadForwarder.kt) and, in a browser, by the keyboard. */

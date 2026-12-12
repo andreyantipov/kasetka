@@ -24,11 +24,11 @@ describe("pad: shoulder tap vs hold", () => {
     expect(got).toEqual(["r1"]);
   });
   it("a hold is sent while still down, and the release is swallowed", () => {
-    pad("l2", true);
+    pad("l1", true);
     vi.advanceTimersByTime(HOLD_MS);
-    expect(got).toEqual(["l2Hold"]);
-    pad("l2", false);
-    expect(got).toEqual(["l2Hold"]);
+    expect(got).toEqual(["l1Hold"]);
+    pad("l1", false);
+    expect(got).toEqual(["l1Hold"]);
   });
   it("other buttons act on the way down", () => {
     pad("a", true);

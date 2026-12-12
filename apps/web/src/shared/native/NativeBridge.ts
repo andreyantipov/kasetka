@@ -8,6 +8,8 @@ export interface NativeApi {
   listApps(): string;
   listFiles(dir: string, extensionsJson: string): string;
   launchApp(packageName: string): boolean;
+  /** A short vibration: "tick", "click", "heavy", "double" (Bridge.kt). */
+  haptic?(kind: string): void;
   /** JSON { system, tasks, overlay }: what this install can do (Device.kt). */
   device?(): string;
   /** Brings an open app back where it was. */

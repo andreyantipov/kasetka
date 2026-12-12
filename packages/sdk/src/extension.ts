@@ -18,9 +18,9 @@ export type Button = "a" | "b" | "x" | "y" | "l1" | "r1" | "l2" | "r2" | "start"
  */
 /**
  * A shoulder button held down (~0.45 s) rather than tapped. A shoulder's tap is sent on release, so the two never
- * both fire: bind `r1` and `r1Hold` to different things (e.g. sub-category and category).
+ * both fire: bind `r1` and `r1Hold` to different things (e.g. sub-category and category). L2/R2 act at once.
  */
-export type Hold = "l1Hold" | "r1Hold" | "l2Hold" | "r2Hold";
+export type Hold = "l1Hold" | "r1Hold";
 export type Gesture = "swipeLeft" | "swipeRight" | "swipeUp" | "swipeDown" | "longPress";
 
 /** A UI building block specs can use by name: props schema + description (what spec authors and agents see) + component. */

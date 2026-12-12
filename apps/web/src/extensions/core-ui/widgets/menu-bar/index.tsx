@@ -1,7 +1,8 @@
 import { useBoundProp } from "@json-render/react";
 import { button, Hint, Logo, widget } from "@kasetka/sdk";
 import { Tabs, TabsList, TabsTab } from "@ui-sdk/react/tabs";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
+import { pop, shake, useCue, useHoldTarget } from "../../../../shared/feedback-hooks";
 import { css } from "styled-system/css";
 import { z } from "zod";
 import { shelfList } from "../props";
@@ -31,6 +32,14 @@ export const MenuBar = widget(
     useEffect(() => {
       list.current?.querySelector<HTMLElement>(`[data-shelf="${CSS.escape(value ?? "")}"]`)?.scrollIntoView({ inline: "nearest", block: "nearest" });
     }, [value, props.shelves]);
+    // Holding L1/R1 fills a bar under the category it will open; a step pops the new one, a bump shakes the row.
+    const hold = useHoldTarget(props.shelves.map((s) => s.id), value);
+    useCue(
+      useCallback((c) => {
+        if (c.cue === "shelf") pop(list.current?.querySelector(`[data-selected]`));
+        if (c.cue === "bump" && c.what === "shelf") shake(list.current, c.delta);
+      }, []),
+    );
     return (
       <div
         className={css({ position: "absolute", top: 0, left: 0, right: 0, zIndex: 2, display: "flex", alignItems: "center", gap: "1", height: "24px", paddingInline: "1", fontSize: "xs", whiteSpace: "nowrap" })}
@@ -70,12 +79,18 @@ export const MenuBar = widget(
                     height: "24px",
                     cursor: "pointer",
                     flex: "none",
-                    transition: "background 120ms",
+                    position: "relative",
+                    transition: "background 120ms, opacity 200ms",
                   })}
                   // The open shelf: bright, bold, underlined in the accent (square, like the bar).
-                  style={shelf.id === value ? { fontWeight: 700, boxShadow: "inset 0 -2px 0 var(--k-accent)", background: "rgba(255,255,255,0.06)" } : { opacity: 0.6 }}
+                  style={
+                    shelf.id === value
+                      ? { fontWeight: 700, boxShadow: "inset 0 -2px 0 var(--k-accent)", background: "rgba(255,255,255,0.06)" }
+                      : { opacity: shelf.id === hold.target && hold.filling ? 1 : 0.6 }
+                  }
                 >
                   {shelf.title}
+                  {hold.bar(shelf.id)}
                 </TabsTab>
               ))}
             </TabsList>

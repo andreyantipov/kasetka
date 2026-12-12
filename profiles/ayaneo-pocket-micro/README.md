@@ -85,9 +85,19 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   tone (info, good, warn, critical) and leaving by itself; a critical one has a red edge and stays 6 s.
 - The clock is 24-hour as 00:57, not 24:57 (hourCycle h23; hour12:false gives 24 here).
 
-- Shoulders: a tap (L1/R1, L2/R2) steps the sub-category (the filter row), a hold of ~0.45 s steps the category
-  (Games / Apps / System). Switching categories on every tap was too jumpy. A shoulder's tap is sent on release,
-  so tap and hold never both fire.
+- Shoulders: L1/R1 tap steps the sub-category (the filter row), L1/R1 held ~0.45 s steps the category (Games /
+  Apps / System); L2/R2 step the category at once, for when that is learned. Switching categories on every tap
+  was too jumpy. A tap is sent on release, so tap and hold never both fire. How it is taught, without a tutorial:
+  - the moment a shoulder goes down, the chip a tap would land on gets an accent ring (instant response);
+  - after 150 ms an accent bar starts filling under the category a hold would open, and that tab brightens; when
+    full it switches (release early and the bar drops back, the tap happens instead);
+  - a step pops the new chip / tab; a step with nowhere to go shakes the row;
+  - vibration (the device's predefined effects; it has TICK, CLICK, HEAVY_CLICK, DOUBLE_CLICK, no amplitude):
+    TICK for a filter, HEAVY_CLICK for a category (the "hold counted" signal), DOUBLE_CLICK for a wrap or a
+    bump. Off with Android's touch feedback setting;
+  - when R1 has nothing to step (a category without filters) or wraps, a toast says "Hold R1 to switch
+    category" — at most three times ever (localStorage kasetka.hints). The hint text lives in the layout spec.
+  No permanent L/R hints in the top bar (removed earlier on purpose).
 
 ## Working on this device
 

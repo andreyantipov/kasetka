@@ -125,13 +125,17 @@ export function step(delta: number): void {
   derive();
 }
 
-export function stepShelf(delta: number): void {
+/** What a step did: moved, moved past an end back to the other, or nothing to move to. */
+export type StepResult = "moved" | "wrapped" | "none";
+
+export function stepShelf(delta: number): StepResult {
   const bar = barShelves();
-  if (bar.length === 0) return;
+  if (bar.length < 2) return "none";
   const at = bar.findIndex((s) => s.id === currentShelf()?.id);
   // From a shelf outside the bar (opened from the menu), L/R lands on the bar's ends.
   const next = at < 0 ? (delta > 0 ? 0 : bar.length - 1) : (at + delta + bar.length) % bar.length;
   store.set(paths.shelf, bar[next].id);
+  return at >= 0 && (at + delta < 0 || at + delta >= bar.length) ? "wrapped" : "moved";
 }
 
 /** Shows only one platform on the open shelf ("" = all). */
@@ -141,12 +145,13 @@ export function setFilter(id: string): void {
 }
 
 /** The previous (-1) or next (+1) platform filter of the open shelf, wrapping around. */
-export function stepFilter(delta: number): void {
+export function stepFilter(delta: number): StepResult {
   const shelf = currentShelf();
   const all = shelf ? filtersOf(shelf) : [];
-  if (!shelf || all.length === 0) return;
+  if (!shelf || all.length < 2) return "none";
   const at = Math.max(0, all.findIndex((f) => f.id === filterOf(shelf)));
   setFilter(all[(at + delta + all.length) % all.length].id);
+  return at + delta < 0 || at + delta >= all.length ? "wrapped" : "moved";
 }
 
 const noNav: Nav = { home: "", stack: [] };

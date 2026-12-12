@@ -39,6 +39,24 @@ class Bridge(
      * `android:appCategory` ("game", "audio", "video", ... or null); `icon` is a URL served by
      * [IconHandler].
      */
+    /**
+     * A short vibration for a UI step, from the device's predefined effects (the Pocket Micro has TICK, CLICK,
+     * HEAVY_CLICK, DOUBLE_CLICK, no amplitude control): "tick", "click", "heavy", "double". Off when the system's
+     * touch feedback setting is off.
+     */
+    @JavascriptInterface
+    fun haptic(kind: String) {
+        if (android.provider.Settings.System.getInt(context.contentResolver, android.provider.Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) return
+        val effect = when (kind) {
+            "tick" -> android.os.VibrationEffect.EFFECT_TICK
+            "heavy" -> android.os.VibrationEffect.EFFECT_HEAVY_CLICK
+            "double" -> android.os.VibrationEffect.EFFECT_DOUBLE_CLICK
+            else -> android.os.VibrationEffect.EFFECT_CLICK
+        }
+        val vibrator = context.getSystemService(android.os.Vibrator::class.java) ?: return
+        if (vibrator.hasVibrator()) vibrator.vibrate(android.os.VibrationEffect.createPredefined(effect))
+    }
+
     @JavascriptInterface
     fun listApps(): String {
         val pm = context.packageManager

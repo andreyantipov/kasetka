@@ -32,13 +32,15 @@
         "l1": {
           "action": "kasetka/stepFilter",
           "params": {
-            "delta": -1
+            "delta": -1,
+            "hint": "Hold L1 to switch category"
           }
         },
         "r1": {
           "action": "kasetka/stepFilter",
           "params": {
-            "delta": 1
+            "delta": 1,
+            "hint": "Hold R1 to switch category"
           }
         },
         "a": {
@@ -94,13 +96,13 @@
           }
         },
         "l2": {
-          "action": "kasetka/stepFilter",
+          "action": "kasetka/stepShelf",
           "params": {
             "delta": -1
           }
         },
         "r2": {
-          "action": "kasetka/stepFilter",
+          "action": "kasetka/stepShelf",
           "params": {
             "delta": 1
           }
@@ -111,19 +113,7 @@
             "delta": -1
           }
         },
-        "l2Hold": {
-          "action": "kasetka/stepShelf",
-          "params": {
-            "delta": -1
-          }
-        },
         "r1Hold": {
-          "action": "kasetka/stepShelf",
-          "params": {
-            "delta": 1
-          }
-        },
-        "r2Hold": {
           "action": "kasetka/stepShelf",
           "params": {
             "delta": 1
