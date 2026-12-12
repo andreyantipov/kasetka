@@ -155,8 +155,9 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   (module v2; pushed into /data/adb/modules/kasetka-system and checked byte for byte — the device enforces the
   list and will not boot with a privileged permission missing from it; old list kept in /data/local/tmp/pk.bak);
   runtime grants `pm grant app.kasetka android.permission.{BLUETOOTH_CONNECT,BLUETOOTH_SCAN,ACCESS_FINE_LOCATION}`
-  (Wi-Fi networks need location on, which it is). BLUETOOTH_PRIVILEGED takes effect after a reboot; until then
-  switching Bluetooth and connecting/forgetting devices are refused with a notice saying so.
+  (Wi-Fi networks need location on, which it is). BLUETOOTH_PRIVILEGED also needed the module's own copy of the APK
+  replaced with the new build (an updated system app gets only the privileged permissions its system copy asks
+  for; old copy kept in /data/local/tmp/Kasetka.apk.bak), then a reboot: now `granted=true`, connecting works.
 
 ## Working on this device
 
