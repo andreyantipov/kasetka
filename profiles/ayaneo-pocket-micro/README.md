@@ -73,6 +73,17 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Light touches over heavy ones: when asked for symmetry or alignment, change that only — don't restyle.
 - Spacing comes from the layout grid tokens, never from numbers picked by eye.
 
+- Battery, as handhelds do it: the top-bar gauge turns amber at 20% and under, red at 10% and under, green with a
+  bolt while charging; the number stays exact. Notifications: "Battery low" at 20% and again at 10%, "Battery
+  critically low" at 5% (each once per discharge), "Charging" when plugged in, "Fully charged" at 100%. Android's
+  own warnings never show here (notification alerts are disabled), so kasetka gives them: the launcher as toasts
+  under the filter row while it is on screen, KeyService as the same toast drawn over the game otherwise — never
+  both (MainActivity.onScreen decides). Test with `dumpsys battery unplug; dumpsys battery set level 4`, then
+  `dumpsys battery reset`.
+- Notifications in general are one component (core-ui Notice, bound to /notices): up to three stacked, each with a
+  tone (info, good, warn, critical) and leaving by itself; a critical one has a red edge and stays 6 s.
+- The clock is 24-hour as 00:57, not 24:57 (hourCycle h23; hour12:false gives 24 here).
+
 ## Working on this device
 
 - The user holds and uses the device. Don't launch games or apps on it to test (agents included); install the

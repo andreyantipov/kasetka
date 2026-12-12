@@ -91,7 +91,8 @@ the item's options. Built-in options: Play/Open (kernel), App info and Uninstall
 | `/focus/shelf` | open shelf id (writable: bind tabs with `$bindState`) |
 | `/focus/index` | focused item index (writable: a tapped item binds it with `$bindState`) |
 | `/menu/sections`, `/nav/overlay` | the menu; whether a screen is open over home |
-| `/notice` | the latest short message |
+| `/notices` | notifications on screen now (Shell.notify: text, or title/tone/icon/ttl/key) |
+| `/battery` | `{ level, charging }`, or null where the platform does not report it |
 | `/ext/<id>/…` | each extension's own UI state (the `State` capability) |
 
 ## Capabilities

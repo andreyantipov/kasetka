@@ -1,7 +1,7 @@
 import type { AndroidApp, IntentSpec, Item } from "@kasetka/schema";
 import { Context, Effect, Option, Schema } from "effect";
 import type { Platform } from "./media";
-import type { MarkStyle, MenuSection } from "./state";
+import type { MarkStyle, MenuSection, NoticeInit } from "./state";
 
 /**
  * Capabilities: services the shell provides to extensions. An extension gets only the ones its manifest
@@ -118,8 +118,8 @@ export class Shell extends Context.Service<Shell, {
   readonly back: Effect.Effect<void>;
   /** Makes a screen the home screen (remembered), e.g. switching layouts. */
   setHome(screen: string): Effect.Effect<void>;
-  /** A short message on screen. */
-  notify(text: string): Effect.Effect<void>;
+  /** A notification on screen: a short text, or a titled one with a tone and icon (see NoticeInit). */
+  notify(notice: string | NoticeInit): Effect.Effect<void>;
 }>()("kasetka/Shell") {}
 
 /** Everything an extension's effects may require; the shell provides the permitted subset. */

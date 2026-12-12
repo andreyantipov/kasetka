@@ -1,6 +1,6 @@
 import { createStateStore } from "@json-render/react";
 import { type Item, itemId } from "@kasetka/schema";
-import type { CurrentShelf, FilterView, ItemView, MarkStyle, MenuSection, Platform, Shelf, ShelfView } from "@kasetka/sdk";
+import type { CurrentShelf, FilterView, ItemView, MarkStyle, MenuSection, Notice, NoticeInit, Platform, Shelf, ShelfView } from "@kasetka/sdk";
 import { paths } from "@kasetka/sdk";
 
 /**
@@ -158,8 +158,34 @@ export function setNav(next: Nav): void {
   derive();
 }
 
-export function notify(text: string): void {
-  store.set(paths.notice, { text, at: Date.now() });
+/** At most this many notifications on screen; a new one pushes the oldest out. */
+const MAX_NOTICES = 3;
+let noticeId = 0;
+
+/** Posts a notification (Shell.notify); it removes itself after its ttl. */
+export function notify(init: string | NoticeInit, now = Date.now()): Notice {
+  const n = typeof init === "string" ? { text: init } : init;
+  const tone = n.tone ?? "info";
+  const notice: Notice = {
+    id: `n${++noticeId}`,
+    text: n.text,
+    title: n.title ?? "",
+    icon: n.icon ?? "",
+    tone,
+    ttl: n.ttl ?? (tone === "critical" ? 6000 : 3000),
+    key: n.key ?? "",
+    at: now,
+  };
+  const live = ((store.get(paths.notices) as Notice[] | undefined) ?? []).filter((o) => o.at + o.ttl > now && !(notice.key && o.key === notice.key));
+  store.set(paths.notices, [...live, notice].slice(-MAX_NOTICES));
+  setTimeout(() => dismiss(notice.id), notice.ttl + 400);
+  return notice;
+}
+
+/** Takes a notification off screen (after its exit animation, which the widget runs from `at + ttl`). */
+export function dismiss(id: string): void {
+  const list = (store.get(paths.notices) as Notice[] | undefined) ?? [];
+  if (list.some((n) => n.id === id)) store.set(paths.notices, list.filter((n) => n.id !== id));
 }
 
 /** What was last published at /focus/index and /focus/filter; a different value there was written by a tap. */

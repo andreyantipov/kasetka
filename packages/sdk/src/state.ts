@@ -26,8 +26,10 @@ export const paths = {
   menu: "/menu/sections",
   /** boolean — a screen is open over home (e.g. the menu). */
   overlay: "/nav/overlay",
-  /** Notice | null. */
-  notice: "/notice",
+  /** Notice[] — notifications on screen now, oldest first (Shell.notify). */
+  notices: "/notices",
+  /** BatteryState | null — null where the platform does not report it. */
+  battery: "/battery",
 } as const;
 
 export interface ItemView {
@@ -102,8 +104,34 @@ export interface MenuSection {
   entries: MenuEntry[];
 }
 
-export interface Notice {
+/** How a notification looks: info (neutral), good (done, charging), warn (act soon), critical (act now). */
+export type NoticeTone = "info" | "good" | "warn" | "critical";
+
+/** What a caller passes to Shell.notify; a bare string is `{ text }`. */
+export interface NoticeInit {
   text: string;
-  /** Changes with every notice, so the same text twice still shows. */
+  /** Bold first line; `text` goes under it. */
+  title?: string;
+  tone?: NoticeTone;
+  /** A short glyph shown first (e.g. "★"). */
+  icon?: string;
+  /** Milliseconds on screen; default 3000 (6000 for critical). */
+  ttl?: number;
+  /** A notice with the same key replaces the one on screen instead of stacking (e.g. "battery"). */
+  key?: string;
+}
+
+export interface Notice extends Required<Omit<NoticeInit, "title" | "icon" | "key">> {
+  id: string;
+  title: string;
+  icon: string;
+  key: string;
+  /** When it was posted (ms); it is gone at `at + ttl`. */
   at: number;
+}
+
+export interface BatteryState {
+  /** 0–100. */
+  level: number;
+  charging: boolean;
 }

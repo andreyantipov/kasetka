@@ -177,14 +177,17 @@
     "battery": {
       "type": "Battery",
       "props": {
-        "tone": "plain"
+        "tone": "plain",
+        "battery": {
+          "$state": "/battery"
+        }
       }
     },
     "notice": {
       "type": "Notice",
       "props": {
-        "notice": {
-          "$state": "/notice"
+        "notices": {
+          "$state": "/notices"
         }
       }
     },

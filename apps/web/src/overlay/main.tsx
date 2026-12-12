@@ -70,7 +70,7 @@ const read = () => ({
   backdrop: api.backdrop?.() ?? "",
   levels: parse<Levels>(api.levels?.(), { volume: 0.5, brightness: 0.5, canBrightness: false }),
 });
-const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const clock = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 /** kasetka's mark (the same drawing as the launcher's logo). */
 const Logo = () => (
   <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" aria-label="kasetka" role="img">

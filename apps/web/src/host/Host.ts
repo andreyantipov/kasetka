@@ -309,7 +309,7 @@ export class Host extends Context.Service<Host, {
           if (nav.stack.length) view.setNav({ ...nav, stack: nav.stack.slice(0, -1) });
         }),
         setHome,
-        notify: (text) => Effect.sync(() => view.notify(text)),
+        notify: (notice) => Effect.sync(() => void view.notify(notice)),
       });
 
       /** The kernel's own actions: navigation primitives, the same for every layout. */

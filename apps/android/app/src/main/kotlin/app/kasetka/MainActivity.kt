@@ -31,6 +31,10 @@ class MainActivity : Activity() {
     companion object {
         /** Set by [app.kasetka.input.KeyService] when a handheld button (e.g. AYA) brought kasetka to the front. */
         const val EXTRA_SYSTEM_KEY = "app.kasetka.SYSTEM_KEY"
+
+        /** kasetka itself is on screen (between onResume and onPause); then the page shows notifications itself. */
+        @Volatile
+        var onScreen = false
     }
 
     private lateinit var webView: WebView
@@ -98,8 +102,14 @@ class MainActivity : Activity() {
         webView.evaluateJavascript("window.kasetka?.onSystemKey?.(${JSONObject.quote(key)})", null)
     }
 
+    override fun onPause() {
+        onScreen = false
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
+        onScreen = true
         hideSystemBars()
         webView.evaluateJavascript("window.kasetka?.onResume?.()", null)
     }

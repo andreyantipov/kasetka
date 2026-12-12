@@ -10,12 +10,25 @@ function Status({ text, tone }: { text: ReactNode; tone: z.infer<typeof statusTo
   return <span className={css({ display: "inline-flex", alignItems: "center", gap: "1.5", fontVariantNumeric: "tabular-nums" })}>{text}</span>;
 }
 
-/** A small battery outline filled to `level`%, drawn in the current text color. */
-function Gauge({ level }: { level: number }) {
+/** Gauge colour by level, as handhelds do: amber at 20% and under, red at 10% and under, green while charging. */
+const gaugeColor = (level: number, charging: boolean) =>
+  charging ? "#3fb950" : level <= 10 ? "#e5484d" : level <= 20 ? "#f0a020" : "currentColor";
+
+/** A small battery outline filled to `level`%, with a bolt while charging. */
+function Gauge({ level, charging }: { level: number; charging: boolean }) {
+  const color = gaugeColor(level, charging);
   return (
     <span className={css({ position: "relative", display: "inline-block", width: "20px", height: "10px", borderRadius: "3px", border: "1px solid currentColor", opacity: 0.85 })}>
-      <span className={css({ position: "absolute", top: "1px", bottom: "1px", left: "1px", borderRadius: "1px", background: "currentColor" })} style={{ width: `calc(${level}% - 2px)` }} />
+      <span
+        className={css({ position: "absolute", top: "1px", bottom: "1px", left: "1px", borderRadius: "1px", transition: "width 300ms, background 300ms" })}
+        style={{ width: `max(2px, calc(${level}% - 2px))`, background: color }}
+      />
       <span className={css({ position: "absolute", right: "-3px", top: "2.5px", width: "2px", height: "3px", borderRadius: "0 1px 1px 0", background: "currentColor" })} />
+      {charging && (
+        <svg viewBox="0 0 10 10" className={css({ position: "absolute", inset: "0", margin: "auto", width: "8px", height: "8px" })} aria-hidden>
+          <path d="M5.8 0.5 2 5.6h2.6L3.9 9.5 8 4.2H5.3z" fill="#fff" stroke="rgba(0,0,0,0.55)" strokeWidth="0.7" strokeLinejoin="round" />
+        </svg>
+      )}
     </span>
   );
 }
@@ -31,7 +44,7 @@ export const Clock = widget(
       const t = setInterval(() => setNow(new Date()), 10_000);
       return () => clearInterval(t);
     }, []);
-    const time = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: props.hour12 ?? false });
+    const time = now.toLocaleTimeString([], props.hour12 ? { hour: "2-digit", minute: "2-digit", hour12: true } : { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     const text = props.date ? `${now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}  ${time}` : time;
     return <Status text={text} tone={props.tone} />;
   },
@@ -39,22 +52,12 @@ export const Clock = widget(
 
 export const Battery = widget(
   {
-    props: z.object({ tone: statusTone }),
-    description: "Battery level with a gauge (hidden where the platform does not report it).",
+    props: z.object({ tone: statusTone, battery: z.object({ level: z.number(), charging: z.boolean() }).nullable() }),
+    description: "Battery level with a gauge (bind `battery` to /battery); amber at 20% and under, red at 10%, bolt while charging. Hidden where the platform does not report it.",
   },
   ({ props }) => {
-    const [level, setLevel] = useState<number | null>(null);
-    useEffect(() => {
-      const nav = navigator as Navigator & {
-        getBattery?: () => Promise<{ level: number; addEventListener: (e: string, f: () => void) => void }>;
-      };
-      nav.getBattery?.().then((b) => {
-        const update = () => setLevel(Math.round(b.level * 100));
-        update();
-        b.addEventListener("levelchange", update);
-      });
-    }, []);
-    if (level === null) return null;
-    return <Status text={<>{`${level}%`}<Gauge level={level} /></>} tone={props.tone} />;
+    if (!props.battery) return null;
+    const { level, charging } = props.battery;
+    return <Status text={<>{`${level}%`}<Gauge level={level} charging={charging} /></>} tone={props.tone} />;
   },
 );

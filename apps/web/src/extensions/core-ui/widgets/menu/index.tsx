@@ -125,32 +125,74 @@ export const Menu = widget(
   },
 );
 
-/** A short message (bind to /notice) that shows for a few seconds under the bar. */
+const noticeShape = z.object({
+  id: z.string(),
+  text: z.string(),
+  title: z.string(),
+  icon: z.string(),
+  tone: z.enum(["info", "good", "warn", "critical"]),
+  ttl: z.number(),
+  key: z.string(),
+  at: z.number(),
+});
+/** The dot/icon colour of each tone. */
+const toneColor = { info: "var(--k-accent)", good: "#3fb950", warn: "#f0a020", critical: "#e5484d" } as const;
+
+/** One notification: slides in, stays `ttl`, slides out. */
+function Toast({ n }: { n: z.infer<typeof noticeShape> }) {
+  const [phase, setPhase] = useState<"in" | "on" | "out">("in");
+  useEffect(() => {
+    const left = n.at + n.ttl - Date.now();
+    const on = requestAnimationFrame(() => setPhase("on"));
+    const out = setTimeout(() => setPhase("out"), Math.max(0, left));
+    return () => {
+      cancelAnimationFrame(on);
+      clearTimeout(out);
+    };
+  }, [n.at, n.ttl]);
+  const shown = phase === "on";
+  return (
+    <div
+      role={n.tone === "critical" ? "alert" : "status"}
+      className={css({ display: "flex", alignItems: "center", gap: "2", minHeight: "var(--k-row)", maxWidth: "min(360px, 80vw)", paddingBlock: "1.5", paddingInline: "2.5", borderRadius: "12px", fontSize: "xs", lineHeight: "1.25", boxShadow: "0 8px 24px rgba(0,0,0,0.28)", transition: "opacity 220ms, transform 260ms cubic-bezier(.2,.9,.3,1.15)" })}
+      style={{
+        background: "var(--k-pill-dark)",
+        color: "var(--k-pill-dark-fg)",
+        opacity: shown ? 1 : 0,
+        transform: `translateY(${shown ? 0 : -10}px) scale(${shown ? 1 : 0.96})`,
+        boxShadow: n.tone === "critical" ? `0 0 0 1.5px ${toneColor.critical}, 0 8px 24px rgba(0,0,0,0.28)` : undefined,
+      }}
+    >
+      <span
+        className={css({ flex: "none", display: "inline-grid", placeItems: "center", width: "18px", height: "18px", borderRadius: "full", fontSize: "10px", fontWeight: "bold" })}
+        style={{ background: toneColor[n.tone], color: "#fff" }}
+      >
+        {n.icon || "•"}
+      </span>
+      <span className={css({ minWidth: 0 })}>
+        {n.title && <span className={css({ display: "block", fontWeight: "bold" })}>{n.title}</span>}
+        <span className={css({ display: "block", opacity: n.title ? 0.75 : 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{n.text}</span>
+      </span>
+    </div>
+  );
+}
+
+/** Notifications (bind `notices` to /notices): a stack under the top bar, newest at the bottom, each leaving on its own. */
 export const Notice = widget(
   {
-    props: z.object({ notice: z.object({ text: z.string(), at: z.number() }).nullable() }),
-    description: "Transient message under the top bar and the filter row; shows whenever /notice changes.",
+    props: z.object({ notices: z.array(noticeShape).nullable() }),
+    description: "Notifications from Shell.notify (battery, covers, pins…): a stack of toasts under the top bar and the filter row; bind `notices` to /notices.",
   },
   ({ props }) => {
-    const [visible, setVisible] = useState(false);
-    useEffect(() => {
-      if (!props.notice) return;
-      setVisible(true);
-      const t = setTimeout(() => setVisible(false), 2800);
-      return () => clearTimeout(t);
-    }, [props.notice?.at]);
-    if (!props.notice) return null;
+    const live = (props.notices ?? []).filter((n) => n.at + n.ttl + 400 > Date.now());
+    if (!live.length) return null;
     return (
       <div
-        className={css({ position: "absolute", top: "60px", left: "50%", zIndex: 3, paddingInline: "3.5", paddingBlock: "2", borderRadius: "full", fontSize: "sm", maxWidth: "80vw", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", transition: "opacity 200ms, transform 200ms", pointerEvents: "none" })}
-        style={{
-          background: "var(--k-pill-dark)",
-          color: "var(--k-pill-dark-fg)",
-          opacity: visible ? 1 : 0,
-          transform: `translate(-50%, ${visible ? 0 : -8}px)`,
-        }}
+        className={css({ position: "absolute", top: "calc(var(--k-bar-h) + var(--k-edge) + var(--k-row) + var(--k-edge))", left: "50%", transform: "translateX(-50%)", zIndex: 3, display: "flex", flexDirection: "column", alignItems: "center", gap: "1.5", pointerEvents: "none" })}
       >
-        {props.notice.text}
+        {live.map((n) => (
+          <Toast key={n.id} n={n} />
+        ))}
       </div>
     );
   },

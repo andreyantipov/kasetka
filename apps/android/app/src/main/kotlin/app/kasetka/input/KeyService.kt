@@ -1,7 +1,11 @@
 package app.kasetka.input
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
@@ -34,8 +38,32 @@ class KeyService : AccessibilityService() {
     /** The app in front now (kasetka included), from window changes. */
     private var front: String? = null
 
+    private val toast by lazy { Toast(this) }
+    private val alerts = BatteryAlerts()
+
+    /** Battery readings: the alerts are worked out always (so nothing repeats), shown only while a game is in front. */
+    private val battery = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+            val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
+            if (level < 0) return
+            val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+            val alert = alerts.next(level * 100 / scale, plugged) ?: return
+            if (!MainActivity.onScreen) toast.show(alert.title, alert.text, alert.icon, alert.tone)
+        }
+    }
+
     override fun onServiceConnected() {
         Log.i("kasetka", "KeyService connected; named system keys: $keys, max Android key code ${KeyEvent.getMaxKeyCode()}")
+        registerReceiver(battery, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    }
+
+    override fun onDestroy() {
+        try {
+            unregisterReceiver(battery)
+        } catch (_: Exception) {
+        }
+        super.onDestroy()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {

@@ -37,7 +37,7 @@ The shell is a kernel plus extensions (docs/extensions.md). Allowed imports, enf
   `config/DeviceConfig`, `input/pad` (a press goes to the top screen only), `input/gestures` (touch → gesture events), `theme.ts` (CSS-variable helpers).
 - `host/` — the kernel, knows no particular extension: `Host` (install with capabilities, library from sources and
   artwork, launches, actions, the `kasetka/*` navigation actions, screens and home), `view.ts` (the state contract
-  layouts bind to: /library, /focus, /menu, /nav, /notice), `Theme`, `loader`, `ui`, pure `shelves.ts`.
+  layouts bind to: /library, /focus, /menu, /nav, /notices, /battery), `battery`, `Theme`, `loader`, `ui`, pure `shelves.ts`.
 - `extensions/<id>/` — built-ins, using `@kasetka/sdk` and `shared/` only: core.ui (bar, menu, primitives),
   core.carousel (default layout), core.android (apps as SD cards), core.roms (consoles: platforms + ROM sources),
   core.covers (covers), core.themes.
