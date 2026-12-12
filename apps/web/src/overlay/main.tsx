@@ -175,6 +175,8 @@ function Overlay() {
         setOpen(false);
         requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true)));
       },
+      // Native: the volume keys changed a level while the menu is open.
+      onLevels: () => setS((x) => ({ ...x, levels: parse<Levels>(api.levels?.(), x.levels) })),
       // Native: the window is gone (by an action here, or AYA again). Ready for next time, panel out.
       onHidden: () => {
         busy.current = false;

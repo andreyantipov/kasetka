@@ -39,6 +39,7 @@ class KeyService : AccessibilityService() {
     private var front: String? = null
 
     private val toast by lazy { Toast(this) }
+    private val volume by lazy { VolumeHud(this) }
     private val alerts = BatteryAlerts()
 
     /** Battery readings: the alerts are worked out always (so nothing repeats), shown only while a game is in front. */
@@ -106,6 +107,21 @@ class KeyService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        // Volume: ours, not Android's panel. Every press and auto-repeat steps; the key never reaches the system.
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) Log.i("kasetka", "volume key ${event.keyCode}")
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    volume.step(if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) 1 else -1)
+                    menu.levelsChanged()
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_VOLUME_MUTE -> {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) volume.toggleMute()
+                return true
+            }
+        }
         // The maker's keys have codes past Android's own (their names aren't always known to KeyEvent).
         val name = keys[event.keyCode]
             ?: if (event.keyCode > KeyEvent.getMaxKeyCode()) KeyEvent.keyCodeToString(event.keyCode) else return false

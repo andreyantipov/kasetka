@@ -149,6 +149,11 @@ class GameMenu(private val service: KeyService) {
      * The one way the menu goes away (every action, B, a tap on the game, AYA again): fade out, hide the window,
      * then do `then`. Safe to call twice — only the first counts.
      */
+    /** Volume or brightness changed from outside (the volume keys): the open menu's sliders follow. */
+    fun levelsChanged() {
+        if (showing) web?.evaluateJavascript("window.kasetka?.onLevels?.()", null)
+    }
+
     fun dismiss(then: () -> Unit) {
         if (!showing) return
         showing = false

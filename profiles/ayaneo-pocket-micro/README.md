@@ -124,6 +124,13 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   Measure with logcat `BufferQueueProducer: [app.kasetka/...MainActivity] ... fps=` while stepping — and only
   when kasetka is in front (check topResumedActivity first: key presses go to whatever app is in front).
 
+- Volume is kasetka's, not Android's panel: KeyService takes the volume keys (press and auto-repeat), steps the
+  media volume itself without system UI, and shows a small card at the top centre — Phosphor speaker icon (vector
+  drawables from the same icon set as the web UI), a bar that glides to the level, the number — fading after
+  1.4 s. The in-game menu's slider follows. Without the service running, the keys fall back to Android.
+  Unverified yet: whether volume keys injected with `input keyevent` reach the service (the first injected test
+  still showed Android's panel); check with a physical press.
+
 ## Working on this device
 
 - The user holds and uses the device. Don't launch games or apps on it to test (agents included); install the
