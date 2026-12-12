@@ -6,6 +6,10 @@ export type Button =
   | "start" | "select"
   | "up" | "down" | "left" | "right";
 
+/** A shoulder held down rather than tapped (Hold in @kasetka/sdk). */
+export type Hold = "l1Hold" | "r1Hold" | "l2Hold" | "r2Hold";
+export type Press = Button | Hold;
+
 export interface PadEvent {
   type: "button";
   button: Button;
@@ -13,7 +17,7 @@ export interface PadEvent {
 }
 
 /** Returns false to pass the press to the screen below (e.g. a menu that is closing). */
-type Listener = (button: Button) => void | false;
+type Listener = (button: Press) => void | false;
 
 /** A stack: the most recently added listener (the top screen, e.g. an open menu) gets presses first. */
 const listeners: Listener[] = [];
@@ -27,7 +31,7 @@ export function onPress(listener: Listener): () => void {
 }
 
 /** Presses a button as if on the gamepad (e.g. tapping a hint that shows it). */
-export function press(button: Button): void {
+export function press(button: Press): void {
   // Announced to anything drawing buttons (hint icons animate the press); see PRESS_EVENT in @kasetka/sdk.
   window.dispatchEvent(new CustomEvent("kasetka:press", { detail: button }));
   for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i](button) !== false) return;
@@ -42,6 +46,8 @@ const keyboard: Record<string, Button> = {
   Escape: "b",
   q: "l1",
   e: "r1",
+  "1": "l2",
+  "3": "r2",
   x: "x",
   y: "y",
   m: "start",
@@ -49,13 +55,41 @@ const keyboard: Record<string, Button> = {
   r: "select",
 };
 
+/** How long a shoulder must stay down to count as held. */
+export const HOLD_MS = 450;
+const shoulders = new Set<Button>(["l1", "r1", "l2", "r2"]);
+const down = new Map<Button, { timer: ReturnType<typeof setTimeout>; held: boolean }>();
+
+/**
+ * A button went down or up. Most buttons act on the way down; a shoulder waits: released before HOLD_MS it is a tap
+ * (`r1`), kept down it is a hold (`r1Hold`, sent at HOLD_MS, and the release then does nothing).
+ */
+export function pad(button: Button, pressed: boolean): void {
+  if (!shoulders.has(button)) {
+    if (pressed) press(button);
+    return;
+  }
+  const state = down.get(button);
+  if (pressed) {
+    if (state) return; // key repeat
+    const s = { held: false, timer: setTimeout(() => {
+      s.held = true;
+      press(`${button}Hold` as Hold);
+    }, HOLD_MS) };
+    down.set(button, s);
+    return;
+  }
+  if (!state) return;
+  clearTimeout(state.timer);
+  down.delete(button);
+  if (!state.held) press(button);
+}
+
 /** Called by the Android shell (GamepadForwarder.kt) and, in a browser, by the keyboard. */
 export function installPad(): void {
   window.kasetka = {
     ...window.kasetka,
-    onPad: (event: PadEvent) => {
-      if (event.pressed) press(event.button);
-    },
+    onPad: (event: PadEvent) => pad(event.button, event.pressed),
     onBack: () => press("b"),
     // A handheld button (AYA) pressed in any app brought kasetka to the front: open its menu, like Start.
     onSystemKey: () => press("start"),
@@ -64,7 +98,11 @@ export function installPad(): void {
     const button = keyboard[e.key];
     if (!button || e.repeat) return;
     e.preventDefault();
-    press(button);
+    pad(button, true);
+  });
+  window.addEventListener("keyup", (e) => {
+    const button = keyboard[e.key];
+    if (button) pad(button, false);
   });
 }
 

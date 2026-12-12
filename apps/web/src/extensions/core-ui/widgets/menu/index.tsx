@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { button, gesture, Logo, widget } from "@kasetka/sdk";
+import { button, gesture, hold, Logo, widget } from "@kasetka/sdk";
 import { watchGestures } from "../../../../shared/input/gestures";
 import { useEffect, useRef, useState } from "react";
 import { css } from "styled-system/css";
@@ -11,7 +11,7 @@ export const Overlay = widget(
   {
     props: z.object({ dim: z.number().nullable() }),
     slots: ["default"],
-    events: [...button.options, ...gesture.options, "dismiss"],
+    events: [...button.options, ...hold.options, ...gesture.options, "dismiss"],
     description:
       "Root for screens opened over home (menus, dialogs). Receives every gamepad button and gesture as an event while open; tapping outside emits `dismiss`.",
   },

@@ -42,13 +42,13 @@
           }
         },
         "l1": {
-          "action": "kasetka/stepShelf",
+          "action": "kasetka/stepFilter",
           "params": {
             "delta": -1
           }
         },
         "r1": {
-          "action": "kasetka/stepShelf",
+          "action": "kasetka/stepFilter",
           "params": {
             "delta": 1
           }
@@ -101,6 +101,30 @@
         },
         "r2": {
           "action": "kasetka/stepFilter",
+          "params": {
+            "delta": 1
+          }
+        },
+        "l1Hold": {
+          "action": "kasetka/stepShelf",
+          "params": {
+            "delta": -1
+          }
+        },
+        "l2Hold": {
+          "action": "kasetka/stepShelf",
+          "params": {
+            "delta": -1
+          }
+        },
+        "r1Hold": {
+          "action": "kasetka/stepShelf",
+          "params": {
+            "delta": 1
+          }
+        },
+        "r2Hold": {
+          "action": "kasetka/stepShelf",
           "params": {
             "delta": 1
           }

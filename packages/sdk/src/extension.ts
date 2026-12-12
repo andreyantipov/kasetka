@@ -16,6 +16,11 @@ export type Button = "a" | "b" | "x" | "y" | "l1" | "r1" | "l2" | "r2" | "start"
  * element it started on owns that direction (a carousel owns horizontal drags, a scrolling grid vertical ones).
  * (No top-edge pull: in full screen Android keeps the top edge for its own shade.)
  */
+/**
+ * A shoulder button held down (~0.45 s) rather than tapped. A shoulder's tap is sent on release, so the two never
+ * both fire: bind `r1` and `r1Hold` to different things (e.g. sub-category and category).
+ */
+export type Hold = "l1Hold" | "r1Hold" | "l2Hold" | "r2Hold";
 export type Gesture = "swipeLeft" | "swipeRight" | "swipeUp" | "swipeDown" | "longPress";
 
 /** A UI building block specs can use by name: props schema + description (what spec authors and agents see) + component. */
@@ -87,7 +92,7 @@ export interface Extension {
   /** Registered as "<id>/<name>", and as "<name>" too when no other extension took it. */
   actions?: Record<string, Action<any>>;
   /** Default button/gesture → action bindings on the home screen (any layout), applied where its spec leaves one free. */
-  bindings?: Partial<Record<Button | Gesture, { action: string; params?: Record<string, unknown> }>>;
+  bindings?: Partial<Record<Button | Hold | Gesture, { action: string; params?: Record<string, unknown> }>>;
   /** Platforms by id ("gba", "android"): names and the media their items are drawn as. */
   platforms?: Record<string, Platform>;
   /** Cover providers. */

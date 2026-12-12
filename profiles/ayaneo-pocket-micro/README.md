@@ -85,6 +85,10 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   tone (info, good, warn, critical) and leaving by itself; a critical one has a red edge and stays 6 s.
 - The clock is 24-hour as 00:57, not 24:57 (hourCycle h23; hour12:false gives 24 here).
 
+- Shoulders: a tap (L1/R1, L2/R2) steps the sub-category (the filter row), a hold of ~0.45 s steps the category
+  (Games / Apps / System). Switching categories on every tap was too jumpy. A shoulder's tap is sent on release,
+  so tap and hold never both fire.
+
 ## Working on this device
 
 - The user holds and uses the device. Don't launch games or apps on it to test (agents included); install the

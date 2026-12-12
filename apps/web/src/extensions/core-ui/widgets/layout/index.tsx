@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { css } from "styled-system/css";
 import { z } from "zod";
-import { button, gesture, widget } from "@kasetka/sdk";
+import { button, gesture, hold, widget } from "@kasetka/sdk";
 import { watchGestures } from "../../../../shared/input/gestures";
 import { onPress } from "../../../../shared/input/pad";
 
@@ -25,9 +25,9 @@ export const Screen = widget(
       padding: z.string().nullable(),
     }),
     slots: ["default"],
-    events: [...button.options, ...gesture.options],
+    events: [...button.options, ...hold.options, ...gesture.options],
     description:
-      "Full-screen root with the theme background (theme.json: bg, dot, dot-gap). Receives every gamepad button and touch gesture (swipeLeft/Right/Up/Down, longPress) as an event of the same name; bind them with `on` to actions.",
+      "Full-screen root with the theme background (theme.json: bg, dot, dot-gap). Receives every gamepad button, shoulder hold (l1Hold…r2Hold) and touch gesture (swipeLeft/Right/Up/Down, longPress) as an event of the same name; bind them with `on` to actions.",
   },
   ({ props, children, emit }) => {
     const root = useRef<HTMLDivElement>(null);

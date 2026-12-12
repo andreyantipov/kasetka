@@ -1,6 +1,6 @@
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { z } from "zod";
-import type { Button, Gesture } from "./extension";
+import type { Button, Gesture, Hold } from "./extension";
 
 /**
  * Small UI primitives every layout needs, styled only with theme variables (--k-*), so extensions look native
@@ -9,6 +9,7 @@ import type { Button, Gesture } from "./extension";
 
 /** Controller buttons as spec values. */
 export const button = z.enum(["a", "b", "x", "y", "l1", "r1", "l2", "r2", "start", "select", "up", "down", "left", "right"]) satisfies z.ZodType<Button>;
+export const hold = z.enum(["l1Hold", "r1Hold", "l2Hold", "r2Hold"]) satisfies z.ZodType<Hold>;
 export const gesture = z.enum(["swipeLeft", "swipeRight", "swipeUp", "swipeDown", "longPress"]) satisfies z.ZodType<Gesture>;
 export const tone = z.enum(["light", "dark"]);
 export type Tone = z.infer<typeof tone>;
