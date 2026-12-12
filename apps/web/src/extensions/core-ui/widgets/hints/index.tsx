@@ -6,7 +6,7 @@ import { press } from "../../../../shared/input/pad";
 export const Pill = widget(
   {
     props: z.object({ text: z.string(), button: button.nullable(), tone, size: z.enum(["sm", "md"]).nullable(), maxWidth: z.string().nullable().optional(), note: z.string().nullable().optional() }),
-    description: "Rounded label, optionally led by a controller-button badge; tapping it presses that button. Use for titles and hints; text past `maxWidth` (CSS length) ends in an ellipsis. `note` (e.g. bound to /library/current/item/verb) shows before the text with a live dot — what A will do, like Resume.",
+    description: "Rounded label, optionally led by a controller-button badge; tapping it presses that button. Use for titles and hints; text past `maxWidth` (CSS length) ends in an ellipsis. `note` (e.g. bound to /library/current/item/verb) shows before the text in the same type, quieter — what the button will do, like Resume.",
   },
   ({ props }) => (props.text ? <PillView {...props} maxWidth={props.maxWidth ?? undefined} note={props.note ?? undefined} onClick={props.button ? () => press(props.button!) : undefined} /> : null),
 );

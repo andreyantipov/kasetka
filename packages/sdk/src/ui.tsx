@@ -130,12 +130,8 @@ export function Pill(props: { text: ReactNode; button?: Button | null; tone: Ton
       }}
     >
       {props.button && <Badge button={props.button} tone={props.tone} />}
-      {props.note && (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3em", fontSize: "0.7em", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", opacity: 0.75 }}>
-          <span style={{ width: "0.55em", height: "0.55em", borderRadius: 999, background: "#3fb950", boxShadow: "0 0 0 2px rgba(63,185,80,0.25)" }} />
-          {props.note}
-        </span>
-      )}
+      {/* What A does, in the same type as the title, only quieter: "Ⓐ Resume Fallout 2". */}
+      {props.note && <span style={{ opacity: 0.55 }}>{props.note}</span>}
       <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{props.text}</span>
     </span>
   );
