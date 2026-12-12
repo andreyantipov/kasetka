@@ -16,6 +16,9 @@ changing the UI for this device; add to it when a decision is made. (No personal
   Android's own 310); kasetka's `KeyService` takes them in every app.
 - Stock UI that kasetka replaces: `com.ayaneo.home` and `com.ayaneo.gamelauncher` (disabled by the profile),
   `com.ayaneo.gamewindow` (the AYA-button overlay; it re-enabled its service at boot, so it is disabled too).
+  The gamepad is a USB device on the internal port, which boots as a device port; gamewindow switched it to host
+  at boot (`echo 1 > /sys/devices/platform/soc/soc:extcon_usb/manual_switch`). With gamewindow disabled the pad
+  was gone after a reboot (found 2026-12-12), so the `kasetka-shell` module's service.sh does it now (module v2).
 
 ## kasetka's mode here
 

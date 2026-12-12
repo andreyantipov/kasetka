@@ -1,5 +1,8 @@
 #!/system/bin/sh
 # After boot: three-button navigation (no gestures at all; its bar is hidden by qemu.hw.mainkeys) and no shade.
+# The built-in gamepad sits on the USB port, which boots as a device port: switch it to host so the pad appears.
+# AYANEO's overlay (com.ayaneo.gamewindow) did this at boot; it is disabled here, so the module does it.
+echo 1 > /sys/devices/platform/soc/soc:extcon_usb/manual_switch
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 2; done
 sleep 5
 cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton
