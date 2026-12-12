@@ -53,14 +53,28 @@ class KeyService : AccessibilityService() {
         }
     }
 
+    /**
+     * Shows a toast over whatever is on screen, for checking the look without a game or a real battery:
+     * `adb shell am broadcast -a app.kasetka.TOAST --es title … --es text … --es tone warn`. Only senders holding
+     * DUMP (adb's shell does, apps do not) get through.
+     */
+    private val probe = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val tone = runCatching { Toast.Tone.valueOf((intent.getStringExtra("tone") ?: "info").uppercase()) }.getOrDefault(Toast.Tone.INFO)
+            toast.show(intent.getStringExtra("title") ?: "kasetka", intent.getStringExtra("text") ?: "", intent.getStringExtra("icon") ?: "!", tone)
+        }
+    }
+
     override fun onServiceConnected() {
         Log.i("kasetka", "KeyService connected; named system keys: $keys, max Android key code ${KeyEvent.getMaxKeyCode()}")
         registerReceiver(battery, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        registerReceiver(probe, IntentFilter("app.kasetka.TOAST"), android.Manifest.permission.DUMP, null, Context.RECEIVER_EXPORTED)
     }
 
     override fun onDestroy() {
         try {
             unregisterReceiver(battery)
+            unregisterReceiver(probe)
         } catch (_: Exception) {
         }
         super.onDestroy()

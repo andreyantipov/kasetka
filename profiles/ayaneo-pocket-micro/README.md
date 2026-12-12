@@ -79,7 +79,8 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   own warnings never show here (notification alerts are disabled), so kasetka gives them: the launcher as toasts
   under the filter row while it is on screen, KeyService as the same toast drawn over the game otherwise — never
   both (MainActivity.onScreen decides). Test with `dumpsys battery unplug; dumpsys battery set level 4`, then
-  `dumpsys battery reset`.
+  `dumpsys battery reset`. The over-game toast alone, without a game: `am broadcast -a app.kasetka.TOAST --es title
+  … --es text … --es tone critical` (accepted only from adb's shell).
 - Notifications in general are one component (core-ui Notice, bound to /notices): up to three stacked, each with a
   tone (info, good, warn, critical) and leaving by itself; a critical one has a red edge and stays 6 s.
 - The clock is 24-hour as 00:57, not 24:57 (hourCycle h23; hour12:false gives 24 here).
