@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, Ref } from "react";
 import type { Button } from "./extension";
 import { glyph } from "./ui";
 import { type NoticeToneName, toneColor } from "./tokens";
@@ -14,13 +14,16 @@ const ellipsis: CSSProperties = { overflow: "hidden", textOverflow: "ellipsis", 
 /**
  * A panel: menus, the in-game menu, sheets. `glass` blurs what is behind it (in the launcher); `solid` is for
  * when there is nothing to blur or it is blurred already (the in-game menu, over the natively blurred game).
+ * Make the Surface itself the element that animates (data-panel), never a wrapper around it: an ancestor with
+ * opacity cuts the blur off in older WebViews (Chrome 114 on the Pocket Micro), while desktop Chrome still blurs.
  */
-export function Surface(props: { variant?: "glass" | "solid"; radius?: "md" | "lg" | "none"; style?: CSSProperties; className?: string; children?: ReactNode } & Record<`data-${string}`, unknown>) {
-  const { variant = "glass", radius = "lg", style, className, children, ...data } = props;
+export function Surface(props: { ref?: Ref<HTMLDivElement>; variant?: "glass" | "solid"; radius?: "md" | "lg" | "none"; style?: CSSProperties; className?: string; children?: ReactNode } & Record<`data-${string}`, unknown>) {
+  const { ref, variant = "glass", radius = "lg", style, className, children, ...data } = props;
   const glass = variant === "glass";
   return (
     <div
       {...data}
+      ref={ref}
       className={className}
       style={{
         borderRadius: radius === "none" ? 0 : `var(--k-radius-${radius})`,

@@ -66,19 +66,22 @@ export const Menu = widget(
     }, [index]);
     let n = 0;
     return (
-      <div
+      // The glass is the animated panel itself: a wrapper that fades would cut the blur off in older WebViews.
+      <Surface
         ref={panel}
+        variant="glass"
         data-panel
         data-gesture-owner="y"
-        className={css({ position: "absolute", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", scrollbarWidth: "none", borderRadius: "lg" })}
+        className={css({ position: "absolute", minWidth: "260px", maxWidth: "min(420px, 90vw)", maxHeight: "calc(100vh - 44px)", overflowY: "auto", scrollbarWidth: "none" })}
         style={{
           ...(props.placement === "center"
             ? { top: "50%", left: "50%", transform: "translate(-50%, -50%)", transformOrigin: "center" }
             : { top: "26px", left: "4px", transformOrigin: "top left" }),
           touchAction: "pan-y",
+          padding: "var(--k-space-sm)",
+          fontSize: "var(--k-text-title)",
         }}
       >
-        <Surface variant="glass" style={{ padding: "var(--k-space-sm)", fontSize: "var(--k-text-title)" }}>
         <div className={css({ display: "flex", alignItems: "center", gap: "2", paddingInline: "2.5", paddingBlock: "1.5", fontWeight: "bold" })}>
           {props.title ? (
             <span className={css({ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" })}>{props.title}</span>
@@ -113,8 +116,7 @@ export const Menu = widget(
             })}
           </div>
         ))}
-        </Surface>
-      </div>
+      </Surface>
     );
   },
 );
