@@ -107,7 +107,7 @@ export function Badge({ button, tone }: { button: Button; tone: Tone }) {
 
 /** Rounded label, optionally led by a button badge. Long text is cut with an ellipsis at `maxWidth`. */
 /** `onClick` makes it a touch target (e.g. a hint that presses its button). */
-export function Pill(props: { text: ReactNode; button?: Button | null; tone: Tone; size?: "sm" | "md" | null; maxWidth?: string; onClick?: () => void }) {
+export function Pill(props: { text: ReactNode; button?: Button | null; tone: Tone; size?: "sm" | "md" | null; maxWidth?: string; note?: string | null; onClick?: () => void }) {
   const c = toneColors[props.tone];
   const md = props.size === "md";
   return (
@@ -130,6 +130,12 @@ export function Pill(props: { text: ReactNode; button?: Button | null; tone: Ton
       }}
     >
       {props.button && <Badge button={props.button} tone={props.tone} />}
+      {props.note && (
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3em", fontSize: "0.7em", fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", opacity: 0.75 }}>
+          <span style={{ width: "0.55em", height: "0.55em", borderRadius: 999, background: "#3fb950", boxShadow: "0 0 0 2px rgba(63,185,80,0.25)" }} />
+          {props.note}
+        </span>
+      )}
       <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{props.text}</span>
     </span>
   );

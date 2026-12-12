@@ -214,7 +214,10 @@
         "button": "a",
         "tone": "light",
         "size": "md",
-        "maxWidth": "55vw"
+        "maxWidth": "55vw",
+        "note": {
+          "$state": "/library/current/item/verb"
+        }
       }
     },
     "filters": {

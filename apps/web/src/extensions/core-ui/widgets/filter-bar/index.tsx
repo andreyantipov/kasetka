@@ -1,6 +1,6 @@
 import { useBoundProp } from "@json-render/react";
 import { useCallback, useRef } from "react";
-import { pop, shake, useCue, useHold } from "../../../../shared/feedback-hooks";
+import { pop, shake, useCue } from "../../../../shared/feedback-hooks";
 import { type Button, button, type Direction, DpadIcon, Hint, widget } from "@kasetka/sdk";
 import { css } from "styled-system/css";
 import { z } from "zod";
@@ -20,11 +20,6 @@ export const FilterBar = widget(
   ({ props, bindings }) => {
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     const row = useRef<HTMLDivElement>(null);
-    // A shoulder just went down: ring the chip a tap would move to (the tap itself lands on release).
-    const hold = useHold();
-    const at = Math.max(0, props.filters.findIndex((f) => f.id === (value ?? "")));
-    const n = props.filters.length;
-    const next = hold?.phase === "start" && n > 1 ? props.filters[(((at + hold.dir) % n) + n) % n].id : null;
     useCue(
       useCallback((c) => {
         if (c.cue === "filter") {
@@ -56,7 +51,6 @@ export const FilterBar = widget(
               className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "var(--k-row)", border: "none", outline: "none", borderRadius: "full", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms, box-shadow 120ms" })}
               style={{
                 ...(active ? { background: "var(--k-pill-dark)", color: "var(--k-pill-dark-fg)", fontWeight: 700 } : { background: "var(--k-pill)", color: "var(--k-muted)" }),
-                boxShadow: f.id === next ? "inset 0 0 0 1.5px var(--k-accent)" : "none",
               }}
             >
               {f.title}

@@ -34,6 +34,7 @@ const itemView = (item: Item): ItemView => ({
   icon: item.kind === "rom" ? "" : (item.icon ?? ""),
   cover: item.cover ?? "",
   marks: [...marks].flatMap(([mark, ids]) => (ids.has(itemId(item)) ? [mark] : [])),
+  verb: [...marks].map(([mark, ids]) => (ids.has(itemId(item)) ? markStyles[mark]?.verb : undefined)).find((v): v is string => !!v) ?? "",
 });
 
 const markStyles: Record<string, MarkStyle> = {};

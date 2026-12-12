@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { markLook, type Placed, rowChange, shellLook } from "./row";
 
-const item = (id: string, marks: string[] = []) => ({ id, label: id, kind: "rom", platform: "gb", icon: "", cover: "", marks });
+const item = (id: string, marks: string[] = []) => ({ id, label: id, kind: "rom", platform: "gb", icon: "", cover: "", marks, verb: "" });
 const placed = (...ids: string[]): Placed[] => ids.map((id, i) => ({ item: item(id), x: i * 2, offset: i }));
 
 describe("shell finish", () => {
@@ -46,5 +46,12 @@ describe("row change", () => {
 
   it("browsing (same items) moves nothing out", () => {
     expect(rowChange(placed("a", "b"), [item("a"), item("b")]).leaving).toEqual([]);
+  });
+});
+
+describe("mark looks", () => {
+  it("a glow is its own look, not also a badge", () => {
+    const look = markLook({ marks: ["▶", "★"] }, { "▶": { glow: "#3fb950" }, "★": { finish: "gold" } });
+    expect(look).toEqual({ finish: "gold", badges: [], glow: "#3fb950" });
   });
 });

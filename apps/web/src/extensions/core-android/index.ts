@@ -17,7 +17,7 @@ export default defineExtension({
           const running = yield* apps.running;
           const pkgs = new Set(running.map((r) => r.package));
           // Marks go on what was started (a ROM in its emulator) and on the app itself.
-          yield* (yield* Library).mark("▶", [...running.map((r) => r.item), ...running.map((r) => `app:${r.package}`)], { badge: true, filter: "Running" });
+          yield* (yield* Library).mark("▶", [...running.map((r) => r.item), ...running.map((r) => `app:${r.package}`)], { badge: false, glow: "#3fb950", verb: "Resume", filter: "Running" });
           return (yield* apps.list)
             .filter((a) => pkgs.has(a.package))
             .map((a): Item => ({ kind: "app", title: a.label, package: a.package, icon: a.icon, platform: "android" }));
