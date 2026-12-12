@@ -28,12 +28,11 @@ export function shellLook(color: string, roughness: number, finish: Finish | und
 }
 
 /** The finish an item gets from its marks (the first mark with one), and the marks drawn as badges. */
-export function markLook(item: Pick<ItemView, "marks">, styles: Readonly<Record<string, MarkStyle>>): { finish?: Finish; badges: string[]; glow?: string } {
+export function markLook(item: Pick<ItemView, "marks">, styles: Readonly<Record<string, MarkStyle>>): { finish?: Finish; badges: string[] } {
   return {
     finish: item.marks.map((k) => styles[k]?.finish).find((f): f is Finish => Boolean(f)),
-    // A mark with its own look (a finish, a glow) is not also a badge unless it asks to be.
-    badges: item.marks.filter((k) => styles[k]?.badge ?? !(styles[k]?.finish || styles[k]?.glow)),
-    glow: item.marks.map((k) => styles[k]?.glow).find((g): g is string => Boolean(g)),
+    // A mark with its own look (a finish) is not also a badge unless it asks to be.
+    badges: item.marks.filter((k) => styles[k]?.badge ?? !styles[k]?.finish),
   };
 }
 

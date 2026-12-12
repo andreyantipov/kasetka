@@ -132,7 +132,7 @@ const CoverGrid = widget(
       ),
       columns: z.number(),
       /** Bind to /library/marks: a finish (gold…) frames the tile in that metal. */
-      marks: z.record(z.string(), z.object({ badge: z.boolean().optional(), finish: z.string().optional(), glow: z.string().optional() })).nullable().optional(),
+      marks: z.record(z.string(), z.object({ badge: z.boolean().optional(), finish: z.string().optional() })).nullable().optional(),
       /** Bind to /library/current/id and /focus/filter: a change replays the arrival animation. */
       group: z.string().nullable().optional(),
       filter: z.string().nullable().optional(),
@@ -176,7 +176,7 @@ const CoverGrid = widget(
               item={item}
               tag={props.platforms[item.platform]?.short ?? ""}
               finish={item.marks.map((k) => props.marks?.[k]?.finish).find(Boolean)}
-              badges={item.marks.filter((k) => props.marks?.[k]?.badge ?? !(props.marks?.[k]?.finish || props.marks?.[k]?.glow))}
+              badges={item.marks.filter((k) => props.marks?.[k]?.badge ?? !props.marks?.[k]?.finish)}
               selected={i === selected}
               onClick={() =>
                 i === selected ? emit("activate") : setSelected(i)

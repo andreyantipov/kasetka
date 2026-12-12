@@ -109,8 +109,9 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   No permanent L/R hints in the top bar (removed earlier on purpose).
 
 - An open app is shown the same way on every kind of media, not drawn onto each label (a ▶ badge on the label
-  looked bad and had to fit every shape): a soft green halo behind the card that breathes slowly, and the title
-  pill says what A will do — "● RESUME Fallout 2". Data: MarkStyle.glow and MarkStyle.verb on the ▶ mark.
+  looked bad and had to fit every shape): the title pill says what A will do — "● RESUME Fallout 2" — and the
+  Running filter lists them. Data: MarkStyle.verb on the ▶ mark. (A green halo behind the card was tried and
+  dropped: a muddy blob, worse with gold finishes, and it lagged behind a moving card.)
 - Holding a shoulder shows only the category bar filling; it no longer rings the next filter chip first (that
   read as "about to switch the sub-category" while the intent was the category).
 

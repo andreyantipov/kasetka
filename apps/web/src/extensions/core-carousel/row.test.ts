@@ -50,8 +50,8 @@ describe("row change", () => {
 });
 
 describe("mark looks", () => {
-  it("a glow is its own look, not also a badge", () => {
-    const look = markLook({ marks: ["▶", "★"] }, { "▶": { glow: "#3fb950" }, "★": { finish: "gold" } });
-    expect(look).toEqual({ finish: "gold", badges: [], glow: "#3fb950" });
+  it("a mark shown as a verb only (badge: false) is not drawn on the item", () => {
+    const look = markLook({ marks: ["▶", "★"] }, { "▶": { badge: false, verb: "Resume" }, "★": { finish: "gold" } });
+    expect(look).toEqual({ finish: "gold", badges: [] });
   });
 });

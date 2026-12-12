@@ -27,7 +27,7 @@ export const Carousel = widget(
       group: z.string().nullable().optional(),
       filter: z.string().nullable().optional(),
       /** Bind to /library/marks: how marked items look (e.g. favorites as gold cartridges). */
-      marks: z.record(z.string(), z.object({ badge: z.boolean().optional(), finish: z.enum(["gold", "silver", "clear"]).optional(), glow: z.string().optional() })).nullable().optional(),
+      marks: z.record(z.string(), z.object({ badge: z.boolean().optional(), finish: z.enum(["gold", "silver", "clear"]).optional() })).nullable().optional(),
     }),
     events: ["activate"],
     description:

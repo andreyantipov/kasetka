@@ -72,11 +72,6 @@ export interface MarkStyle {
   finish?: "gold" | "silver" | "clear";
   /** Also offer a filter chip with this title, listing only the marked items (e.g. "Running"). */
   filter?: string;
-  /**
-   * A light under the item, the same for every kind of media (layouts with a floor draw it there): a colour, e.g.
-   * "#3fb950" for a running app. Pulses gently.
-   */
-  glow?: string;
   /** What A does to a marked item, shown with its title (ItemView.verb), e.g. "Resume". */
   verb?: string;
 }

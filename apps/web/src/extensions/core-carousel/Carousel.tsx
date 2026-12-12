@@ -235,8 +235,7 @@ export function Carousel(props: CarouselProps) {
 function Card(
   props: CarouselProps & { item: ItemView; index: number; drag: Drag; x: number; offset: number; media: Media; body: THREE.BufferGeometry; tag: string; leaving?: boolean; onGone?: () => void; arriveUntil: number },
 ) {
-  const { finish, badges, glow } = markLook(props.item, props.markStyles);
-  const light = useRef<THREE.Mesh>(null);
+  const { finish, badges } = markLook(props.item, props.markStyles);
   const studio = useStudio();
   const group = useRef<THREE.Group>(null);
   // Arrive from above, neighbours one after another outward from the focus; leave downwards the same way.
@@ -301,12 +300,6 @@ function Card(
     g.rotation.z += (target.rz - g.rotation.z) * k;
     g.scale.setScalar(g.scale.x + (target.s - g.scale.x) * k);
     if (shadow.current) shadow.current.position.x = g.position.x;
-    if (light.current) {
-      // A halo behind the card: it follows the card, a little behind it, and breathes slowly ("on", not "look here").
-      light.current.position.set(g.position.x, g.position.y, g.position.z - 0.35);
-      (light.current.material as THREE.MeshBasicMaterial).opacity = props.leaving ? 0 : (focused ? 0.5 : 0.32) + 0.14 * Math.sin(performance.now() / 700);
-      light.current.scale.setScalar(g.scale.x);
-    }
 
     // Showing off: after a moment in focus the item moves on its own, each kind of media in its own way.
     const step = Math.min(dt, 0.05);
@@ -371,12 +364,6 @@ function Card(
         </mesh>
         </group>
       </group>
-      {glow && (
-        <mesh ref={light} position={[props.x, 0, -props.sideDepth - 0.35]}>
-          <planeGeometry args={[m.width * 2.1, m.height * 1.7]} />
-          <meshBasicMaterial map={glowTexture()} color={glow} transparent opacity={0.6} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-        </mesh>
-      )}
       {props.shadow > 0 && (
         <mesh ref={shadow} visible={!props.leaving} position={[props.x, -m.height * 0.62, -0.2]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[m.width * 0.5, 32]} />
@@ -385,23 +372,6 @@ function Card(
       )}
     </>
   );
-}
-
-/** A soft round light (white centre fading out), tinted by the material colour; made once. */
-let glowTex: THREE.Texture | undefined;
-function glowTexture(): THREE.Texture {
-  if (glowTex) return glowTex;
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const g = c.getContext("2d")!;
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  r.addColorStop(0, "rgba(255,255,255,1)");
-  r.addColorStop(0.35, "rgba(255,255,255,0.55)");
-  r.addColorStop(1, "rgba(255,255,255,0)");
-  g.fillStyle = r;
-  g.fillRect(0, 0, 128, 128);
-  glowTex = new THREE.CanvasTexture(c);
-  return glowTex;
 }
 
 /** A media body: a rounded rectangle, optionally with a cut top-right corner or stepped-in shoulders, extruded and bevelled. */
