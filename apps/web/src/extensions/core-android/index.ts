@@ -28,7 +28,7 @@ export default defineExtension({
   platforms: {
     android: {
       title: "Android",
-      short: "APP",
+      short: "Android",
       media: {
         width: 1.08,
         height: 1.42,

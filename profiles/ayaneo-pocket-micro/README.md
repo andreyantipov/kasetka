@@ -141,6 +141,12 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - The two bottom AYA buttons both report the same key code (754, AYA_B in the keylayout) — so far they cannot be
   told apart; to be confirmed by pressing only the right one.
 
+- Android apps are tagged "Android" (was "APP") in filters and on their cards.
+- "Running" is exact here (kasetka has REAL_GET_TASKS as a system app): a task whose process is gone is not
+  running. Fallout 2 (the CE fork) left in the background gets killed by Android for excessive CPU use
+  (`dumpsys activity exit-info`: reason 9 EXCESSIVE RESOURCE USAGE, subreason 7 EXCESSIVE CPU) — its game loop
+  keeps running while paused; the fix belongs in the fork (sleep while in the background), not in kasetka.
+
 ## Working on this device
 
 - The user holds and uses the device. Don't launch games or apps on it to test (agents included); install the
