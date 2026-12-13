@@ -63,7 +63,7 @@ function GameCard(p: { api: string; g: Game; focused: boolean; owned: boolean; p
         <Cover api={p.api} g={p.g} size={CARD_W} />
         {p.owned && (
           <span style={{ position: "absolute", right: 4, top: 4 }}>
-            <Badge tone="accent">In Games</Badge>
+            <Badge tone="accent">Installed</Badge>
           </span>
         )}
       </div>
@@ -128,7 +128,7 @@ function Hero(p: { api: string; g: Game; focused: boolean; owned: boolean; platf
           </div>
           <div style={{ lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.summary}</div>
           <div style={{ display: "flex", gap: 6, marginTop: "auto" }}>
-            {p.owned ? <Badge tone="accent">In Games</Badge> : <Badge tone="accent">Free</Badge>}
+            {p.owned ? <Badge tone="accent">Installed</Badge> : <Badge tone="accent">Free</Badge>}
             {g.genres.map((x) => (
               <Badge key={x}>{p.genres[x] ?? x}</Badge>
             ))}
@@ -156,7 +156,7 @@ function GamePage(p: { api: string; g: Game; owned: boolean; downloading: boolea
     ["Size", sizeOf(g.size)],
     ["License", g.license],
   ];
-  const label = p.downloading ? "Downloading…" : p.owned ? "In Games" : "Get · Free";
+  const label = p.downloading ? "Downloading…" : p.owned ? "Installed" : "Get · Free";
   return (
     <div style={{ display: "flex", gap: "var(--k-space-lg)", padding: "var(--k-space-lg) var(--k-edge)" }}>
       <Cover api={p.api} g={g} size={168} />
@@ -280,7 +280,7 @@ export const Storefront = widget(
     } else if (ui.view === "game") {
       const g = gameById(front, results?.games ?? [], ui.game);
       body = g ? <GamePage api={api} g={g} owned={owns(owned, g)} downloading={props.downloading === g.id} platforms={platforms} genres={genres} onGet={() => tap({})} /> : null;
-      hints = [["a", g && owns(owned, g) ? "Open Games" : "Get"], ["b", "Back"]];
+      hints = [["a", g && owns(owned, g) ? "Open in Games" : "Get"], ["b", "Back"]];
     } else if (ui.view === "search") {
       const found = results?.query === ui.query ? results.games : [];
       body = (
