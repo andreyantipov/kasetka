@@ -234,6 +234,65 @@ export function HintFooter(p: { left?: ReadonlyArray<readonly [Button, ReactNode
 }
 export const HINT_FOOTER_SPACE = "calc(var(--k-row) + 2 * var(--k-edge))";
 
+/**
+ * A chip in the row under the bar (Search, All, a platform or genre), the same in every module: `active` is the one
+ * chosen (dark), `focused` has the gamepad's focus (focusRing). The row itself is CHIP_ROW: fixed under the bar.
+ */
+export function Chip(p: { active?: boolean; focused?: boolean; icon?: ReactNode; count?: number; onClick?: () => void; children: ReactNode } & Record<`data-${string}`, unknown>) {
+  const { active, focused, icon, count, onClick, children, ...data } = p;
+  return (
+    <button
+      type="button"
+      {...data}
+      data-active={active || undefined}
+      data-focused={focused || undefined}
+      onClick={onClick}
+      style={{
+        flex: "none",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 6,
+        height: "var(--k-row)",
+        paddingInline: 10,
+        border: "none",
+        borderRadius: 999,
+        fontFamily: "inherit",
+        fontSize: "var(--k-text-body)",
+        cursor: "pointer",
+        transition: "background 160ms, color 160ms",
+        ...(active ? { background: "var(--k-pill-dark)", color: "var(--k-pill-dark-fg)", fontWeight: 700 } : { background: "var(--k-pill)", color: "var(--k-muted)" }),
+        ...focusRing(!!focused),
+      }}
+    >
+      {icon}
+      {children}
+      {count !== undefined && <span style={{ opacity: 0.6, fontWeight: 400 }}>{count}</span>}
+    </button>
+  );
+}
+
+/** Where the chip row sits: under the bar, at the edge gap, over the content (which scrolls under it, faded). */
+export const CHIP_ROW: CSSProperties = {
+  position: "absolute",
+  top: "calc(var(--k-bar-h) + var(--k-edge))",
+  left: "var(--k-edge)",
+  right: "var(--k-edge)",
+  zIndex: 2,
+  display: "flex",
+  alignItems: "center",
+  gap: "var(--k-space-xs)",
+  overflowX: "auto",
+  scrollbarWidth: "none",
+};
+/** Space a scrolling page leaves above its content for CHIP_ROW. */
+export const CHIP_ROW_SPACE = "calc(var(--k-row) + 2 * var(--k-edge))";
+/** A scrolling page between CHIP_ROW and HintFooter: content fades out under both instead of being cut. */
+export const fadeUnderChrome = (top: boolean): CSSProperties => {
+  const t = top ? CHIP_ROW_SPACE : "0px";
+  const mask = `linear-gradient(to bottom, transparent calc(${t} - var(--k-edge)), #000 ${t}, #000 calc(100% - ${HINT_FOOTER_SPACE}), transparent calc(100% - ${HINT_FOOTER_SPACE} + var(--k-edge) + 4px))`;
+  return { maskImage: mask, WebkitMaskImage: mask, paddingTop: t, paddingBottom: HINT_FOOTER_SPACE, scrollPaddingTop: t, scrollPaddingBottom: HINT_FOOTER_SPACE };
+};
+
 export function ButtonHint({ button, label, onClick }: { button: Button; label: ReactNode; onClick?: () => void }) {
   return (
     <span

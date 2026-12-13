@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { type Button, focusRing, HINT_FOOTER_SPACE, HintFooter, Icon, type IconName, KeyboardPanel, Scrim, Surface, widget } from "@kasetka/sdk";
+import { type Button, Chip, CHIP_ROW, fadeUnderChrome, focusRing, HintFooter, Icon, type IconName, KeyboardPanel, Scrim, Surface, widget } from "@kasetka/sdk";
 import { press } from "../../shared/input/pad";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
@@ -73,34 +73,12 @@ function GameCard(p: { api: string; g: Game; focused: boolean; owned: boolean; p
 
 function Strip(p: { row: FrontRow; col: number; focused: boolean; genre: string | null; titles: Record<string, string>; onPick: (i: number) => void }) {
   return (
-    <div style={{ display: "flex", gap: "var(--k-space-xs)", padding: "var(--k-space-sm) var(--k-edge)", overflowX: "auto", scrollbarWidth: "none" }}>
-      {p.row.entries.map((e, i) => {
-        const on = p.focused && i === p.col;
-        const chosen = e === (p.genre ?? "all");
-        return (
-          <div
-            key={e}
-            data-focused={on}
-            onClick={() => p.onPick(i)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              flex: "none",
-              padding: "4px 12px",
-              borderRadius: 999,
-              cursor: "pointer",
-              fontWeight: 600,
-              background: on ? "var(--k-accent)" : chosen ? "var(--k-fg)" : "var(--k-highlight)",
-              color: on ? "var(--k-on-accent)" : chosen ? "var(--k-bg)" : undefined,
-              transition: "background-color var(--k-motion-fast)",
-            }}
-          >
-            {e === "search" && <Icon name="search" size={14} />}
-            {e === "search" ? "Search" : e === "all" ? "All" : (p.titles[e] ?? e)}
-          </div>
-        );
-      })}
+    <div style={CHIP_ROW}>
+      {p.row.entries.map((e, i) => (
+        <Chip key={e} focused={p.focused && i === p.col} active={e === (p.genre ?? "all")} icon={e === "search" ? <Icon name="search" size={12} /> : undefined} onClick={() => p.onPick(i)}>
+          {e === "search" ? "Search" : e === "all" ? "All" : (p.titles[e] ?? e)}
+        </Chip>
+      ))}
     </div>
   );
 }
@@ -341,6 +319,8 @@ export const Storefront = widget(
     const status = props.status as { state: string; text?: string } | null;
 
     let body: ReactNode;
+    /** The chip row (Search, All, genres): fixed under the bar on the front page, like the filters on every shelf. */
+    let chips: ReactNode = null;
     let overlay: ReactNode = null;
     let hints: Array<[Button, string]> = [];
     if (!front || status?.state !== "ok") {
@@ -400,7 +380,7 @@ export const Storefront = widget(
       body = rows.map((row, r) => {
         const focused = r === ui.row;
         const col = colOf(ui, row);
-        if (row.kind === "strip") return <Strip key={row.id} row={row} col={col} focused={focused} genre={ui.genre} titles={genres} onPick={(i) => tap({ row: r, cols: { ...ui.cols, [row.id]: i } })} />;
+        if (row.kind === "strip") return void (chips = <Strip key={row.id} row={row} col={col} focused={focused} genre={ui.genre} titles={genres} onPick={(i) => tap({ row: r, cols: { ...ui.cols, [row.id]: i } })} />);
         if (row.kind === "hero") {
           const g = gameById(front, [], row.entries[0]);
           return g ? <Hero key={row.id} api={api} g={g} focused={focused} owned={owns(owned, g)} platforms={platforms} genres={genres} onClick={() => tap({ row: r })} /> : null;
@@ -423,10 +403,12 @@ export const Storefront = widget(
     }
 
     return (
-      <div style={{ position: "absolute", inset: 0, background: "var(--k-bg)", color: "var(--k-fg)", fontSize: "var(--k-text-body)", display: "flex", flexDirection: "column" }}>
-        <div ref={root} style={{ flex: 1, minHeight: 0, marginTop: "var(--k-bar-h)", overflowY: "auto", scrollbarWidth: "none", paddingBottom: HINT_FOOTER_SPACE, scrollPaddingBottom: HINT_FOOTER_SPACE }}>
+      // No background of its own: the screen's (dots), as on every shelf.
+      <div style={{ position: "absolute", inset: 0, color: "var(--k-fg)", fontSize: "var(--k-text-body)", display: "flex", flexDirection: "column" }}>
+        <div ref={root} style={{ flex: 1, minHeight: 0, marginTop: "var(--k-bar-h)", overflowY: "auto", scrollbarWidth: "none", ...fadeUnderChrome(!!chips) }}>
           {body}
         </div>
+        {chips}
         {overlay}
         {/* The hints stay readable over a dialog's backdrop: they are what to press. */}
         <HintFooter left={[["l1", "Hold: tabs"]]} right={hints} onPress={press} />

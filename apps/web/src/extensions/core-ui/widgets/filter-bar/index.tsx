@@ -1,8 +1,7 @@
 import { useBoundProp } from "@json-render/react";
 import { useCallback, useRef } from "react";
 import { pop, shake, useCue } from "../../../../shared/feedback-hooks";
-import { Icon, widget } from "@kasetka/sdk";
-import { css } from "styled-system/css";
+import { Chip, CHIP_ROW, Icon, widget } from "@kasetka/sdk";
 import { z } from "zod";
 
 /** Platform filter of the open shelf: All · Android · GB · …, shown only when the shelf mixes platforms. */
@@ -32,41 +31,15 @@ export const FilterBar = widget(
       }, []),
     );
     return (
-      <div
-        ref={row}
-        data-gesture-owner="x"
-        className={css({ position: "absolute", top: "calc(var(--k-bar-h) + var(--k-edge))", left: "var(--k-edge)", right: "var(--k-edge)", zIndex: 2, display: "flex", alignItems: "center", gap: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
-        style={{ touchAction: "pan-x" }}
-      >
-        <button
-          type="button"
-          data-active={props.query ? true : undefined}
-          onClick={() => emit("search")}
-          className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "var(--k-row)", border: "none", outline: "none", borderRadius: "full", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer" })}
-          style={props.query ? { background: "var(--k-pill-dark)", color: "var(--k-pill-dark-fg)", fontWeight: 700 } : { background: "var(--k-pill)", color: "var(--k-muted)" }}
-        >
-          <Icon name="search" size={12} />
+      <div ref={row} data-gesture-owner="x" style={{ ...CHIP_ROW, touchAction: "pan-x" }}>
+        <Chip active={!!props.query} icon={<Icon name="search" size={12} />} onClick={() => emit("search")}>
           {props.query || "Search"}
-        </button>
-        {props.filters.map((f) => {
-          const active = f.id === (value ?? "");
-          return (
-            <button
-              key={f.id || "all"}
-              type="button"
-              data-active={active || undefined}
-              onClick={() => setValue(f.id)}
-              // As tall as the footer's items (20px), so top and bottom match.
-              className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "var(--k-row)", border: "none", outline: "none", borderRadius: "full", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer", transition: "background 160ms, color 160ms, box-shadow 120ms" })}
-              style={{
-                ...(active ? { background: "var(--k-pill-dark)", color: "var(--k-pill-dark-fg)", fontWeight: 700 } : { background: "var(--k-pill)", color: "var(--k-muted)" }),
-              }}
-            >
-              {f.title}
-              <span style={{ opacity: 0.6, fontWeight: 400 }}>{f.count}</span>
-            </button>
-          );
-        })}
+        </Chip>
+        {props.filters.map((f) => (
+          <Chip key={f.id || "all"} active={f.id === (value ?? "")} count={f.count} onClick={() => setValue(f.id)}>
+            {f.title}
+          </Chip>
+        ))}
       </div>
     );
   },
