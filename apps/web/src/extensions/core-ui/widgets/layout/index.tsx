@@ -32,7 +32,7 @@ export const Screen = widget(
   ({ props, children, emit }) => {
     const root = useRef<HTMLDivElement>(null);
     // Every gamepad press and gesture becomes an event on the root; the spec decides what each one does.
-    useEffect(() => onPress((b) => emit(b)), [emit]);
+    useEffect(() => onPress((b) => emit(b), root.current), [emit]);
     useEffect(() => (root.current ? watchGestures(root.current, (g) => emit(g)) : undefined), [emit]);
     return (
       <div

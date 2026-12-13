@@ -24,7 +24,7 @@ export interface NativeApi {
   readConfig(name: string): string | null | undefined;
   /** HTTPS GET in the background; answers through window.kasetka.onNet(id, ok, body). */
   httpGet(url: string, id: string): void;
-  /** HTTPS download to a path under /sdcard/kasetka/{covers,data}/; answers onNet(id, ok, savedPath). */
+  /** HTTPS download to a path under /sdcard/kasetka/{covers,data}/, or "/…" under /sdcard; answers onNet(id, ok, savedPath). */
   download(url: string, dest: string, id: string): void;
 }
 

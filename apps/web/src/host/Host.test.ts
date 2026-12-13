@@ -1,5 +1,5 @@
 import { type IntentSpec, type Item, itemId } from "@kasetka/schema";
-import { action, defineExtension, Files, Launch, Library, Net, Storage } from "@kasetka/sdk";
+import { action, defineExtension, Files, Launch, Library, Net, Shell, Storage } from "@kasetka/sdk";
 import { Effect, Layer, Option } from "effect";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -166,10 +166,42 @@ describe("Host", () => {
         yield* host.runAction("test.art/grab", { dest: "covers/p/one.png" });
         yield* host.runAction("test.art/grab", { dest: "extensions/evil/index.js" });
         yield* host.runAction("test.art/grab", { dest: "covers/../library.json" });
+        yield* host.runAction("test.art/grab", { dest: "/ROMs/gb/game.gb" }); // shared storage needs "files" too
         expect(downloads).toEqual(["kasetka/covers/p/one.png"]);
         yield* host.runAction("test.art/options", {});
         expect(menus).toEqual([": Play", "Art: Inspect One"]);
       }).pipe(Effect.provide(netLayer)),
+    );
+  });
+
+  it("a shelf's own screen opens with the shelf, stays under whatever opens over it, and closes with another shelf", async () => {
+    const spec = { root: "x", elements: { x: { type: "Screen", props: {}, children: [] } } };
+    const shop = defineExtension({
+      id: "test.shop",
+      name: "Shop",
+      screens: { front: spec, sheet: spec },
+      shelves: [
+        { id: "shop", title: "Shop", screen: "test.shop/front", items: [{ kind: "custom", type: "t", id: "s", title: "S" }] },
+        { id: "plain", title: "Plain", items: [{ kind: "custom", type: "t", id: "p", title: "P" }] },
+      ],
+      actions: { sheet: action({ params: z.object({}), description: "", run: () => Effect.flatMap(Shell, (s) => s.open("test.shop/sheet")) }) },
+      permissions: ["shell"],
+    });
+    const nav = () => store.get("/nav") as { stack: string[]; overlay: boolean };
+    await run((host) =>
+      Effect.gen(function* () {
+        yield* host.install(candidates({ ext: shop }));
+        yield* host.reload;
+        yield* host.runAction("kasetka/openShelf", { id: "shop" });
+        expect(nav()).toMatchObject({ stack: ["test.shop/front"], overlay: false });
+        yield* host.runAction("test.shop/sheet", {});
+        expect(nav()).toMatchObject({ stack: ["test.shop/front", "test.shop/sheet"], overlay: true });
+        yield* host.runAction("kasetka/back", {});
+        yield* host.runAction("kasetka/back", {}); // never closes the shelf's own screen
+        expect(nav().stack).toEqual(["test.shop/front"]);
+        yield* host.runAction("kasetka/openShelf", { id: "plain" });
+        expect(nav().stack).toEqual([]);
+      }),
     );
   });
 });

@@ -1,5 +1,5 @@
 import type { Emulators, Item, RomSource } from "@kasetka/schema";
-import { action, Config, defineExtension, Files, Launch, type Platform } from "@kasetka/sdk";
+import { action, Config, defineExtension, Files, Launch, Library, Net, type Platform, Shell } from "@kasetka/sdk";
 import { z } from "zod";
 import { Effect, Option, Schema } from "effect";
 import defaultEmulators from "./emulators.json";
@@ -39,7 +39,7 @@ const folder = (source: RomSource) =>
 export default defineExtension({
   id: "core.roms",
   name: "ROMs and emulators",
-  permissions: ["files", "launch", "config"],
+  permissions: ["files", "launch", "config", "net", "library", "shell"],
   platforms: Object.fromEntries(Object.entries(bundled).map(([id, { roms: _, ...platform }]) => [id, platform])),
   sources: {
     all: {
@@ -77,6 +77,26 @@ export default defineExtension({
       }),
   },
   actions: {
+    install: action({
+      params: z.object({ platform: z.string(), url: z.string().url(), fileName: z.string(), title: z.string().optional() }),
+      description:
+        "Download a game into its console's ROM folder (systems.json), then reload, so it shows up with the other games. Params: platform (a key in systems.json), url (HTTPS), fileName, title.",
+      run: ({ platform, url, fileName, title }) =>
+        Effect.gen(function* () {
+          const shell = yield* Shell;
+          const all = yield* systems;
+          const name = fileName.replace(/[^\w .()+-]/g, "_").replace(/^\.+/, "");
+          // Into the console's folder if it takes this kind of file, else a console that does (a .gb game sold as GBC).
+          const ext = name.split(".").pop()?.toLowerCase() ?? "";
+          const takes = (x: System | undefined) => !!x?.roms.extensions.map((e) => e.toLowerCase()).includes(ext);
+          const s = takes(all[platform]) ? all[platform] : (Object.values(all).find(takes) ?? all[platform]);
+          if (!s || !name) return yield* shell.notify({ tone: "warn", icon: "!", title: "Can't install", text: `No ROM folder for ${platform}` });
+          const saved = yield* (yield* Net).download(url, `/${s.roms.dir.replace(/^\/+|\/+$/g, "")}/${name}`).pipe(Effect.option);
+          if (Option.isNone(saved)) return yield* shell.notify({ tone: "warn", icon: "!", title: "Download failed", text: title ?? name });
+          yield* (yield* Library).reload;
+          yield* shell.notify({ tone: "info", icon: "✓", title: title ?? romTitle(name), text: "Added to Games" });
+        }),
+    }),
     openEmulator: action({
       params: z.object({ emulator: z.string() }),
       description: "Open an emulator app by its key in emulators.json (for its settings, controls, cores).",

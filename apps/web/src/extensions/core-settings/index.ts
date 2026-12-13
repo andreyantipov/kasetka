@@ -1,9 +1,9 @@
-import { action, type BluetoothState, defineExtension, type Item, paths, Radios, Shell, State, type WifiState } from "@kasetka/sdk";
+import { action, type BluetoothState, defineExtension, FRESH_KEY, isSpecial, type Item, Keyboard, keyAt, keyMoved, type KeyState, paths, Radios, Shell, State, typed, type WifiState } from "@kasetka/sdk";
 import { Effect } from "effect";
 import { z } from "zod";
 import { glyphs } from "./glyphs";
-import { isSpecial, keyAt, keyboardOf, type Kind, type KeyState, type Op, rowsOf, typed } from "./rows";
-import { Keyboard, SettingsList } from "./widgets";
+import { type Kind, type Op, rowsOf } from "./rows";
+import { SettingsList } from "./widgets";
 
 /**
  * Settings, inside kasetka instead of Android's settings app: a Settings tab whose cards open pages over home.
@@ -12,7 +12,6 @@ import { Keyboard, SettingsList } from "./widgets";
  */
 const PAGES = { bluetooth: "Bluetooth", wifi: "Wi-Fi" } as const;
 const kind = z.enum(["bluetooth", "wifi"]);
-const FRESH_KEY: KeyState = { row: 1, col: 0, shift: false, symbols: false };
 
 /** The page's spec: a list over a dimmed home; the buttons drive the actions below. */
 const page = (k: Kind) => {
@@ -273,12 +272,7 @@ export default defineExtension({
       description: "Move the on-screen keyboard's cursor, wrapping around.",
       run: ({ rows, cols }) =>
         Effect.gen(function* () {
-          const k = (yield* readKey) ?? FRESH_KEY;
-          const grid = keyboardOf(k);
-          const row = (((k.row + rows) % grid.length) + grid.length) % grid.length;
-          const len = grid[row].length;
-          const col = (((Math.min(k.col, len - 1) + cols) % len) + len) % len;
-          yield* write("key", { ...k, row, col });
+          yield* write("key", keyMoved((yield* readKey) ?? FRESH_KEY, rows, cols));
         }),
     }),
     keyPress: action({

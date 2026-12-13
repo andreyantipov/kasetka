@@ -56,7 +56,8 @@ export class Net extends Context.Service<Net, {
   get(url: string): Effect.Effect<string, NetError>;
   /**
    * Saves an HTTPS resource to `dest`, relative to /sdcard/kasetka/: "covers/…" (shared with the user) or
-   * "data/<extension id>/…". Returns the saved path relative to /sdcard.
+   * "data/<extension id>/…"; or, with permission "files" too, "/…" relative to /sdcard (a game into its ROM folder),
+   * though never into /sdcard/kasetka/ or /sdcard/Android/. Returns the saved path relative to /sdcard.
    */
   download(url: string, dest: string): Effect.Effect<string, NetError>;
 }>()("kasetka/Net") {}
@@ -80,6 +81,8 @@ export interface Shelf {
   id: string;
   title: string;
   bar: boolean;
+  /** Shown by this screen instead of the layout (ShelfRule.screen). */
+  screen?: string;
   items: ReadonlyArray<Item>;
 }
 

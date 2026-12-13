@@ -214,13 +214,17 @@ class Bridge(
     }
 
     /**
-     * Downloads an HTTPS resource (up to [MAX_FILE]) to `dest`, relative to /sdcard/kasetka/ and only under
-     * covers/ or data/ — never over config or extension code. Answers through [onNet] with the path relative to /sdcard.
+     * Downloads an HTTPS resource (up to [MAX_FILE]) to `dest`: relative to /sdcard/kasetka/ and only under covers/ or
+     * data/; or, starting with "/", relative to /sdcard (e.g. a game into a ROM folder) but never into kasetka/ itself
+     * (config, extension code) or Android/. Answers through [onNet] with the path relative to /sdcard.
      */
     @JavascriptInterface
     fun download(url: String, dest: String, id: String) {
-        val target = File(configDir, dest).canonicalFile
-        val allowed = listOf("covers", "data").any { target.path.startsWith(File(configDir, it).canonicalPath + File.separator) }
+        val shared = dest.startsWith("/")
+        val target = (if (shared) File(storage, dest.trimStart('/')) else File(configDir, dest)).canonicalFile
+        val under = { dir: File -> target.path.startsWith(dir.canonicalPath + File.separator) }
+        val allowed = if (shared) under(storage) && !under(configDir) && !under(File(storage, "Android"))
+        else listOf("covers", "data").any { under(File(configDir, it)) }
         if (!allowed) return onNet(id, false, "")
         net.execute {
             val ok = try {
@@ -289,7 +293,7 @@ class Bridge(
     private companion object {
         val PACKAGE_NAME = Regex("^[A-Za-z]\\w*(\\.[A-Za-z]\\w*)+$")
         const val MAX_TEXT = 8 * 1024 * 1024
-        const val MAX_FILE = 16L * 1024 * 1024
+        const val MAX_FILE = 64L * 1024 * 1024
 
         val FLAGS = mapOf(
             "clear_task" to Intent.FLAG_ACTIVITY_CLEAR_TASK,

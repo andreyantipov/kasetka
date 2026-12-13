@@ -1,76 +1,235 @@
-import { action, Config, defineExtension, type Item, Library, Net, Shell, State } from "@kasetka/sdk";
+import { action, Config, defineExtension, FRESH_KEY, type Item, keyAt, Keyboard, keyMoved, Library, Net, Shell, State, typed } from "@kasetka/sdk";
 import { Effect, Option } from "effect";
 import { z } from "zod";
-import { catalog, itemOf, type Listing, listing, priceOf } from "./catalog";
-import { StoreListing } from "./widgets";
+import { apiRoot, apiUrl, type Front, front as frontSchema, type Results, results as resultsSchema } from "./catalog";
+import { focusedEntry, freshUi, gameById, moveFront, owns, rowsOf, type Ui, withGenre } from "./model";
+import { Storefront } from "./widgets";
 
 /**
- * The Store tab: what kasetka's store sells — homebrew games and Android apps — as items on a shelf, each in its
- * system's media, with the platform filters and a Free chip. A opens a listing over home. The catalog's address is
- * the device's own setting, /sdcard/kasetka/store.json ({ "catalog": "https://…/v1/catalog" }), so nothing about a
- * particular store is built in. Nothing is sold yet: Get says so.
+ * The Store tab: a store of games, like a console's — a front page (featured, new, a row per genre), genres to narrow
+ * it, search, and a page per game whose Get downloads it into its console's ROM folder (core.roms/install), so it
+ * shows up in Games. The store's address is the device's own setting, /sdcard/kasetka/store.json
+ * ({ "api": "https://…/" }); nothing about a particular store is built in.
  */
-const STATE = "/ext/core.store/listing";
+const S = "/ext/core.store";
+const read = <T>(key: string) => Effect.flatMap(State, (s) => s.read<T>(`${S}/${key}`));
+const write = (key: string, value: unknown) => Effect.flatMap(State, (s) => s.write(key, value));
+const readUi = Effect.map(read<Ui>("ui"), (ui) => ({ ...freshUi, ...(ui ?? {}) }));
+const setUi = (ui: Ui) => write("ui", ui);
 
-/** Shown alone on the shelf when there is no store to read, saying what to do. */
-const notice = (id: string, title: string, text: string): Item => ({ kind: "custom", type: "store-notice", id, title, platform: "store", data: { text } });
+const fetchJson = (url: string) =>
+  Effect.gen(function* () {
+    const body = yield* (yield* Net).get(url).pipe(Effect.option);
+    if (Option.isNone(body)) return Option.none<unknown>();
+    try {
+      return Option.some<unknown>(JSON.parse(body.value));
+    } catch {
+      return Option.none<unknown>();
+    }
+  });
 
-const load = Effect.gen(function* () {
-  const config = yield* (yield* Config).read<{ catalog?: string }>("store.json");
-  const url = Option.getOrUndefined(config)?.catalog;
-  if (!url) return [notice("setup", "Set up the store", "Put the catalog's address in /sdcard/kasetka/store.json")];
-  const body = yield* (yield* Net).get(url).pipe(Effect.option);
-  if (Option.isNone(body)) return [notice("offline", "Store offline", "Could not reach the store; Reload to try again")];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body.value);
-  } catch {
-    parsed = null;
-  }
-  const result = catalog.safeParse(parsed);
-  if (!result.success) return [notice("unknown", "Store needs an update", "The store's catalog is newer than this kasetka")];
-  const items = result.data.items.map((l) => itemOf(l, url));
-  // Free things get a chip of their own after All.
-  yield* (yield* Library).mark("free", result.data.items.filter((l) => l.price === 0).map((l) => `store-listing:${l.id}`), { badge: false, filter: "Free" });
-  return items;
+/** File names (lower case, with and without extension) of the ROMs in the library, to tell which games are there. */
+const refreshOwned = Effect.gen(function* () {
+  const shelves = yield* (yield* Library).shelves;
+  const names = new Set<string>();
+  for (const s of shelves)
+    for (const i of s.items)
+      if (i.kind === "rom") {
+        const name = i.path.split("/").pop()!.toLowerCase();
+        names.add(name);
+        names.add(name.replace(/\.[^.]+$/, "")); // and without the extension, to match a game by its title
+      }
+  yield* write("owned", [...names]);
 });
 
-const close = Effect.flatMap(Shell, (shell) => shell.back);
+/** Reads store.json and the front page; the screen shows what went wrong, if anything. */
+const loadFront = Effect.gen(function* () {
+  const config = Option.getOrUndefined(yield* (yield* Config).read<{ api?: string; catalog?: string }>("store.json"));
+  const api = apiRoot(config);
+  if (!api) return yield* write("status", { state: "setup", text: "Put the store's address in /sdcard/kasetka/store.json" });
+  yield* write("api", api);
+  if (!(yield* read<Front>("front"))) yield* write("status", { state: "loading" });
+  const json = yield* fetchJson(apiUrl(api, "v1/front"));
+  if (Option.isNone(json)) return yield* write("status", { state: "offline", text: "Could not reach the store; ⧉ to try again" });
+  const parsed = frontSchema.safeParse(json.value);
+  if (!parsed.success) return yield* write("status", { state: "unknown", text: "The store is newer than this kasetka" });
+  yield* write("front", parsed.data);
+  yield* write("status", { state: "ok" });
+  yield* refreshOwned;
+});
+
+/** Searches as the query changes; an answer for an older query is dropped. */
+const runSearch = (query: string) =>
+  Effect.gen(function* () {
+    const api = yield* read<string>("api");
+    if (!api) return;
+    if (!query.trim()) return yield* write("results", { query, genre: null, games: [] } satisfies Results);
+    const json = yield* fetchJson(apiUrl(api, `v1/search?q=${encodeURIComponent(query)}`));
+    const parsed = Option.isSome(json) ? resultsSchema.safeParse(json.value) : null;
+    if (!parsed?.success) return;
+    if ((yield* readUi).query === query) yield* write("results", parsed.data);
+  });
+
+const openGame = (ui: Ui, id: string, from: Ui["from"]) =>
+  Effect.gen(function* () {
+    yield* setUi({ ...ui, view: "game", game: id, from });
+    yield* refreshOwned;
+  });
+
+/** Get on a game's page: into its console's ROM folder, or to Games when it is already there. */
+const get = (ui: Ui) =>
+  Effect.gen(function* () {
+    const front = yield* read<Front>("front");
+    const results = yield* read<Results>("results");
+    const g = gameById(front, results?.games ?? [], ui.game);
+    const api = yield* read<string>("api");
+    if (!g || !api || (yield* read<string>("downloading"))) return;
+    const shell = yield* Shell;
+    if (owns((yield* read<string[]>("owned")) ?? [], g)) return yield* shell.run("kasetka/openShelf", { id: "games" });
+    yield* write("downloading", g.id);
+    yield* shell.run("core.roms/install", { platform: g.platform, url: apiUrl(api, g.file), fileName: g.fileName, title: g.title });
+    yield* refreshOwned;
+    yield* write("downloading", null);
+  });
+
+const typeKey = (ui: Ui) =>
+  Effect.gen(function* () {
+    const key = keyAt(ui.key);
+    let { query, key: k } = ui;
+    if (key === "{shift}") k = { ...k, shift: !k.shift };
+    else if (key === "{sym}") k = { ...k, symbols: !k.symbols, shift: false };
+    else if (key === "{del}") query = query.slice(0, -1);
+    else if (key === "{space}") query = `${query} `;
+    else if (key === "{done}") return yield* showResults(ui);
+    else {
+      query += typed(key, k.shift);
+      if (k.shift) k = { ...k, shift: false };
+    }
+    yield* setUi({ ...ui, query, key: k });
+    if (query !== ui.query) yield* runSearch(query);
+  });
+
+const showResults = (ui: Ui) =>
+  Effect.gen(function* () {
+    const results = yield* read<Results>("results");
+    if (results?.query === ui.query && results.games.length) yield* setUi({ ...ui, onResults: true, result: Math.min(ui.result, results.games.length - 1) });
+  });
+
+const button = z.enum(["up", "down", "left", "right", "a", "b", "x", "y", "start"]);
+const DIR: Record<string, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+/** Every button on the store screen, by view. */
+const pad = (b: z.infer<typeof button>) =>
+  Effect.gen(function* () {
+    const ui = yield* readUi;
+    const front = yield* read<Front>("front");
+    const dir = DIR[b];
+    if (ui.view === "game") {
+      if (b === "a") return yield* get(ui);
+      if (b === "b") return yield* setUi({ ...ui, view: ui.from });
+      return;
+    }
+    if (ui.view === "search") {
+      const results = yield* read<Results>("results");
+      const found = results?.query === ui.query ? results.games : [];
+      if (ui.onResults) {
+        if (b === "left" || b === "right") return yield* setUi({ ...ui, result: Math.max(0, Math.min(found.length - 1, ui.result + dir[0])) });
+        if (b === "down" || b === "b") return yield* setUi({ ...ui, onResults: false });
+        if (b === "a" && found[ui.result]) return yield* openGame(ui, found[ui.result].id, "search");
+        return;
+      }
+      if (b === "up" && ui.key.row === 0 && found.length) return yield* setUi({ ...ui, onResults: true });
+      if (dir) return yield* setUi({ ...ui, key: keyMoved(ui.key, dir[1], dir[0]) });
+      if (b === "a") return yield* typeKey(ui);
+      if (b === "x") {
+        const query = ui.query.slice(0, -1);
+        yield* setUi({ ...ui, query });
+        return yield* runSearch(query);
+      }
+      if (b === "y") return yield* setUi({ ...ui, key: { ...ui.key, shift: !ui.key.shift } });
+      if (b === "start") return yield* showResults(ui);
+      if (b === "b") return yield* setUi({ ...ui, view: "front" });
+      return;
+    }
+    const rows = rowsOf(front, ui.genre);
+    if (dir) return yield* setUi(moveFront(ui, rows, dir[0], dir[1]));
+    if (b === "b") return ui.genre ? yield* setUi(withGenre(ui, null, front)) : yield* (yield* Shell).run("kasetka/openShelf", { id: "games" });
+    if (b !== "a") return;
+    const at = focusedEntry(ui, rows);
+    if (!at) return;
+    if (at.row.kind !== "strip") return yield* openGame(ui, at.entry, "front");
+    if (at.entry === "search") return yield* setUi({ ...ui, view: "search", onResults: false, key: FRESH_KEY });
+    yield* setUi(withGenre(ui, at.entry === "all" ? null : at.entry, front));
+  });
+
+const run = (name: string, params: Record<string, unknown> = {}) => ({ action: name, params });
+const press = (b: string) => run("core.store/pad", { button: b });
+
+/** The one item the Store shelf holds; the shelf's screen draws the store. */
+const storeItem: Item = { kind: "custom", type: "store-front", id: "front", title: "Store", platform: "store" };
 
 export default defineExtension({
   id: "core.store",
   name: "Store",
   permissions: ["net", "config", "shell", "library"],
-  widgets: { StoreListing },
+  widgets: { Storefront, Keyboard },
   screens: {
-    listing: {
-      root: "overlay",
+    front: {
+      root: "screen",
       elements: {
-        overlay: {
-          type: "Overlay",
-          props: { dim: 0.35 },
-          children: ["card"],
+        screen: {
+          type: "Screen",
+          props: { direction: "column", gap: null, padding: null },
+          children: ["store", "menubar"],
           on: {
-            a: { action: "core.store/get" },
-            b: { action: "core.store/close" },
-            start: { action: "core.store/close" },
-            dismiss: { action: "core.store/close" },
-            swipeDown: { action: "core.store/close" },
+            up: press("up"),
+            down: press("down"),
+            left: press("left"),
+            right: press("right"),
+            a: press("a"),
+            b: press("b"),
+            x: press("x"),
+            y: press("y"),
+            start: press("start"),
+            select: run("core.store/refresh"),
+            l1: run("kasetka/stepShelf", { delta: -1 }),
+            r1: run("kasetka/stepShelf", { delta: 1 }),
+            l2: run("kasetka/stepShelf", { delta: -1 }),
+            r2: run("kasetka/stepShelf", { delta: 1 }),
+            swipeUp: run("kasetka/stepShelf", { delta: 1 }),
+            swipeDown: run("kasetka/stepShelf", { delta: -1 }),
           },
         },
-        card: {
-          type: "StoreListing",
-          props: { listing: { $state: STATE }, platform: { $state: "/ext/core.store/platform" } },
-          on: { get: { action: "core.store/get" } },
+        store: {
+          type: "Storefront",
+          props: {
+            status: { $state: `${S}/status` },
+            front: { $state: `${S}/front` },
+            ui: { $bindState: `${S}/ui` },
+            results: { $state: `${S}/results` },
+            owned: { $state: `${S}/owned` },
+            downloading: { $state: `${S}/downloading` },
+            api: { $state: `${S}/api` },
+            platforms: { $state: "/library/platforms" },
+          },
+          on: { press: press("a") },
         },
+        menubar: {
+          type: "MenuBar",
+          props: { shelves: { $state: "/library/bar" }, value: { $bindState: "/focus/shelf" }, label: "Shelves", prevButton: null, nextButton: null, menuOpen: { $state: "/nav/overlay" } },
+          children: ["battery", "clock"],
+          on: { menu: run("kasetka/open", { screen: "core.ui/menu" }) },
+        },
+        clock: { type: "Clock", props: { tone: "plain", hour12: false, date: false } },
+        battery: { type: "Battery", props: { tone: "plain", battery: { $state: "/battery" } } },
       },
     },
   },
-  shelves: [{ id: "store", title: "Store", source: { from: "core.store/listings" } }],
+  shelves: [{ id: "store", title: "Store", screen: "core.store/front", source: { from: "core.store/front" } }],
   sources: {
-    listings: {
-      description: "The store's catalog as items (from the address in store.json), or one item saying why there is none.",
-      run: () => load,
+    front: {
+      description: "Loads the store's front page (from the address in store.json) for the Store screen; the shelf holds one item.",
+      run: () => Effect.as(loadFront, [storeItem]),
     },
   },
   platforms: {
@@ -92,39 +251,10 @@ export default defineExtension({
     },
   },
   launchers: {
-    "store-listing": {
-      description: "Opens a store listing over home.",
-      launch: (item) =>
-        Effect.gen(function* () {
-          if (item.kind !== "custom") return;
-          const l = listing.safeParse(item.data);
-          if (!l.success) return;
-          const platforms = yield* (yield* Library).platforms;
-          const state = yield* State;
-          yield* state.write("listing", { ...l.data, cover: item.cover ?? l.data.cover });
-          yield* state.write("platform", platforms[l.data.platform]?.title ?? l.data.platform);
-          yield* (yield* Shell).open("core.store/listing");
-        }),
-    },
-    "store-notice": {
-      description: "Says why the store has nothing to show.",
-      launch: (item) =>
-        Effect.flatMap(Shell, (shell) =>
-          shell.notify({ tone: "info", icon: "i", title: item.title, text: String((item.kind === "custom" && (item.data as { text?: string } | undefined)?.text) || "") }),
-        ),
-    },
+    "store-front": { description: "The Store shelf's only item; its screen is the store.", launch: () => Effect.void },
   },
   actions: {
-    get: action({
-      params: z.object({}),
-      description: "Get (or buy) the open listing. Nothing is sold yet, so it says so.",
-      run: () =>
-        Effect.gen(function* () {
-          const l = yield* (yield* State).read<Listing>(STATE);
-          if (!l) return;
-          yield* (yield* Shell).notify({ tone: "info", icon: "i", title: l.title, text: l.price === 0 ? "Downloads are coming soon" : `${priceOf(l)} · sales are coming soon` });
-        }),
-    }),
-    close: action({ params: z.object({}), description: "Close the open listing.", run: () => close }),
+    pad: action({ params: z.object({ button }), description: "A button on the store screen.", run: ({ button: b }) => pad(b) }),
+    refresh: action({ params: z.object({}), description: "Load the store's front page again.", run: () => loadFront }),
   },
 });

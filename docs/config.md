@@ -19,6 +19,7 @@ any mix of `items` (explicit), `apps` (installed apps by `include` list, declare
 `roms` (files in a folder) and `source`/`sources` (extensions, e.g. `core.roms/all` = every console in systems.json).
 Specific app filters match on every shelf that asks, so a game can be under Games and Android. `"bar": false` keeps
 a shelf out of the top bar; it is then in the menu. Empty shelves are hidden; `hide` drops packages everywhere.
+`"screen": "<extension>/<name>"` shows a shelf with that screen instead of the layout (the Store does this).
 
 ```json
 {
@@ -59,11 +60,12 @@ built-ins included: `{ "disabled": ["favorites"] }`. See docs/extensions.md.
 
 ## store.json
 
-Where the Store tab (`core.store`) reads its catalog: `{ "catalog": "https://…/v1/catalog" }`. The catalog
-(version 1: sections and listings with id, title, platform, kind rom|apk, author, license, year, version, size,
-summary, tags, price, currency, cover) is checked on arrival; listings take their platform's media, covers are
-resolved against the catalog's address. Without the file the tab shows one card saying where to put it. On the
-desktop, `localStorage["kasetka:config:store.json"]` stands in for the file.
+Where the Store tab (`core.store`) finds its store: `{ "api": "https://…/" }`, the root of a store API (`/v1/front`
+for the front page — featured game, genres, rows —, `/v1/search?q=…`, and per game `/v1/covers/<id>` and
+`/v1/games/<id>/file`). The tab is a screen of its own: Search and the genres on top, then the rows; a game's page has
+Get, which downloads the file into that console's ROM folder from systems.json (`core.roms/install`), so the game
+shows up in Games. Without the file the tab says where to put it. On the desktop,
+`localStorage["kasetka:config:store.json"]` stands in for the file.
 
 ## ui.json, systems.json, covers/
 

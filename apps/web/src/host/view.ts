@@ -162,8 +162,25 @@ const noNav: Nav = { home: "", stack: [] };
 export const nav = (): Nav => (store.get("/nav") as Nav | undefined) ?? noNav;
 
 export function setNav(next: Nav): void {
-  store.set("/nav", { ...next, overlay: next.stack.length > 0 });
+  // The open shelf's own screen stays at the bottom whatever is pushed or popped above it.
+  const stack = shelfScreen && !next.stack.includes(shelfScreen) ? [shelfScreen, ...next.stack] : next.stack;
+  store.set("/nav", { ...next, stack, overlay: stack.some((s) => s !== shelfScreen) });
   derive();
+}
+
+/** The screen showing the open shelf instead of the layout (Shelf.screen), if any: the bottom of the stack. */
+let shelfScreen: string | undefined;
+export const currentShelfScreen = () => shelfScreen;
+
+/** Opens the open shelf's own screen and closes the previous shelf's, keeping whatever is open above them. */
+function syncShelfScreen(shelf: Shelf | undefined): void {
+  const want = shelf?.screen;
+  if (want === shelfScreen) return;
+  const n = nav();
+  let stack = n.stack.filter((s) => s !== shelfScreen);
+  if (want) stack = [want, ...stack.filter((s) => s !== want)];
+  shelfScreen = want;
+  store.set("/nav", { ...n, stack, overlay: stack.some((s) => s !== want) });
 }
 
 /** At most this many notifications on screen; a new one pushes the oldest out. */
@@ -244,6 +261,7 @@ function derive(): void {
   publishedShelf = shelf?.id;
   publishedIndex = index;
   publishedFilter = filter;
+  syncShelfScreen(shelf);
   if (shelf && store.get(paths.shelf) !== shelf.id) store.set(paths.shelf, shelf.id);
   if (store.get(paths.filter) !== filter) store.set(paths.filter, filter);
   if (store.get(paths.index) !== index) store.set(paths.index, index);

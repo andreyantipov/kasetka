@@ -126,13 +126,15 @@ export class Host extends Context.Service<Host, {
           read: <T>(path: string) => Effect.sync(() => view.store.get(path) as T | undefined),
           write: (key, value) => Effect.sync(() => view.store.set(`/ext/${id}/${key.replace(/^\//, "")}`, value)),
         });
-      const netFor = (id: string) =>
+      const netFor = (id: string, files: boolean) =>
         Net.of({
           get: (url) => native.httpGet(url).pipe(Effect.mapError(() => new NetError({ url }))),
           download: (url, dest) => {
+            const shared = dest.startsWith("/");
             const clean = dest.replace(/^\/+/, "");
-            const ok = !clean.split("/").includes("..") && (clean.startsWith("covers/") || clean.startsWith(`data/${id}/`));
-            return ok ? native.download(url, clean).pipe(Effect.mapError(() => new NetError({ url }))) : Effect.fail(new NetError({ url }));
+            const parts = clean.split("/");
+            const ok = !parts.includes("..") && (shared ? files && !["kasetka", "Android"].includes(parts[0]) : clean.startsWith("covers/") || clean.startsWith(`data/${id}/`));
+            return ok ? native.download(url, shared ? `/${clean}` : clean).pipe(Effect.mapError(() => new NetError({ url }))) : Effect.fail(new NetError({ url }));
           },
         });
 
@@ -307,9 +309,10 @@ export class Host extends Context.Service<Host, {
             const nav = view.nav();
             if (nav.stack.at(-1) !== screen) view.setNav({ ...nav, stack: [...nav.stack, screen] });
           }),
+        // Back never closes a shelf's own screen: that shelf is still open; another shelf closes it.
         back: Effect.sync(() => {
           const nav = view.nav();
-          if (nav.stack.length) view.setNav({ ...nav, stack: nav.stack.slice(0, -1) });
+          if (nav.stack.length && nav.stack.at(-1) !== view.currentShelfScreen()) view.setNav({ ...nav, stack: nav.stack.slice(0, -1) });
         }),
         setHome,
         notify: (notice) => Effect.sync(() => void view.notify(notice)),
@@ -373,7 +376,7 @@ export class Host extends Context.Service<Host, {
         if (granted.has("files")) context = Context.add(context, Files, files);
         if (granted.has("launch")) context = Context.add(context, Launch, launchCap);
         if (granted.has("config")) context = Context.add(context, Config, configCap);
-        if (granted.has("net")) context = Context.add(context, Net, netFor(id));
+        if (granted.has("net")) context = Context.add(context, Net, netFor(id, granted.has("files")));
         if (granted.has("library")) context = Context.add(context, Library, library);
         if (granted.has("shell")) context = Context.add(context, Shell, shell);
         if (granted.has("radios")) context = Context.add(context, Radios, radios);

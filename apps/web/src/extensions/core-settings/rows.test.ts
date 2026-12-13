@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bluetoothRows, keyAt, typed, wifiRows } from "./rows";
+import { keyAt, typed } from "@kasetka/sdk";
+import { bluetoothRows, wifiRows } from "./rows";
 
 describe("settings rows", () => {
   it("bluetooth: off shows only the switch; on lists paired, then search, then nearby", () => {

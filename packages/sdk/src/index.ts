@@ -7,5 +7,6 @@ export * from "./ui";
 export * from "./icon";
 export * from "./tokens";
 export * from "./components";
+export * from "./keyboard";
 export type { AndroidApp, IntentSpec, Item, ShelfRule } from "@kasetka/schema";
 export { itemId, launcherKey } from "@kasetka/schema";

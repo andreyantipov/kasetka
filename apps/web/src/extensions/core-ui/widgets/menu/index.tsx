@@ -22,7 +22,7 @@ export const Overlay = widget(
         onPress((b) => {
           if (root.current?.closest('[data-state="leave"]')) return false; // closing: let home have it
           emit(b);
-        }),
+        }, root.current),
       [emit],
     );
     useEffect(() => (root.current ? watchGestures(root.current, (g) => emit(g)) : undefined), [emit]);

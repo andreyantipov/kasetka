@@ -49,7 +49,7 @@ export function buildShelves(library: Library, installed: ReadonlyArray<AndroidA
     .map((rule, i): Shelf => {
       const appItems = (rule.apps?.rest ? rest(rule) : specific[i]).map(appItem);
       const items: Item[] = [...(rule.items ?? []), ...appItems, ...(sourced[rule.id] ?? [])];
-      return { id: rule.id, title: rule.title, bar: rule.bar !== false, items };
+      return { id: rule.id, title: rule.title, bar: rule.bar !== false, ...(rule.screen ? { screen: rule.screen } : {}), items };
     })
     .filter((shelf) => shelf.items.length > 0);
 }

@@ -36,6 +36,12 @@ export interface ShelfRule {
   title: string;
   /** false: not in the top bar, only in the menu (e.g. one shelf per platform). Default true. */
   bar?: boolean;
+  /**
+   * A screen ("<extension id>/<name>") that shows this shelf instead of the layout, e.g. a storefront. It opens when
+   * the shelf does and closes when another shelf opens; switching shelves stays the layout's job (the screen's
+   * buttons call kasetka/stepShelf like the layout's do).
+   */
+  screen?: string;
   items?: Item[];
   apps?: AppFilter;
   roms?: RomSource;

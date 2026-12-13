@@ -63,6 +63,8 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   Android apps — in their systems' media, filters by system and Free; A opens a listing (Get says sales are not
   open yet). The catalog's address is only on the device (/sdcard/kasetka/store.json), not in this repo.
   Set up 2026-12-13: store.json points at the store's prod Worker (workers.dev), deployed from the private infra repo.
+  The Store is a screen of its own (front page, genres, search, game pages); Get downloads into the console's ROM
+  folder (core.roms/install), so store games sit with the rest in Games. store.json is now `{ "api": "https://…/" }`.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the
   bottom edge — never easing to a stop in view) and new ones arrive from above.
 - Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):

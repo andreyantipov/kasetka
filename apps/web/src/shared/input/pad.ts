@@ -21,22 +21,41 @@ export interface PadEvent {
 /** Returns false to pass the press to the screen below (e.g. a menu that is closing). */
 type Listener = (button: Press) => void | false;
 
-/** A stack: the most recently added listener (the top screen, e.g. an open menu) gets presses first. */
-const listeners: Listener[] = [];
+/**
+ * Who gets a press: the top screen first (e.g. an open menu), else the ones under it. Listeners that name their
+ * element are ordered by where it is in the page — screens stack in document order, so the last one is on top — and
+ * the others by when they were added; a listener re-added on a re-render keeps its place.
+ */
+const listeners: Array<{ listener: Listener; element?: Element }> = [];
 
-export function onPress(listener: Listener): () => void {
-  listeners.push(listener);
+export function onPress(listener: Listener, element?: Element | null): () => void {
+  const entry = { listener, element: element ?? undefined };
+  listeners.push(entry);
   return () => {
-    const i = listeners.lastIndexOf(listener);
+    const i = listeners.lastIndexOf(entry);
     if (i >= 0) listeners.splice(i, 1);
   };
+}
+
+/** Top first: a later element in the page before an earlier one; without elements, the last added first. */
+function topFirst(): Listener[] {
+  const order = listeners.map((entry, i) => ({ ...entry, i }));
+  order.sort((x, y) => {
+    if (x.element && y.element && x.element !== y.element) {
+      const pos = x.element.compareDocumentPosition(y.element);
+      if (pos & Node.DOCUMENT_POSITION_FOLLOWING) return 1; // y comes later in the page: y is on top
+      if (pos & Node.DOCUMENT_POSITION_PRECEDING) return -1;
+    }
+    return y.i - x.i;
+  });
+  return order.map((e) => e.listener);
 }
 
 /** Presses a button as if on the gamepad (e.g. tapping a hint that shows it). */
 export function press(button: Press): void {
   // Announced to anything drawing buttons (hint icons animate the press); see PRESS_EVENT in @kasetka/sdk.
   window.dispatchEvent(new CustomEvent("kasetka:press", { detail: button }));
-  for (let i = listeners.length - 1; i >= 0; i--) if (listeners[i](button) !== false) return;
+  for (const listener of topFirst()) if (listener(button) !== false) return;
 }
 
 const keyboard: Record<string, Button> = {

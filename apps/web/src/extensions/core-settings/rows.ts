@@ -118,35 +118,3 @@ export function wifiRows(s: WifiState | null | undefined): Row[] {
 
 export const rowsOf = (kind: Kind, bluetooth: BluetoothState | null | undefined, wifi: WifiState | null | undefined): Row[] =>
   kind === "bluetooth" ? bluetoothRows(bluetooth) : wifiRows(wifi);
-
-/** The on-screen keyboard: rows of keys; specials are named in braces. */
-export const KEYS: ReadonlyArray<ReadonlyArray<string>> = [
-  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-  ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-  ["a", "s", "d", "f", "g", "h", "j", "k", "l", "-"],
-  ["{shift}", "z", "x", "c", "v", "b", "n", "m", "_", "{del}"],
-  ["{sym}", "@", ".", "{space}", "!", "?", "#", "{done}"],
-];
-export const SYMBOLS: ReadonlyArray<ReadonlyArray<string>> = [
-  ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-  ["!", "@", "#", "$", "%", "^", "&", "*", "(", ")"],
-  ["~", "`", "+", "=", "[", "]", "{", "}", "|", "\\"],
-  ["{shift}", "<", ">", "/", ":", ";", "'", "\"", ",", "{del}"],
-  ["{sym}", "-", "_", "{space}", ".", "?", "€", "{done}"],
-];
-export interface KeyState {
-  row: number;
-  col: number;
-  shift: boolean;
-  symbols: boolean;
-}
-export const keyboardOf = (k: KeyState) => (k.symbols ? SYMBOLS : KEYS);
-/** The key under the cursor (the column clamped to a shorter row). */
-export function keyAt(k: KeyState): string {
-  const rows = keyboardOf(k);
-  const row = rows[Math.max(0, Math.min(rows.length - 1, k.row))];
-  return row[Math.max(0, Math.min(row.length - 1, k.col))];
-}
-/** What a key types (letters follow shift); specials type nothing. */
-export const isSpecial = (key: string): boolean => key.length > 1 && key.startsWith("{") && key.endsWith("}");
-export const typed = (key: string, shift: boolean): string => (isSpecial(key) ? "" : shift ? key.toUpperCase() : key);
