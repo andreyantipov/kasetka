@@ -1,12 +1,13 @@
 import { action, defineExtension, Library, type MenuSection, paths, Shell, State } from "@kasetka/sdk";
 import { Effect, Option } from "effect";
 import { z } from "zod";
+import confirmScreen from "./confirm.json";
 import itemMenu from "./item-menu.json";
 import menu from "./menu.json";
 import { FilterBar } from "./widgets/filter-bar";
 import { FooterBar, HintBar, Pill } from "./widgets/hints";
 import { Corner, Row, Screen, Text } from "./widgets/layout";
-import { Menu, Notice, Overlay } from "./widgets/menu";
+import { Confirm, Menu, Notice, Overlay } from "./widgets/menu";
 import { MenuBar } from "./widgets/menu-bar";
 import { ShelfTabs } from "./widgets/shelf-tabs";
 import { Battery, Clock } from "./widgets/status";
@@ -37,8 +38,8 @@ export default defineExtension({
   id: "core.ui",
   name: "Core UI",
   permissions: ["shell", "library"],
-  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, FilterBar, FooterBar, Overlay, Menu, Notice },
-  screens: { menu, itemMenu },
+  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, FilterBar, FooterBar, Overlay, Menu, Notice, Confirm },
+  screens: { menu, itemMenu, confirm: confirmScreen },
   actions: {
     itemMenu: action({
       params: z.object({}),
@@ -76,6 +77,47 @@ export default defineExtension({
           yield* shell.back;
           if (entry) yield* shell.run(entry.action, entry.params ?? {});
         }),
+    }),
+    confirm: action({
+      params: z.object({
+        title: z.string(),
+        text: z.string().default(""),
+        /** The red button's label ("Delete"). */
+        confirm: z.string().default("Delete"),
+        action: z.string(),
+        params: z.record(z.string(), z.unknown()).default({}),
+      }),
+      description: "Ask before something destructive: a dialog with Cancel (focused first) and a red confirm button that runs `action`.",
+      run: (p) =>
+        Effect.gen(function* () {
+          const state = yield* State;
+          yield* state.write("confirm", p);
+          yield* state.write("confirmIndex", 0);
+          yield* (yield* Shell).open("core.ui/confirm");
+        }),
+    }),
+    confirmMove: action({
+      params: z.object({ to: z.number() }),
+      description: "Focus Cancel (0) or the confirm button (1) in the confirm dialog.",
+      run: ({ to }) => Effect.flatMap(State, (s) => s.write("confirmIndex", to === 1 ? 1 : 0)),
+    }),
+    confirmPick: action({
+      params: z.object({}),
+      description: "Close the confirm dialog; run its action if the confirm button is focused.",
+      run: () =>
+        Effect.gen(function* () {
+          const state = yield* State;
+          const at = (yield* state.read<number>("/ext/core.ui/confirmIndex")) ?? 0;
+          const p = yield* state.read<{ action: string; params: Record<string, unknown> }>("/ext/core.ui/confirm");
+          const shell = yield* Shell;
+          yield* shell.back;
+          if (at === 1 && p) yield* shell.run(p.action, p.params ?? {});
+        }),
+    }),
+    confirmClose: action({
+      params: z.object({}),
+      description: "Close the confirm dialog without doing anything.",
+      run: () => Effect.flatMap(Shell, (s) => s.back),
     }),
     menuClose: action({
       params: which,

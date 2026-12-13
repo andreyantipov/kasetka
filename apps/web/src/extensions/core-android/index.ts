@@ -1,5 +1,5 @@
 import { action, Apps, defineExtension, type Item, itemId, Launch, Library, Shell } from "@kasetka/sdk";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { z } from "zod";
 
 /** Installed Android apps: drawn as SD cards, started by package name. */
@@ -78,11 +78,30 @@ export default defineExtension({
         }),
     }),
     uninstall: action({
-      params: z.object({ package: z.string() }),
-      description: "Ask Android to uninstall a package (Android shows its own confirmation).",
+      params: z.object({ package: z.string(), title: z.string().default("") }),
+      description: "Uninstall a package after kasetka's own confirm dialog (kasetka uninstalls it itself, no Android dialog).",
       run: (p) =>
         Effect.gen(function* () {
-          yield* (yield* Launch).intent({ package: "", action: "android.intent.action.DELETE", data: `package:${p.package}` });
+          const label = p.title || ((yield* (yield* Apps).list).find((a) => a.package === p.package)?.label ?? p.package);
+          yield* (yield* Shell).run("core.ui/confirm", {
+            title: `Delete ${label}?`,
+            text: "It will be removed from this device, with its data.",
+            confirm: "Delete",
+            action: "core.android/remove",
+            params: { package: p.package, title: label },
+          });
+        }),
+    }),
+    remove: action({
+      params: z.object({ package: z.string(), title: z.string().default("") }),
+      description: "Uninstall a package right away (no dialog; use core.android/uninstall to ask first).",
+      run: (p) =>
+        Effect.gen(function* () {
+          const shell = yield* Shell;
+          const gone = yield* (yield* Apps).uninstall(p.package).pipe(Effect.option);
+          yield* (yield* Library).reload;
+          const title = p.title || p.package;
+          yield* shell.notify(Option.isSome(gone) ? { tone: "info", icon: "✓", title, text: "Deleted" } : { tone: "warn", icon: "!", title, text: "Couldn't delete" });
         }),
     }),
   },
@@ -96,7 +115,7 @@ export default defineExtension({
           ...(item.kind === "app"
             ? [
                 { title: "App info", action: "core.android/info", params: { package: item.package } },
-                { title: "Uninstall…", action: "core.android/uninstall", params: { package: item.package } },
+                { title: "Delete…", action: "core.android/uninstall", params: { package: item.package, title: item.title } },
               ]
             : []),
         ];

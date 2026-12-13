@@ -5,6 +5,7 @@ import { NativeBridge } from "../shared/native/NativeBridge";
 import { type Candidate, Host } from "../host/Host";
 import { focusedItem, store } from "../host/view";
 import android from "../extensions/core-android";
+import coreUi from "../extensions/core-ui";
 import storeExt from "../extensions/core-store";
 import type { Front, Game } from "../extensions/core-store/catalog";
 import { freshUi, type Ui } from "../extensions/core-store/model";
@@ -41,6 +42,7 @@ const device = {
   installs: [] as string[],
   uninstalls: [] as string[],
   launched: [] as string[],
+  intents: [] as string[],
 };
 const answer = (id: string, ok: boolean, payload: string) => setTimeout(() => window.kasetka?.onNet?.(id, ok, payload));
 
@@ -50,6 +52,7 @@ const layer = Host.layer.pipe(
     NativeBridge.layerTest({
       listApps: () => JSON.stringify([...device.installed].map((p) => ({ package: p, label: p, category: "game", system: false, icon: "" }))),
       launchApp: (pkg) => (device.launched.push(pkg), true),
+      launchIntent: (json) => (device.intents.push(json), true),
       readConfig: (name) =>
         name === "store.json"
           ? JSON.stringify({ api: "https://store.test/" })
@@ -76,7 +79,7 @@ const withStore = (f: (press: (b: string) => Effect.Effect<void>, host: Host["Se
   Effect.runPromise(
     Effect.gen(function* () {
       const host = yield* Host;
-      yield* host.install([builtin(android), builtin(storeExt)]);
+      yield* host.install([builtin(coreUi), builtin(android), builtin(storeExt)]);
       yield* host.reload;
       yield* host.runAction("kasetka/openShelf", { id: "store" });
       yield* f((button) => host.runAction("core.store/pad", { button }), host);
@@ -206,6 +209,36 @@ describe("Store", () => {
         // Held, L1/R1 switch tabs (what the screen binds them to).
         yield* host.runAction("kasetka/stepShelf", { delta: 1 });
         expect(shelf()).not.toBe("store");
+      }),
+    );
+  });
+
+  it("Delete from a game's options in Games: kasetka's own dialog, never Android's", async () => {
+    await withStore((_, host) =>
+      Effect.gen(function* () {
+        device.installed.add("app.test.iskra");
+        yield* host.reload;
+        const nav = () => (store.get("/nav") as { stack: string[] }).stack;
+        const confirm = (button: string) => host.runAction(...((
+          { left: ["core.ui/confirmMove", { to: 0 }], right: ["core.ui/confirmMove", { to: 1 }], a: ["core.ui/confirmPick", {}], b: ["core.ui/confirmClose", {}] } as const
+        )[button as "a"] as [string, Record<string, unknown>]));
+        const ask = host.runAction("core.android/uninstall", { package: "app.test.iskra", title: "Iskra" });
+        yield* ask;
+        expect(nav()).toContain("core.ui/confirm");
+        expect(store.get("/ext/core.ui/confirm")).toMatchObject({ title: "Delete Iskra?", confirm: "Delete" });
+        expect(store.get("/ext/core.ui/confirmIndex")).toBe(0);
+        yield* confirm("a"); // Cancel is focused first
+        expect(nav()).not.toContain("core.ui/confirm");
+        yield* ask;
+        yield* confirm("right");
+        yield* confirm("b"); // B cancels whatever is focused
+        expect(device.uninstalls).not.toContain("app.test.iskra");
+        yield* ask;
+        yield* confirm("right");
+        yield* confirm("a");
+        expect(nav()).not.toContain("core.ui/confirm");
+        expect(device.uninstalls).toContain("app.test.iskra");
+        expect(device.intents.filter((i) => i.includes("DELETE"))).toEqual([]);
       }),
     );
   });

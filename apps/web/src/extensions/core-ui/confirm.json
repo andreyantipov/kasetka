@@ -1,0 +1,63 @@
+{
+  "root": "overlay",
+  "elements": {
+    "overlay": {
+      "type": "Overlay",
+      "props": {
+        "dim": 0.35
+      },
+      "children": [
+        "dialog"
+      ],
+      "on": {
+        "left": {
+          "action": "core.ui/confirmMove",
+          "params": {
+            "to": 0
+          }
+        },
+        "right": {
+          "action": "core.ui/confirmMove",
+          "params": {
+            "to": 1
+          }
+        },
+        "a": {
+          "action": "core.ui/confirmPick",
+          "params": {}
+        },
+        "b": {
+          "action": "core.ui/confirmClose",
+          "params": {}
+        },
+        "dismiss": {
+          "action": "core.ui/confirmClose",
+          "params": {}
+        }
+      }
+    },
+    "dialog": {
+      "type": "Confirm",
+      "props": {
+        "title": {
+          "$state": "/ext/core.ui/confirm/title"
+        },
+        "text": {
+          "$state": "/ext/core.ui/confirm/text"
+        },
+        "confirm": {
+          "$state": "/ext/core.ui/confirm/confirm"
+        },
+        "index": {
+          "$bindState": "/ext/core.ui/confirmIndex"
+        }
+      },
+      "on": {
+        "pick": {
+          "action": "core.ui/confirmPick",
+          "params": {}
+        }
+      }
+    }
+  }
+}

@@ -121,6 +121,54 @@ export const Menu = widget(
   },
 );
 
+/** Ask before something destructive: title, a line of text, Cancel and a red confirm button (focused by `index`). */
+export const Confirm = widget(
+  {
+    props: z.object({ title: z.string(), text: z.string().nullable().optional(), confirm: z.string(), index: z.number().nullable() }),
+    events: ["pick"],
+    description: "Confirm dialog panel: `title`, `text`, buttons Cancel and `confirm` (red). `index` ($bindState) is the focused button: 0 Cancel, 1 confirm. Tapping a button focuses it and emits `pick`.",
+  },
+  ({ props, emit, bindings }) => {
+    const [bound, setIndex] = useBoundProp(props.index, bindings?.index);
+    const at = bound ?? 0;
+    return (
+      <Surface
+        variant="glass"
+        data-panel
+        className={css({ position: "absolute" })}
+        style={{ top: "50%", left: "50%", transform: "translate(-50%, -50%)", transformOrigin: "center", minWidth: 360, maxWidth: "70vw", padding: "var(--k-space-lg)" }}
+      >
+        <div style={{ fontSize: "var(--k-text-title)", fontWeight: 700 }}>{props.title}</div>
+        {props.text && <div style={{ opacity: 0.7, marginTop: 6 }}>{props.text}</div>}
+        <div style={{ display: "flex", gap: "var(--k-space-xs)", justifyContent: "flex-end", marginTop: "var(--k-space-lg)" }}>
+          {["Cancel", props.confirm].map((label, i) => (
+            <div
+              key={label}
+              data-focused={i === at}
+              onClick={() => {
+                setIndex(i);
+                setTimeout(() => emit("pick"), 0);
+              }}
+              style={{
+                padding: "8px 18px",
+                borderRadius: 999,
+                fontWeight: 700,
+                cursor: "pointer",
+                background: i === 1 ? "var(--k-critical)" : "var(--k-highlight)",
+                color: i === 1 ? "#fff" : undefined,
+                outline: i === at ? "3px solid var(--k-accent)" : "none",
+                outlineOffset: 2,
+              }}
+            >
+              {label}
+            </div>
+          ))}
+        </div>
+      </Surface>
+    );
+  },
+);
+
 const noticeShape = z.object({
   id: z.string(),
   text: z.string(),
