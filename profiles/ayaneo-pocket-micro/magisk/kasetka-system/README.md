@@ -9,6 +9,9 @@ As a system app kasetka sees which apps are really open (REAL_GET_TASKS) and run
 Store installs and uninstalls games without Android's dialogs (INSTALL_PACKAGES, DELETE_PACKAGES). Without the module it still works as a
 regular app, with "open" meaning what it started (the menu's Device section shows which mode it is in).
 
+`service.sh` runs at every boot and turns Google's Play Protect / package verifier off (kasetka's store installs
+games itself, without "App scan recommended" or uploads of the APK to Google).
+
 **A new privileged permission needs the module's APK updated too**: Android grants an updated system app only
 the privileged permissions its system-image copy also requests, so after adding one to the manifest, put the new
 APK into the module (`/data/adb/modules/kasetka-system/system/priv-app/Kasetka/Kasetka.apk`, mode 644, context

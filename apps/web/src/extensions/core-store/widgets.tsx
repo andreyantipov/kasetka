@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { ButtonHint, type Button, Icon, type IconName, KeyboardPanel, Surface, widget } from "@kasetka/sdk";
+import { ButtonHint, type Button, Icon, type IconName, KeyboardPanel, Scrim, Surface, widget } from "@kasetka/sdk";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
 import { apiUrl, front as frontSchema, type Game, results as resultsSchema, sizeOf } from "./catalog";
@@ -252,8 +252,8 @@ function GamePage(p: {
 /** "Delete <game>?" over the page: Cancel (focused first) and a red Delete. */
 function ConfirmDelete(p: { g: Game; at: number; onPick: (i: number) => void }) {
   return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.7)", zIndex: 2 }}>
-      <Surface variant="solid" style={{ padding: "var(--k-space-lg)", borderRadius: "var(--k-radius-lg)", minWidth: 360, maxWidth: "70%", background: "var(--k-bg)", boxShadow: "0 12px 40px rgba(0,0,0,0.5)" }}>
+    <Scrim>
+      <Surface style={{ padding: "var(--k-space-lg)", minWidth: 360, maxWidth: "70%" }}>
         <div style={{ fontSize: "var(--k-text-title)", fontWeight: 700 }}>Delete {p.g.title}?</div>
         <div style={{ color: "var(--k-muted)", marginTop: 6 }}>It will be removed from this device. You can get it again from the store.</div>
         <div style={{ display: "flex", gap: "var(--k-space-xs)", justifyContent: "flex-end", marginTop: "var(--k-space-lg)" }}>
@@ -280,7 +280,7 @@ function ConfirmDelete(p: { g: Game; at: number; onPick: (i: number) => void }) 
           })}
         </div>
       </Surface>
-    </div>
+    </Scrim>
   );
 }
 

@@ -42,6 +42,21 @@ export function Surface(props: { ref?: Ref<HTMLDivElement>; variant?: "glass" | 
   );
 }
 
+/**
+ * What dims the screen under a modal: a dark tint plus a blur of what is behind it. Every modal backdrop uses it, so
+ * a see-through backdrop is never a plain tint. `dim` is the tint's opacity (0–1).
+ */
+export const scrimStyle = (dim = 0.35): CSSProperties => ({
+  background: `rgba(0,0,0,${dim})`,
+  backdropFilter: "blur(10px) saturate(1.2)",
+  WebkitBackdropFilter: "blur(10px) saturate(1.2)",
+});
+
+/** A full-screen modal backdrop (scrimStyle) centring its children: dialogs. */
+export function Scrim({ dim, style, children }: { dim?: number; style?: CSSProperties; children?: ReactNode }) {
+  return <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", zIndex: 2, ...scrimStyle(dim), ...style }}>{children}</div>;
+}
+
 /** A quiet heading over a group of rows ("Also open", a menu section). */
 export function SectionLabel({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return <div style={{ paddingInline: "var(--k-space-md)", paddingBlock: "var(--k-space-xs)", fontSize: "var(--k-text-caption)", opacity: 0.55, ...style }}>{children}</div>;

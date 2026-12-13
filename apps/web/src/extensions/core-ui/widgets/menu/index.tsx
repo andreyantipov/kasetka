@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { button, Divider, gesture, hold, ListRow, Logo, SectionLabel, Surface, ToastCard, widget } from "@kasetka/sdk";
+import { button, Divider, gesture, hold, ListRow, Logo, scrimStyle, SectionLabel, Surface, ToastCard, widget } from "@kasetka/sdk";
 import { watchGestures } from "../../../../shared/input/gestures";
 import { useEffect, useRef, useState } from "react";
 import { css } from "styled-system/css";
@@ -31,7 +31,7 @@ export const Overlay = widget(
         ref={root}
         className={css({ position: "fixed", inset: 0, zIndex: 10 })}
         data-backdrop
-        style={{ background: `rgba(0,0,0,${props.dim ?? 0.2})`, touchAction: "none" }}
+        style={{ ...scrimStyle(props.dim ?? 0.2), touchAction: "none" }}
         onClick={(e) => e.target === e.currentTarget && emit("dismiss")}
       >
         {children}
