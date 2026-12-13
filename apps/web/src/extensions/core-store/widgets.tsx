@@ -432,7 +432,8 @@ export const Storefront = widget(
           {body}
         </div>
         {overlay}
-        <Surface variant="solid" radius="none" style={{ display: "flex", gap: "var(--k-space-xs)", padding: "6px var(--k-edge)" }}>
+        {/* The hints stay readable over a dialog's backdrop: they are what to press. */}
+        <Surface variant="solid" radius="none" style={{ display: "flex", gap: "var(--k-space-xs)", padding: "6px var(--k-edge)", position: "relative", zIndex: 3 }}>
           <ButtonHint button="l1" label="Hold: tabs" />
           <span style={{ flex: 1 }} />
           {hints.map(([b, l]) => (
