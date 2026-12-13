@@ -1,13 +1,13 @@
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
-import { DeviceConfig } from "../../shared/config/DeviceConfig";
-import { NativeBridge } from "../../shared/native/NativeBridge";
-import { type Candidate, Host } from "../../host/Host";
-import { focusedItem, store } from "../../host/view";
-import android from "../core-android";
-import storeExt from "./index";
-import type { Front, Game } from "./catalog";
-import { freshUi, type Ui } from "./model";
+import { DeviceConfig } from "../shared/config/DeviceConfig";
+import { NativeBridge } from "../shared/native/NativeBridge";
+import { type Candidate, Host } from "../host/Host";
+import { focusedItem, store } from "../host/view";
+import android from "../extensions/core-android";
+import storeExt from "../extensions/core-store";
+import type { Front, Game } from "../extensions/core-store/catalog";
+import { freshUi, type Ui } from "../extensions/core-store/model";
 
 /**
  * The Store end to end: the real host with core.store and core.android, a scripted device (store.json, the store's
