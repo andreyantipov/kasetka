@@ -5,7 +5,8 @@ Makes kasetka a privileged system app without touching the system partition: Mag
 allow-list of its privileged permissions. Updates installed with `adb install -r` stay privileged (same signature).
 
 As a system app kasetka sees which apps are really open (REAL_GET_TASKS) and runs Bluetooth from its Settings
-(BLUETOOTH_PRIVILEGED: switching it, pairing without Android's dialog, connecting and forgetting devices). Without the module it still works as a
+(BLUETOOTH_PRIVILEGED: switching it, pairing without Android's dialog, connecting and forgetting devices), and the
+Store installs and uninstalls games without Android's dialogs (INSTALL_PACKAGES, DELETE_PACKAGES). Without the module it still works as a
 regular app, with "open" meaning what it started (the menu's Device section shows which mode it is in).
 
 **A new privileged permission needs the module's APK updated too**: Android grants an updated system app only

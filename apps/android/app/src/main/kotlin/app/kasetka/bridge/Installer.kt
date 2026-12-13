@@ -12,8 +12,9 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Installs and uninstalls apps through Android's PackageInstaller. Android asks the user to confirm each one (and, the
- * first time, to allow kasetka to install apps); [done] gets (request id, ok, package name) when it is over.
+ * Installs and uninstalls apps through Android's PackageInstaller; [done] gets (request id, ok, package name) when it
+ * is over. As a system app holding INSTALL_PACKAGES / DELETE_PACKAGES this happens without Android's dialogs (kasetka
+ * confirms in its own UI); otherwise Android asks the user each time (and, the first time, to allow kasetka).
  */
 class Installer(private val context: Context, private val done: (String, Boolean, String) -> Unit) {
 
@@ -59,7 +60,7 @@ class Installer(private val context: Context, private val done: (String, Boolean
         val installer = context.packageManager.packageInstaller
         try {
             val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_REQUIRED)
+            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             val session = installer.createSession(params)
             pending[session] = id to ""
             installer.openSession(session).use { s ->

@@ -11,7 +11,13 @@
     <!-- Bringing an open app back to the front by its task. -->
     <uses-permission android:name="android.permission.REORDER_TASKS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Store: installing and uninstalling Android games; Android asks the user to confirm each time. -->
+    <!--
+      Store: installing and uninstalling Android games. As a system app (kasetka-system module, allow-listed) kasetka
+      holds the privileged INSTALL_PACKAGES / DELETE_PACKAGES and does it without Android's dialogs, confirming in
+      its own UI; as a regular app it falls back to REQUEST_*, where Android asks each time.
+    -->
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES" tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.DELETE_PACKAGES" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Brightness from the in-game menu (an app op; preinstalled system apps get it). -->
