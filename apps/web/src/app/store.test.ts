@@ -243,6 +243,46 @@ describe("Store", () => {
     );
   });
 
+  it("search: X and kasetka/search search the open shelf — the store with its own search, Games through core.ui/search", async () => {
+    await withStore((press, host) =>
+      Effect.gen(function* () {
+        const nav = () => (store.get("/nav") as { stack: string[] }).stack;
+        // The store searches itself.
+        yield* reset;
+        yield* host.runAction("kasetka/search", {});
+        expect(ui().view).toBe("search");
+        yield* press("b");
+        yield* press("x");
+        expect(ui().view).toBe("search");
+        expect(shelf()).toBe("store");
+        // Games: the keyboard over the shelf, which filters by title as you type.
+        device.installed.add("app.test.iskra");
+        yield* host.reload;
+        yield* host.runAction("kasetka/openShelf", { id: "games" });
+        const titles = () => (store.get("/library/current/items") as Array<{ label: string }>).map((i) => i.label);
+        expect(titles()).toEqual(expect.arrayContaining(["org.chess", "app.test.iskra"]));
+        yield* host.runAction("kasetka/search", {});
+        expect(nav()).toContain("core.ui/search");
+        yield* host.runAction("kasetka/setQuery", { text: "CHE" });
+        expect(titles()).toEqual(["org.chess"]);
+        expect(store.get("/library/current/query")).toBe("CHE");
+        yield* host.runAction("core.ui/searchPad", { button: "b" });
+        yield* host.runAction("kasetka/search", {}); // opens on the shelf's search
+        yield* host.runAction("core.ui/searchPad", { button: "x" }); // deletes a letter: "CH"
+        expect(store.get("/library/current/query")).toBe("CH");
+        yield* host.runAction("core.ui/searchPad", { button: "b" }); // closes; the search stays
+        expect(nav()).not.toContain("core.ui/search");
+        expect(titles()).toEqual(["org.chess"]);
+        yield* host.runAction("kasetka/setQuery", { text: "" });
+        expect(titles().length).toBeGreaterThan(1);
+        // Up from the first filter goes to the search, as in the store.
+        yield* host.runAction("kasetka/stepFilter", { delta: -1, searchAbove: true });
+        expect(nav()).toContain("core.ui/search");
+        yield* host.runAction("core.ui/searchPad", { button: "start" });
+      }),
+    );
+  });
+
   it("offline: says so, and A tries again", async () => {
     device.online = false;
     await withStore((press) =>

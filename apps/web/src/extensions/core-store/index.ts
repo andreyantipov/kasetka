@@ -224,6 +224,8 @@ const pad = (b: z.infer<typeof button>) =>
       if (b === "b") return yield* setUi({ ...ui, view: "front" });
       return;
     }
+    // X searches, from anywhere on the front page (the same button as on home).
+    if (b === "x") return yield* setUi({ ...ui, view: "search", onResults: false, key: FRESH_KEY });
     const rows = rowsOf(front, ui.genre);
     if (dir) return yield* setUi(moveFront(ui, rows, dir[0], dir[1]));
     // B leaves a genre; on the front page itself there is nothing to go back to (tabs are L1/R1 held).
@@ -332,5 +334,10 @@ export default defineExtension({
   actions: {
     pad: action({ params: z.object({ button }), description: "A button on the store screen.", run: ({ button: b }) => pad(b) }),
     refresh: action({ params: z.object({}), description: "Load the store's front page again.", run: () => loadFront }),
+    search: action({
+      params: z.object({}),
+      description: "Search the store (kasetka/search on the Store shelf): the keyboard, with results as you type.",
+      run: () => Effect.flatMap(readUi, (ui) => setUi({ ...ui, view: "search", onResults: false, key: FRESH_KEY })),
+    }),
   },
 });

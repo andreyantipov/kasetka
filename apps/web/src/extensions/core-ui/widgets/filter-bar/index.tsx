@@ -1,7 +1,7 @@
 import { useBoundProp } from "@json-render/react";
 import { useCallback, useRef } from "react";
 import { pop, shake, useCue } from "../../../../shared/feedback-hooks";
-import { type Button, button, type Direction, DpadIcon, Hint, widget } from "@kasetka/sdk";
+import { Icon, widget } from "@kasetka/sdk";
 import { css } from "styled-system/css";
 import { z } from "zod";
 
@@ -11,13 +11,14 @@ export const FilterBar = widget(
     props: z.object({
       filters: z.array(z.object({ id: z.string(), title: z.string(), count: z.number() })),
       value: z.string().nullable(),
-      prevButton: button.nullable(),
-      nextButton: button.nullable(),
+      /** The open shelf's search (bind to /library/current/query); shown in the Search chip. */
+      query: z.string().nullable().optional(),
     }),
+    events: ["search"],
     description:
-      "Row of platform chips under the bar (bind `filters` to /library/current/filters and `value` with $bindState to /focus/filter). Hidden when the shelf has one platform. Tapping a chip filters.",
+      "Row under the bar: a Search chip (emits `search`; shows `query`, bound to /library/current/query), then the shelf's filter chips (bind `filters` to /library/current/filters and `value` with $bindState to /focus/filter) when it has two or more. Tapping a chip filters.",
   },
-  ({ props, bindings }) => {
+  ({ props, bindings, emit }) => {
     const [value, setValue] = useBoundProp(props.value, bindings?.value);
     const row = useRef<HTMLDivElement>(null);
     useCue(
@@ -30,7 +31,6 @@ export const FilterBar = widget(
         if (c.cue === "bump" && c.what === "filter") shake(row.current, c.delta);
       }, []),
     );
-    if (props.filters.length === 0) return null;
     return (
       <div
         ref={row}
@@ -38,7 +38,16 @@ export const FilterBar = widget(
         className={css({ position: "absolute", top: "calc(var(--k-bar-h) + var(--k-edge))", left: "var(--k-edge)", right: "var(--k-edge)", zIndex: 2, display: "flex", alignItems: "center", gap: "1", overflowX: "auto", scrollbarWidth: "none", fontSize: "xs" })}
         style={{ touchAction: "pan-x" }}
       >
-        {props.prevButton && props.nextButton && <PairHint prev={props.prevButton} next={props.nextButton} />}
+        <button
+          type="button"
+          data-active={props.query ? true : undefined}
+          onClick={() => emit("search")}
+          className={css({ flex: "none", display: "inline-flex", alignItems: "center", gap: "1.5", height: "var(--k-row)", border: "none", outline: "none", borderRadius: "full", paddingInline: "2.5", fontFamily: "body", fontSize: "xs", cursor: "pointer" })}
+          style={props.query ? { background: "var(--k-pill-dark)", color: "var(--k-pill-dark-fg)", fontWeight: 700 } : { background: "var(--k-pill)", color: "var(--k-muted)" }}
+        >
+          <Icon name="search" size={12} />
+          {props.query || "Search"}
+        </button>
         {props.filters.map((f) => {
           const active = f.id === (value ?? "");
           return (
@@ -62,22 +71,3 @@ export const FilterBar = widget(
     );
   },
 );
-
-const directions: ReadonlyArray<string> = ["up", "down", "left", "right"];
-/** One icon for the pair: a D-pad with both arms lit, or "L2 R2". */
-function PairHint({ prev, next }: { prev: Button; next: Button }) {
-  const style = { color: "var(--k-fg)", paddingInline: "0.25rem", fontSize: "0.85rem", opacity: 0.8 };
-  if (directions.includes(prev) && directions.includes(next)) {
-    return (
-      <span style={{ display: "inline-flex", color: "var(--k-fg)", paddingInline: "0.4rem" }}>
-        <DpadIcon lit={[prev as Direction, next as Direction]} size={18} />
-      </span>
-    );
-  }
-  return (
-    <span style={{ display: "inline-flex" }}>
-      <Hint button={prev} style={{ ...style, paddingInline: "0.15rem" }} />
-      <Hint button={next} style={{ ...style, paddingInline: "0.15rem" }} />
-    </span>
-  );
-}

@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { button, Divider, gesture, hold, ListRow, Logo, scrimStyle, SectionLabel, Surface, ToastCard, widget } from "@kasetka/sdk";
+import { button, Divider, focusRing, gesture, hold, ListRow, Logo, scrimStyle, SectionLabel, Surface, ToastCard, widget } from "@kasetka/sdk";
 import { watchGestures } from "../../../../shared/input/gestures";
 import { useEffect, useRef, useState } from "react";
 import { css } from "styled-system/css";
@@ -31,7 +31,8 @@ export const Overlay = widget(
         ref={root}
         className={css({ position: "fixed", inset: 0, zIndex: 10 })}
         data-backdrop
-        style={{ ...scrimStyle(props.dim ?? 0.2), touchAction: "none" }}
+        // dim 0: nothing over what is below (the search keyboard, which shows the shelf filtering as you type).
+        style={{ ...((props.dim ?? 0.2) > 0 ? scrimStyle(props.dim ?? 0.2) : {}), touchAction: "none" }}
         onClick={(e) => e.target === e.currentTarget && emit("dismiss")}
       >
         {children}
@@ -156,8 +157,7 @@ export const Confirm = widget(
                 cursor: "pointer",
                 background: i === 1 ? "var(--k-critical)" : "var(--k-highlight)",
                 color: i === 1 ? "#fff" : undefined,
-                outline: i === at ? "3px solid var(--k-accent)" : "none",
-                outlineOffset: 2,
+                ...focusRing(i === at),
               }}
             >
               {label}

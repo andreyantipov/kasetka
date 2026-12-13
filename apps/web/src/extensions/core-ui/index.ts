@@ -1,8 +1,9 @@
-import { action, defineExtension, Library, type MenuSection, paths, Shell, State } from "@kasetka/sdk";
+import { action, defineExtension, FRESH_KEY, isSpecial, keyAt, Keyboard, type KeyState, keyMoved, Library, type MenuSection, paths, Shell, State, typed } from "@kasetka/sdk";
 import { Effect, Option } from "effect";
 import { z } from "zod";
 import confirmScreen from "./confirm.json";
 import itemMenu from "./item-menu.json";
+import searchScreen from "./search.json";
 import menu from "./menu.json";
 import { FilterBar } from "./widgets/filter-bar";
 import { FooterBar, HintBar, Pill } from "./widgets/hints";
@@ -33,13 +34,21 @@ const setIndex = (menu: keyof typeof MENUS, i: number) =>
     yield* (yield* State).write(MENUS[menu].index, i);
   });
 
+const DIRS: Partial<Record<string, readonly [number, number]>> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+/** "Games · 3 found": what is being searched, and how much the search lets through. */
+const searchTitle = Effect.gen(function* () {
+  const state = yield* State;
+  const shelf = (yield* state.read<{ title: string; count: number; query: string }>(paths.current)) ?? { title: "", count: 0, query: "" };
+  return shelf.query.trim() ? `${shelf.title} · ${shelf.count} found` : `Search ${shelf.title}`;
+});
+
 /** The building blocks every layout uses (bar, pills, hints, status, menus), and the menu screens. */
 export default defineExtension({
   id: "core.ui",
   name: "Core UI",
   permissions: ["shell", "library"],
-  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, FilterBar, FooterBar, Overlay, Menu, Notice, Confirm },
-  screens: { menu, itemMenu, confirm: confirmScreen },
+  widgets: { Screen, Row, Corner, Text, Pill, HintBar, Clock, Battery, MenuBar, ShelfTabs, FilterBar, FooterBar, Overlay, Menu, Notice, Confirm, Keyboard },
+  screens: { menu, itemMenu, confirm: confirmScreen, search: searchScreen },
   actions: {
     itemMenu: action({
       params: z.object({}),
@@ -76,6 +85,43 @@ export default defineExtension({
           yield* setIndex(menu, 0);
           yield* shell.back;
           if (entry) yield* shell.run(entry.action, entry.params ?? {});
+        }),
+    }),
+    search: action({
+      params: z.object({}),
+      description: "Search the open shelf: an on-screen keyboard over it; the shelf shows only titles containing the text as it is typed (kasetka/setQuery).",
+      run: () =>
+        Effect.gen(function* () {
+          const state = yield* State;
+          const text = (yield* state.read<string>(`${paths.current}/query`)) ?? "";
+          yield* state.write("search", { text, key: FRESH_KEY, title: yield* searchTitle });
+          yield* (yield* Shell).open("core.ui/search");
+        }),
+    }),
+    searchPad: action({
+      params: z.object({ button: z.enum(["up", "down", "left", "right", "a", "b", "x", "y", "start"]) }),
+      description: "A button in the search keyboard: the D-pad moves, A types, X deletes, Y shifts, Start/B close (the search stays).",
+      run: ({ button: b }) =>
+        Effect.gen(function* () {
+          const state = yield* State;
+          const s = (yield* state.read<{ text: string; key: KeyState }>("/ext/core.ui/search")) ?? { text: "", key: FRESH_KEY };
+          const dir = DIRS[b];
+          if (dir) return yield* state.write("search", { ...s, key: keyMoved(s.key, dir[1], dir[0]) });
+          if (b === "b" || b === "start") return yield* (yield* Shell).back;
+          let { text, key: k } = s;
+          const key = keyAt(k);
+          if (b === "x") text = text.slice(0, -1);
+          else if (b === "y" || (b === "a" && key === "{shift}")) k = { ...k, shift: !k.shift };
+          else if (key === "{sym}") k = { ...k, symbols: !k.symbols, shift: false };
+          else if (key === "{del}") text = text.slice(0, -1);
+          else if (key === "{space}") text = `${text} `;
+          else if (key === "{done}") return yield* (yield* Shell).back;
+          else if (!isSpecial(key)) {
+            text += typed(key, k.shift);
+            if (k.shift) k = { ...k, shift: false };
+          }
+          if (text !== s.text) yield* (yield* Shell).run("kasetka/setQuery", { text });
+          yield* state.write("search", { ...s, text, key: k, title: yield* searchTitle });
         }),
     }),
     confirm: action({

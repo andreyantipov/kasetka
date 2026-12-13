@@ -67,6 +67,16 @@ export function Divider() {
   return <div style={{ height: 1, marginBlock: "var(--k-space-xs)", marginInline: "var(--k-space-sm)", background: "var(--k-bar-edge)" }} />;
 }
 
+/**
+ * The focus ring of anything selectable that is not a filled row (cards, buttons, chips): drawn inside the element's
+ * edge and without scaling, so a focused item never grows into its neighbours or the gap between them.
+ */
+export const focusRing = (on: boolean): CSSProperties => ({
+  outline: `3px solid ${on ? "var(--k-accent)" : "transparent"}`,
+  outlineOffset: -3,
+  transition: "outline-color var(--k-motion-fast)",
+});
+
 /** The focus look shared by rows, tiles and sliders. */
 export const focusStyle = (on: boolean): CSSProperties => (on ? { background: "var(--k-accent)", color: "var(--k-on-accent)" } : {});
 

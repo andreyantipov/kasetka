@@ -18,6 +18,8 @@ const focus = new Map<string, string>();
 const marks = new Map<string, ReadonlySet<string>>();
 /** Platform filter per shelf ("" = all). */
 const filters = new Map<string, string>();
+/** Text search per shelf ("" = none). */
+const queries = new Map<string, string>();
 
 export interface Nav {
   /** The home screen ("<extension>/<name>"). */
@@ -82,7 +84,7 @@ const filterOf = (shelf: Shelf) => {
   return filtersOf(shelf).some((x) => x.id === f) ? f : "";
 };
 /** The items the open filter lets through. */
-export const visible = (shelf: Shelf): ReadonlyArray<Item> => {
+const filtered = (shelf: Shelf): ReadonlyArray<Item> => {
   const f = filterOf(shelf);
   if (f.startsWith(MARK_FILTER)) {
     const ids = marks.get(f.slice(MARK_FILTER.length));
@@ -90,6 +92,21 @@ export const visible = (shelf: Shelf): ReadonlyArray<Item> => {
   }
   return f ? shelf.items.filter((i) => (i.platform ?? "") === f) : shelf.items;
 };
+export const queryOf = (shelf: Shelf) => queries.get(shelf.id) ?? "";
+/** The items the open filter and the search let through. */
+export const visible = (shelf: Shelf): ReadonlyArray<Item> => {
+  const q = queryOf(shelf).trim().toLowerCase();
+  const items = filtered(shelf);
+  return q ? items.filter((i) => i.title.toLowerCase().includes(q)) : items;
+};
+
+/** Searches the open shelf by title ("" ends the search). */
+export function setQuery(text: string): void {
+  const shelf = currentShelf();
+  if (!shelf) return;
+  queries.set(shelf.id, text);
+  derive();
+}
 const focusKey = (shelf: Shelf) => `${shelf.id}|${filterOf(shelf)}`;
 
 function focusIndex(shelf: Shelf): number {
@@ -118,8 +135,11 @@ export function openShelf(id: string, item?: string): void {
   const shelf = shelves.find((s) => s.id === id);
   if (!shelf) return;
   if (item && shelf.items.some((i) => itemId(i) === item)) {
-    // Shown under the shelf's current filter, or under All.
-    if (!visible(shelf).some((i) => itemId(i) === item)) filters.set(shelf.id, "");
+    // Shown under the shelf's current filter and search, or under All with no search.
+    if (!visible(shelf).some((i) => itemId(i) === item)) {
+      filters.set(shelf.id, "");
+      queries.set(shelf.id, "");
+    }
     focus.set(focusKey(shelf), item);
   }
   store.set(paths.shelf, id);
@@ -153,6 +173,13 @@ export function stepShelf(delta: number): StepResult {
 export function setFilter(id: string): void {
   const shelf = currentShelf();
   if (shelf) store.set(paths.filter, filtersOf(shelf).some((f) => f.id === id) ? id : "");
+}
+
+/** Whether a step up the filters (delta -1) would leave the first one: the way to the search above them. */
+export function atFirstFilter(): boolean {
+  const shelf = currentShelf();
+  const all = shelf ? filtersOf(shelf) : [];
+  return !shelf || all.length < 2 || all.findIndex((f) => f.id === filterOf(shelf)) <= 0;
 }
 
 /** The previous (-1) or next (+1) platform filter of the open shelf, wrapping around. */
@@ -252,6 +279,7 @@ function derive(): void {
     item: items[index] ?? { id: "", label: "", kind: "", platform: "", icon: "", cover: "", marks: [] },
     filters: shelf ? filtersOf(shelf) : [],
     filter,
+    query: shelf ? queryOf(shelf) : "",
   };
   const { home } = nav();
   const sections = menu.map((section) => ({

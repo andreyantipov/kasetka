@@ -320,6 +320,12 @@ export class Host extends Context.Service<Host, {
         notify: (notice) => Effect.sync(() => void view.notify(notice)),
       });
 
+      /** Search the open shelf: its own screen's extension searches (core.store/search), else core.ui/search. */
+      const search = Effect.suspend(() => {
+        const screen = view.currentShelf()?.screen;
+        return shell.run(screen ? `${screen.split("/")[0]}/search` : "core.ui/search", {});
+      });
+
       /** The kernel's own actions: navigation primitives, the same for every layout. */
       const kernel = defineExtension({
         id: KERNEL,
@@ -354,10 +360,22 @@ export class Host extends Context.Service<Host, {
               ),
           }),
           stepFilter: action({
-            params: z.object({ delta: z.number(), hint: z.string().optional() }),
+            params: z.object({ delta: z.number(), hint: z.string().optional(), searchAbove: z.boolean().optional() }),
             description:
-              "Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…), with a vibration; `hint` is shown the first few times it wraps or there is nothing to step to (e.g. how to switch category).",
-            run: ({ delta, hint }) => Effect.sync(() => stepWithFeedback("filter", delta, hint)),
+              "With `searchAbove`, a step up (-1) from the first filter opens the search (kasetka/search) instead of wrapping. Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…), with a vibration; `hint` is shown the first few times it wraps or there is nothing to step to (e.g. how to switch category).",
+            // Up from the first filter goes to the search above the filters, as in the store.
+            run: ({ delta, hint, searchAbove }) => (searchAbove && delta < 0 && view.atFirstFilter() ? search : Effect.sync(() => stepWithFeedback("filter", delta, hint))),
+          }),
+          search: action({
+            params: z.object({}),
+            description:
+              "Search the open shelf: a shelf drawn by its own screen (the store) searches with its extension's `search` action; any other opens core.ui/search, which filters the shelf by title as you type.",
+            run: () => search,
+          }),
+          setQuery: action({
+            params: z.object({ text: z.string() }),
+            description: "Filter the open shelf to items whose title contains `text` (\"\" shows all again).",
+            run: ({ text }) => Effect.sync(() => view.setQuery(text)),
           }),
           setFilter: action({
             params: z.object({ platform: z.string() }),

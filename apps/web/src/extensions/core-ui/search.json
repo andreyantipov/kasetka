@@ -1,0 +1,99 @@
+{
+  "root": "overlay",
+  "elements": {
+    "overlay": {
+      "type": "Overlay",
+      "props": {
+        "dim": 0
+      },
+      "children": [
+        "keyboard"
+      ],
+      "on": {
+        "up": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "up"
+          }
+        },
+        "down": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "down"
+          }
+        },
+        "left": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "left"
+          }
+        },
+        "right": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "right"
+          }
+        },
+        "a": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "a"
+          }
+        },
+        "b": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "b"
+          }
+        },
+        "x": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "x"
+          }
+        },
+        "y": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "y"
+          }
+        },
+        "start": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "start"
+          }
+        },
+        "dismiss": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "b"
+          }
+        }
+      }
+    },
+    "keyboard": {
+      "type": "Keyboard",
+      "props": {
+        "title": {
+          "$state": "/ext/core.ui/search/title"
+        },
+        "text": {
+          "$bindState": "/ext/core.ui/search/text"
+        },
+        "key": {
+          "$bindState": "/ext/core.ui/search/key"
+        },
+        "secret": false
+      },
+      "on": {
+        "press": {
+          "action": "core.ui/searchPad",
+          "params": {
+            "button": "a"
+          }
+        }
+      }
+    }
+  }
+}

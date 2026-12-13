@@ -75,6 +75,11 @@ Platform filter: a shelf mixing platforms publishes `/library/current/filters` (
 `/focus/filter` (writable); `kasetka/stepFilter {delta}` and `kasetka/setFilter {platform}` change it, the core.ui
 `FilterBar` widget shows it. Carousel: ▲/▼ (or L2/R2), grid: L2/R2, or tap a chip. Focus is remembered per filter.
 
+Search: the same everywhere — X, the Search chip leading the `FilterBar`, or ▲ from the first filter
+(`kasetka/stepFilter {searchAbove: true}`) run `kasetka/search`. On a shelf drawn by its own screen (Shelf.screen) that
+runs the screen extension's `search` action (core.store/search); otherwise core.ui/search opens a keyboard over the
+shelf and `kasetka/setQuery {text}` filters it by title as you type (`/library/current/query`); closing keeps it.
+
 Defaults in the carousel: drag sideways to browse, swipe up/down for the next/previous shelf, long press (or Y) =
 the item's options. Built-in options: Play/Open (kernel), App info and Uninstall (core.android), Open the emulator
 (core.roms), Find cover (core.covers), Add to/Remove from ★ (favorites example).

@@ -133,6 +133,8 @@ export interface CurrentShelf extends ShelfView {
   /** Filters: All, then mark chips (★, Running), then platforms when the shelf mixes two or more; empty when none apply. */
   filters: FilterView[];
   filter: string;
+  /** Text search on the open shelf ("" = none): only items whose title contains it are shown. */
+  query: string;
   /** Index of the focused item. */
   index: number;
   /** The focused item, with an empty label when the shelf is empty. */

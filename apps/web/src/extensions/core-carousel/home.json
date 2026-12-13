@@ -86,7 +86,8 @@
         "up": {
           "action": "kasetka/stepFilter",
           "params": {
-            "delta": -1
+            "delta": -1,
+            "searchAbove": true
           }
         },
         "down": {
@@ -118,6 +119,10 @@
           "params": {
             "delta": 1
           }
+        },
+        "x": {
+          "action": "kasetka/search",
+          "params": {}
         }
       }
     },
@@ -289,8 +294,15 @@
         "value": {
           "$bindState": "/focus/filter"
         },
-        "prevButton": "up",
-        "nextButton": "down"
+        "query": {
+          "$state": "/library/current/query"
+        }
+      },
+      "on": {
+        "search": {
+          "action": "kasetka/search",
+          "params": {}
+        }
       }
     },
     "footer": {
@@ -304,6 +316,10 @@
           {
             "button": "y",
             "label": "Options"
+          },
+          {
+            "button": "x",
+            "label": "Search"
           }
         ],
         "right": [

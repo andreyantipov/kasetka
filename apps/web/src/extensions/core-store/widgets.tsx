@@ -1,5 +1,5 @@
 import { useBoundProp } from "@json-render/react";
-import { type Button, HINT_FOOTER_SPACE, HintFooter, Icon, type IconName, KeyboardPanel, Scrim, Surface, widget } from "@kasetka/sdk";
+import { type Button, focusRing, HINT_FOOTER_SPACE, HintFooter, Icon, type IconName, KeyboardPanel, Scrim, Surface, widget } from "@kasetka/sdk";
 import { press } from "../../shared/input/pad";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
@@ -33,12 +33,7 @@ function Cover({ api, g, size, style }: { api: string; g: Game; size: number; st
   );
 }
 
-const ring = (on: boolean): CSSProperties => ({
-  outline: on ? "3px solid var(--k-accent)" : "3px solid transparent",
-  outlineOffset: 2,
-  transform: on ? "scale(1.04)" : "none",
-  transition: "transform var(--k-motion-fast), outline-color var(--k-motion-fast)",
-});
+const ring = focusRing;
 
 function Badge({ children, tone }: { children: ReactNode; tone?: "accent" }) {
   return (
@@ -422,7 +417,7 @@ export const Storefront = widget(
         );
       });
       const on = rows[ui.row];
-      hints = [["r1", "Genre"], ...(on?.kind === "strip" ? [["a", "Select"]] : [["a", "Open"]])] as Array<[Button, string]>;
+      hints = [["x", "Search"], ["r1", "Genre"], ...(on?.kind === "strip" ? [["a", "Select"]] : [["a", "Open"]])] as Array<[Button, string]>;
       if (ui.genre) hints.push(["b", "All games"]);
       hints.push(["select", "Refresh"]);
     }
