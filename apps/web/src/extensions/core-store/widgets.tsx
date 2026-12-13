@@ -314,7 +314,7 @@ export const Storefront = widget(
         ) : (
           <Message title={s === "setup" ? "Set up the store" : s === "unknown" ? "Store needs an update" : "Store offline"} text={status?.text ?? ""} />
         );
-      hints = [["select", "Refresh"]];
+      hints = [["a", "Try again"]];
     } else if (ui.view === "game") {
       const g = gameById(front, results?.games ?? [], ui.game);
       const mine = !!g && owns(owned, g);

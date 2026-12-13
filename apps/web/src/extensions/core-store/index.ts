@@ -51,7 +51,7 @@ const loadFront = Effect.gen(function* () {
   yield* write("api", api);
   if (!(yield* read<Front>("front"))) yield* write("status", { state: "loading" });
   const json = yield* fetchJson(apiUrl(api, "v1/front"));
-  if (Option.isNone(json)) return yield* write("status", { state: "offline", text: "Could not reach the store; ⧉ to try again" });
+  if (Option.isNone(json)) return yield* write("status", { state: "offline", text: "Could not reach the store; A to try again" });
   const parsed = frontSchema.safeParse(json.value);
   if (!parsed.success) return yield* write("status", { state: "unknown", text: "The store is newer than this kasetka" });
   yield* write("front", parsed.data);
@@ -172,6 +172,8 @@ const DIR: Record<string, [number, number]> = { up: [0, -1], down: [0, 1], left:
 /** Every button on the store screen, by view. */
 const pad = (b: z.infer<typeof button>) =>
   Effect.gen(function* () {
+    // Not loaded (offline, or no store.json yet): A tries again.
+    if ((yield* read<{ state: string }>("status"))?.state !== "ok") return b === "a" ? yield* loadFront : undefined;
     const ui = yield* readUi;
     const front = yield* read<Front>("front");
     const dir = DIR[b];
