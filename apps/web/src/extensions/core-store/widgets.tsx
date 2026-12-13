@@ -252,8 +252,8 @@ function GamePage(p: {
 /** "Delete <game>?" over the page: Cancel (focused first) and a red Delete. */
 function ConfirmDelete(p: { g: Game; at: number; onPick: (i: number) => void }) {
   return (
-    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.55)", zIndex: 2 }}>
-      <Surface variant="solid" style={{ padding: "var(--k-space-lg)", borderRadius: "var(--k-radius-lg)", minWidth: 360, maxWidth: "70%" }}>
+    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.7)", zIndex: 2 }}>
+      <Surface variant="solid" style={{ padding: "var(--k-space-lg)", borderRadius: "var(--k-radius-lg)", minWidth: 360, maxWidth: "70%", background: "var(--k-bg)", boxShadow: "0 12px 40px rgba(0,0,0,0.5)" }}>
         <div style={{ fontSize: "var(--k-text-title)", fontWeight: 700 }}>Delete {p.g.title}?</div>
         <div style={{ color: "var(--k-muted)", marginTop: 6 }}>It will be removed from this device. You can get it again from the store.</div>
         <div style={{ display: "flex", gap: "var(--k-space-xs)", justifyContent: "flex-end", marginTop: "var(--k-space-lg)" }}>
@@ -375,7 +375,7 @@ export const Storefront = widget(
       if (g && ui.confirm) overlay = <ConfirmDelete g={g} at={ui.confirmAt} onPick={(i) => tap({ confirmAt: i as Ui["confirmAt"] })} />;
       const what = pageActions(mine)[Math.min(ui.action, pageActions(mine).length - 1)];
       hints = ui.confirm
-        ? [["a", CONFIRM[ui.confirmAt] === "delete" ? "Delete" : "Cancel"], ["b", "Cancel"]]
+        ? [["a", "Select"], ["b", "Cancel"]]
         : [["a", what === "get" ? "Get" : (ACTIONS[what]?.label ?? "OK")], ["b", "Back"]];
     } else if (ui.view === "search") {
       const found = results?.query === ui.query ? results.games : [];
