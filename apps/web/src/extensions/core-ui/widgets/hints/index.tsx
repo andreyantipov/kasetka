@@ -1,5 +1,4 @@
-import { button, ButtonHint, Pill as PillView, tone, widget } from "@kasetka/sdk";
-import { css } from "styled-system/css";
+import { button, HintFooter, Pill as PillView, tone, widget } from "@kasetka/sdk";
 import { z } from "zod";
 import { press } from "../../../../shared/input/pad";
 
@@ -34,19 +33,5 @@ export const FooterBar = widget(
     description:
       "Controller hints along the bottom edge as small floating pills (left and right groups), matching the platform filter row at the top, e.g. ☰ Menu, Y Options … ⧉ Reload. Tapping a hint presses its button.",
   },
-  ({ props }) => (
-    <div className={css({ position: "absolute", bottom: "var(--k-edge)", left: "var(--k-edge)", right: "var(--k-edge)", zIndex: 2, display: "flex", alignItems: "center", gap: "1", fontSize: "xs", whiteSpace: "nowrap", pointerEvents: "none" })}>
-      {props.left.map((h) => (
-        <FooterHint key={h.button} {...h} />
-      ))}
-      <span style={{ flex: 1 }} />
-      {props.right.map((h) => (
-        <FooterHint key={h.button} {...h} />
-      ))}
-    </div>
-  ),
+  ({ props }) => <HintFooter left={props.left.map((h) => [h.button, h.label] as const)} right={props.right.map((h) => [h.button, h.label] as const)} onPress={press} style={{ zIndex: 2 }} />,
 );
-
-function FooterHint({ button: b, label }: z.infer<typeof hintList>[number]) {
-  return <ButtonHint button={b} label={label} onClick={() => press(b)} />;
-}

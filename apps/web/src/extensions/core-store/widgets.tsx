@@ -1,5 +1,6 @@
 import { useBoundProp } from "@json-render/react";
-import { ButtonHint, type Button, Icon, type IconName, KeyboardPanel, Scrim, Surface, widget } from "@kasetka/sdk";
+import { type Button, HINT_FOOTER_SPACE, HintFooter, Icon, type IconName, KeyboardPanel, Scrim, Surface, widget } from "@kasetka/sdk";
+import { press } from "../../shared/input/pad";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
 import { apiUrl, front as frontSchema, type Game, results as resultsSchema, sizeOf } from "./catalog";
@@ -428,18 +429,12 @@ export const Storefront = widget(
 
     return (
       <div style={{ position: "absolute", inset: 0, background: "var(--k-bg)", color: "var(--k-fg)", fontSize: "var(--k-text-body)", display: "flex", flexDirection: "column" }}>
-        <div ref={root} style={{ flex: 1, minHeight: 0, marginTop: "var(--k-bar-h)", overflowY: "auto", scrollbarWidth: "none", paddingBottom: "var(--k-space-md)" }}>
+        <div ref={root} style={{ flex: 1, minHeight: 0, marginTop: "var(--k-bar-h)", overflowY: "auto", scrollbarWidth: "none", paddingBottom: HINT_FOOTER_SPACE }}>
           {body}
         </div>
         {overlay}
         {/* The hints stay readable over a dialog's backdrop: they are what to press. */}
-        <Surface variant="solid" radius="none" style={{ display: "flex", gap: "var(--k-space-xs)", padding: "6px var(--k-edge)", position: "relative", zIndex: 3 }}>
-          <ButtonHint button="l1" label="Hold: tabs" />
-          <span style={{ flex: 1 }} />
-          {hints.map(([b, l]) => (
-            <ButtonHint key={b} button={b} label={l} />
-          ))}
-        </Surface>
+        <HintFooter left={[["l1", "Hold: tabs"]]} right={hints} onPress={press} />
       </div>
     );
   },

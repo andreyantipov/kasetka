@@ -207,6 +207,23 @@ export function ToastCard(props: { tone: NoticeToneName; icon?: string; title?: 
 }
 
 /** A footer hint: what a button does ("Ⓐ Select"). A touch target when `onClick` is given. */
+/**
+ * The hints along the bottom edge, the same on every screen: small floating pills, a left group and a right group,
+ * over the content (no bar). `onPress` makes a tapped hint press its button. Give scrolling content
+ * HINT_FOOTER_SPACE of bottom padding so its end is not under the pills.
+ */
+export function HintFooter(p: { left?: ReadonlyArray<readonly [Button, ReactNode]>; right?: ReadonlyArray<readonly [Button, ReactNode]>; onPress?: (b: Button) => void; style?: CSSProperties }) {
+  const hint = ([b, label]: readonly [Button, ReactNode]) => <ButtonHint key={b} button={b} label={label} onClick={p.onPress ? () => p.onPress!(b) : undefined} />;
+  return (
+    <div style={{ position: "absolute", bottom: "var(--k-edge)", left: "var(--k-edge)", right: "var(--k-edge)", zIndex: 3, display: "flex", alignItems: "center", gap: "var(--k-space-xs)", whiteSpace: "nowrap", pointerEvents: "none", ...p.style }}>
+      {(p.left ?? []).map(hint)}
+      <span style={{ flex: 1 }} />
+      {(p.right ?? []).map(hint)}
+    </div>
+  );
+}
+export const HINT_FOOTER_SPACE = "calc(var(--k-row) + 2 * var(--k-edge))";
+
 export function ButtonHint({ button, label, onClick }: { button: Button; label: ReactNode; onClick?: () => void }) {
   return (
     <span
