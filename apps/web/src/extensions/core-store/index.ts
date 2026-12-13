@@ -18,13 +18,18 @@ const write = (key: string, value: unknown) => Effect.flatMap(State, (s) => s.wr
 const readUi = Effect.map(read<Ui>("ui"), (ui) => ({ ...freshUi, ...(ui ?? {}) }));
 const setUi = (ui: Ui) => write("ui", ui);
 
+/** GET and parse; a failure is logged with why (the native side logs the HTTP status or the exception). */
 const fetchJson = (url: string) =>
   Effect.gen(function* () {
     const body = yield* (yield* Net).get(url).pipe(Effect.option);
-    if (Option.isNone(body)) return Option.none<unknown>();
+    if (Option.isNone(body)) {
+      yield* Effect.logWarning(`store: no answer from ${url}${navigator.onLine ? "" : " (the WebView says it is offline)"}`);
+      return Option.none<unknown>();
+    }
     try {
       return Option.some<unknown>(JSON.parse(body.value));
     } catch {
+      yield* Effect.logWarning(`store: not JSON from ${url}: ${body.value.slice(0, 120)}`);
       return Option.none<unknown>();
     }
   });

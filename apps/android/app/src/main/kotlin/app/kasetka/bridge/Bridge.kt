@@ -283,6 +283,7 @@ class Bridge(
         conn.readTimeout = 20_000
         conn.setRequestProperty("User-Agent", "kasetka-launcher")
         if (conn.responseCode !in 200..299) {
+            Log.w("kasetka", "HTTP ${conn.responseCode}: $url")
             conn.disconnect(); return null
         }
         return AutoCloseableConnection(conn)
