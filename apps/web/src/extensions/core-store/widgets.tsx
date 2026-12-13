@@ -1,9 +1,9 @@
 import { useBoundProp } from "@json-render/react";
-import { ButtonHint, type Button, Icon, KeyboardPanel, Surface, widget } from "@kasetka/sdk";
+import { ButtonHint, type Button, Icon, type IconName, KeyboardPanel, Surface, widget } from "@kasetka/sdk";
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
 import { apiUrl, front as frontSchema, type Game, results as resultsSchema, sizeOf } from "./catalog";
-import { colOf, type FrontRow, freshUi, gameById, owns, rowsOf, type Ui } from "./model";
+import { colOf, type FrontRow, freshUi, gameById, noneOwned, type Owned, owns, type PageAction, pageActions, rowsOf, type Ui } from "./model";
 
 const anyState = z.any().nullable();
 
@@ -148,7 +148,50 @@ function GameRow(p: { title: string; children: ReactNode }) {
   );
 }
 
-function GamePage(p: { api: string; g: Game; owned: boolean; downloading: boolean; platforms: Platforms; genres: Record<string, string>; onGet: () => void }) {
+const ACTIONS: Record<PageAction, { label: string; icon: IconName }> = {
+  get: { label: "Get · Free", icon: "play" },
+  play: { label: "Play", icon: "play" },
+  show: { label: "Show in Games", icon: "gamepad" },
+  delete: { label: "Delete", icon: "close" },
+};
+
+function PageButton(p: { what: PageAction; focused: boolean; primary: boolean; label: string; busy: boolean; onClick: () => void }) {
+  return (
+    <div
+      data-focused={p.focused}
+      onClick={p.onClick}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
+        padding: "8px 18px",
+        borderRadius: 999,
+        fontWeight: 700,
+        cursor: "pointer",
+        whiteSpace: "nowrap",
+        background: p.focused ? "var(--k-accent)" : p.primary ? "var(--k-fg)" : "var(--k-highlight)",
+        color: p.focused ? "var(--k-on-accent)" : p.primary ? "var(--k-bg)" : undefined,
+        opacity: p.busy ? 0.7 : 1,
+        ...ring(p.focused),
+      }}
+    >
+      <Icon name={p.busy ? "reload" : ACTIONS[p.what].icon} size={14} />
+      {p.label}
+    </div>
+  );
+}
+
+function GamePage(p: {
+  api: string;
+  g: Game;
+  owned: boolean;
+  downloading: boolean;
+  action: number;
+  confirm: boolean;
+  platforms: Platforms;
+  genres: Record<string, string>;
+  onAction: (i: number) => void;
+}) {
   const g = p.g;
   const facts: Array<[string, string]> = [
     ["System", p.platforms[g.platform]?.title ?? g.platform],
@@ -156,16 +199,31 @@ function GamePage(p: { api: string; g: Game; owned: boolean; downloading: boolea
     ["Size", sizeOf(g.size)],
     ["License", g.license],
   ];
-  const label = p.downloading ? "Downloading…" : p.owned ? "Installed" : "Get · Free";
+  const actions = pageActions(p.owned);
+  const at = Math.min(p.action, actions.length - 1);
+  const label = (what: PageAction) =>
+    what === "get" && p.downloading ? (g.package ? "Installing…" : "Downloading…") : what === "delete" && p.confirm ? "Press A again to delete" : ACTIONS[what].label;
   return (
     <div style={{ display: "flex", gap: "var(--k-space-lg)", padding: "var(--k-space-lg) var(--k-edge)" }}>
-      <Cover api={p.api} g={g} size={168} />
+      <div style={{ position: "relative", flex: "none" }}>
+        <Cover api={p.api} g={g} size={168} />
+        {p.owned && (
+          <span style={{ position: "absolute", right: 6, top: 6 }}>
+            <Badge tone="accent">Installed</Badge>
+          </span>
+        )}
+      </div>
       <div style={{ minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: "var(--k-space-sm)" }}>
         <div style={{ fontSize: "var(--k-text-display)", fontWeight: 700, lineHeight: 1.15 }}>{g.title}</div>
         <div style={{ color: "var(--k-muted)" }}>{g.author}</div>
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {g.genres.map((x) => (
             <Badge key={x}>{p.genres[x] ?? x}</Badge>
+          ))}
+        </div>
+        <div style={{ display: "flex", gap: "var(--k-space-xs)", flexWrap: "wrap", marginTop: "var(--k-space-xs)" }}>
+          {actions.map((what, i) => (
+            <PageButton key={what} what={what} focused={i === at} primary={i === 0} label={label(what)} busy={what === "get" && p.downloading} onClick={() => p.onAction(i)} />
           ))}
         </div>
         <div style={{ lineHeight: 1.4 }}>{g.summary}</div>
@@ -180,26 +238,6 @@ function GamePage(p: { api: string; g: Game; owned: boolean; downloading: boolea
               {v}
             </div>
           ))}
-        </div>
-        <div
-          onClick={p.onGet}
-          style={{
-            alignSelf: "flex-start",
-            marginTop: "var(--k-space-sm)",
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            padding: "8px 18px",
-            borderRadius: 999,
-            fontWeight: 700,
-            cursor: "pointer",
-            background: p.owned ? "var(--k-highlight)" : "var(--k-accent)",
-            color: p.owned ? undefined : "var(--k-on-accent)",
-            opacity: p.downloading ? 0.7 : 1,
-          }}
-        >
-          <Icon name={p.owned ? "check" : p.downloading ? "reload" : "play"} size={14} />
-          {label}
         </div>
       </div>
     </div>
@@ -234,7 +272,7 @@ export const Storefront = widget(
       ui: anyState,
       /** /ext/core.store/results */
       results: anyState,
-      /** /ext/core.store/owned: file names of the ROMs in the library, lower case. */
+      /** /ext/core.store/owned: { roms: lower-case file name → path, apps: packages } (what is on the device). */
       owned: anyState,
       /** /ext/core.store/downloading: the id of the game being downloaded. */
       downloading: anyState,
@@ -254,7 +292,7 @@ export const Storefront = widget(
     const front = parsedFront.success ? parsedFront.data : null;
     const parsedResults = resultsSchema.safeParse(props.results);
     const results = parsedResults.success ? parsedResults.data : null;
-    const owned: string[] = Array.isArray(props.owned) ? props.owned : [];
+    const owned: Owned = props.owned && typeof props.owned === "object" && !Array.isArray(props.owned) ? { ...noneOwned, ...props.owned } : noneOwned;
     const platforms: Platforms = props.platforms ?? {};
     const api: string = typeof props.api === "string" ? props.api : "";
     const genres = Object.fromEntries((front?.genres ?? []).map((g) => [g.id, g.title]));
@@ -279,8 +317,22 @@ export const Storefront = widget(
       hints = [["select", "Refresh"]];
     } else if (ui.view === "game") {
       const g = gameById(front, results?.games ?? [], ui.game);
-      body = g ? <GamePage api={api} g={g} owned={owns(owned, g)} downloading={props.downloading === g.id} platforms={platforms} genres={genres} onGet={() => tap({})} /> : null;
-      hints = [["a", g && owns(owned, g) ? "Open in Games" : "Get"], ["b", "Back"]];
+      const mine = !!g && owns(owned, g);
+      body = g ? (
+        <GamePage
+          api={api}
+          g={g}
+          owned={mine}
+          downloading={props.downloading === g.id}
+          action={ui.action}
+          confirm={ui.confirm}
+          platforms={platforms}
+          genres={genres}
+          onAction={(i) => tap({ action: i, confirm: i === ui.action && ui.confirm })}
+        />
+      ) : null;
+      const what = pageActions(mine)[Math.min(ui.action, pageActions(mine).length - 1)];
+      hints = [["a", what === "get" ? "Get" : ui.confirm ? "Delete" : (ACTIONS[what]?.label ?? "OK")], ["b", ui.confirm ? "Cancel" : "Back"]];
     } else if (ui.view === "search") {
       const found = results?.query === ui.query ? results.games : [];
       body = (
@@ -325,7 +377,7 @@ export const Storefront = widget(
         );
       });
       const on = rows[ui.row];
-      hints = on?.kind === "strip" ? [["a", "Select"]] : [["a", "Open"]];
+      hints = [["r1", "Genre"], ...(on?.kind === "strip" ? [["a", "Select"]] : [["a", "Open"]])] as Array<[Button, string]>;
       if (ui.genre) hints.push(["b", "All games"]);
       hints.push(["select", "Refresh"]);
     }
@@ -336,7 +388,7 @@ export const Storefront = widget(
           {body}
         </div>
         <Surface variant="solid" radius="none" style={{ display: "flex", gap: "var(--k-space-xs)", padding: "6px var(--k-edge)" }}>
-          <ButtonHint button="l1" label="Tabs" />
+          <ButtonHint button="l1" label="Hold: tabs" />
           <span style={{ flex: 1 }} />
           {hints.map(([b, l]) => (
             <ButtonHint key={b} button={b} label={l} />

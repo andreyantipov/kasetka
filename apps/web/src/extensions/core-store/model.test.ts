@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { apiRoot, type Front, type Game } from "./catalog";
-import { focusedEntry, freshUi, moveFront, owns, rowsOf, withGenre } from "./model";
+import { focusedEntry, freshUi, moveFront, ownedAs, owns, pageActions, rowsOf, stepGenre, withGenre } from "./model";
 
 const g = (id: string, genres: string[]): Game => ({
   id, title: id, author: "a", year: 2020, platform: "gb", genres, summary: "", license: "MIT", licenseUrl: null, homepage: null,
@@ -39,12 +39,26 @@ describe("store screen model", () => {
     expect(withGenre(at, null, front).genre).toBeNull();
   });
 
-  it("owning is by file name, and store.json gives the API root either way", () => {
-    expect(owns(["a.gb"], games[0])).toBe(true);
-    expect(owns(["b.gb"], games[0])).toBe(false);
-    expect(owns(["x.gb", "a"], games[0])).toBe(true); // a ROM named after the title
+  it("owning: a ROM by file name or title, an Android game by its package; store.json gives the API root", () => {
+    const roms = (...names: string[]) => ({ roms: Object.fromEntries(names.map((n) => [n, `ROMs/gb/${n}`])), apps: [] });
+    expect(ownedAs(roms("a.gb"), games[0])).toEqual({ kind: "rom", path: "ROMs/gb/a.gb" });
+    expect(owns(roms("b.gb"), games[0])).toBe(false);
+    expect(owns(roms("a"), games[0])).toBe(true); // a ROM named after the title
+    const apk = { ...games[0], package: "app.x", fileName: "a.apk" };
+    expect(ownedAs({ roms: { a: "ROMs/gb/a.gb" }, apps: [] }, apk)).toBeUndefined();
+    expect(ownedAs({ roms: {}, apps: ["app.x"] }, apk)).toEqual({ kind: "app", package: "app.x" });
+    expect(pageActions(false)).toEqual(["get"]);
+    expect(pageActions(true)).toEqual(["play", "show", "delete"]);
     expect(apiRoot({ api: "https://s.example/" })).toBe("https://s.example/");
     expect(apiRoot({ catalog: "https://s.example/v1/catalog" })).toBe("https://s.example/");
     expect(apiRoot({ api: "file:///x" })).toBeUndefined();
+  });
+
+  it("L1/R1 steps through All and the genres, wrapping, focus on the games", () => {
+    const action = stepGenre(freshUi, front, 1);
+    expect([action.genre, action.row]).toEqual(["action", 1]);
+    expect(stepGenre(action, front, 1).genre).toBe("puzzle");
+    expect(stepGenre(stepGenre(action, front, 1), front, 1).genre).toBeNull();
+    expect(stepGenre(freshUi, front, -1).genre).toBe("puzzle");
   });
 });

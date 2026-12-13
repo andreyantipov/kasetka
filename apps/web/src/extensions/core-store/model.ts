@@ -23,9 +23,25 @@ export interface Ui {
   /** In search: on the keyboard or on the results. */
   onResults: boolean;
   result: number;
+  /** On a game's page: the focused button (pageActions), and whether Delete asks to be pressed again. */
+  action: number;
+  confirm: boolean;
 }
 
-export const freshUi: Ui = { view: "front", genre: null, row: 1, cols: {}, game: null, from: "front", query: "", key: FRESH_KEY, onResults: false, result: 0 };
+export const freshUi: Ui = {
+  view: "front",
+  genre: null,
+  row: 1,
+  cols: {},
+  game: null,
+  from: "front",
+  query: "",
+  key: FRESH_KEY,
+  onResults: false,
+  result: 0,
+  action: 0,
+  confirm: false,
+};
 
 /** A row of the front page: the strip (Search, All, genres), the featured game, or games. */
 export interface FrontRow {
@@ -87,5 +103,39 @@ export const withGenre = (ui: Ui, genre: string | null, front: Front | null | un
 export const gameById = (front: Front | null | undefined, extra: ReadonlyArray<Game>, id: string | null): Game | undefined =>
   id ? (front?.games.find((g) => g.id === id) ?? extra.find((g) => g.id === id)) : undefined;
 
-/** Whether a game is already in the library: a ROM there with its file name, or named after its title. */
-export const owns = (owned: ReadonlyArray<string>, g: Game) => owned.includes(g.fileName.toLowerCase()) || owned.includes(g.title.toLowerCase());
+/**
+ * What is on the device, to tell which games are there: ROM files by lower-case name (with and without the
+ * extension) → their path, and installed app packages.
+ */
+export interface Owned {
+  roms: Record<string, string>;
+  apps: string[];
+}
+
+export const noneOwned: Owned = { roms: {}, apps: [] };
+
+const stem = (name: string) => name.toLowerCase().replace(/\.[^.]+$/, "");
+
+/** Where a game is on the device: its app, or its ROM file (by file name, or one named after its title). */
+export function ownedAs(owned: Owned | null | undefined, g: Game): { kind: "app"; package: string } | { kind: "rom"; path: string } | undefined {
+  if (!owned) return undefined;
+  if (g.package) return owned.apps.includes(g.package) ? { kind: "app", package: g.package } : undefined;
+  const path = owned.roms[g.fileName.toLowerCase()] ?? owned.roms[stem(g.fileName)] ?? owned.roms[g.title.toLowerCase()];
+  return path ? { kind: "rom", path } : undefined;
+}
+
+export const owns = (owned: Owned | null | undefined, g: Game) => ownedAs(owned, g) !== undefined;
+
+/** The buttons on a game's page: Get, or Play / Show in Games / Delete once it is on the device. */
+export type PageAction = "get" | "play" | "show" | "delete";
+export const pageActions = (owned: boolean): PageAction[] => (owned ? ["play", "show", "delete"] : ["get"]);
+
+/** L1/R1 on the front page: the previous or next genre (All, then each genre), wrapping; focus on its games. */
+export function stepGenre(ui: Ui, front: Front | null | undefined, delta: number): Ui {
+  if (!front) return ui;
+  const all = [null, ...front.genres.map((g) => g.id)];
+  const at = Math.max(0, all.indexOf(ui.genre));
+  const genre = all[(at + delta + all.length) % all.length];
+  const next = withGenre(ui, genre, front);
+  return { ...next, row: rowsOf(front, genre).length > 1 ? 1 : 0 };
+}

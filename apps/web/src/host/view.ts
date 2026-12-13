@@ -114,8 +114,16 @@ export function setMenu(sections: ReadonlyArray<MenuSection>): void {
   derive();
 }
 
-export function openShelf(id: string): void {
-  if (shelves.some((s) => s.id === id)) store.set(paths.shelf, id);
+export function openShelf(id: string, item?: string): void {
+  const shelf = shelves.find((s) => s.id === id);
+  if (!shelf) return;
+  if (item && shelf.items.some((i) => itemId(i) === item)) {
+    // Shown under the shelf's current filter, or under All.
+    if (!visible(shelf).some((i) => itemId(i) === item)) filters.set(shelf.id, "");
+    focus.set(focusKey(shelf), item);
+  }
+  store.set(paths.shelf, id);
+  derive();
 }
 
 export function step(delta: number): void {

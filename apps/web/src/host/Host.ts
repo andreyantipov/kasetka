@@ -101,8 +101,10 @@ export class Host extends Context.Service<Host, {
         list: native.listApps,
         running: Effect.map(native.runningApps, (pkgs) => pkgs.map((pkg) => ({ package: pkg, item: started()[pkg] ?? `app:${pkg}` }))),
         stop: native.stopApp,
+        install: (path) => Effect.mapError(native.installApk(path), () => new NetError({ url: path })),
+        uninstall: (pkg) => Effect.mapError(native.uninstallApp(pkg), () => new NetError({ url: pkg })),
       });
-      const files = Files.of({ list: native.listFiles, url: mediaUrl });
+      const files = Files.of({ list: native.listFiles, url: mediaUrl, remove: native.deleteFile });
       const launchCap = Launch.of({
         app: (pkg) => Effect.tap(native.launchApp(pkg), () => noteStart(pkg)),
         intent: (intent) => Effect.tap(native.launchIntent(intent), () => noteStart(intent.package)),
@@ -285,7 +287,7 @@ export class Host extends Context.Service<Host, {
         shelves: Effect.sync(() => view.allShelves()),
         platforms: Effect.map(Ref.get(installedRef), platformsOf),
         focused: Effect.sync(() => Option.fromNullishOr(view.focusedItem())),
-        open: (id) => Effect.sync(() => view.openShelf(id)),
+        open: (id, item) => Effect.sync(() => view.openShelf(id, item)),
         step: (delta) => Effect.sync(() => view.step(delta)),
         stepShelf: (delta) => Effect.sync(() => stepWithFeedback("shelf", delta)),
         launch: launchItem,
@@ -332,7 +334,11 @@ export class Host extends Context.Service<Host, {
             description: "Open the previous (-1) or next (+1) shelf of the bar (with a vibration; `hint` is shown the first few times it wraps or cannot move).",
             run: ({ delta, hint }) => Effect.sync(() => stepWithFeedback("shelf", delta, hint)),
           }),
-          openShelf: action({ params: z.object({ id: z.string() }), description: "Open the shelf with this id.", run: ({ id }) => library.open(id) }),
+          openShelf: action({
+            params: z.object({ id: z.string(), item: z.string().optional() }),
+            description: "Open the shelf with this id; `item` (an itemId, e.g. rom:ROMs/gb/x.gb) gets focus if it is on it.",
+            run: ({ id, item }) => library.open(id, item),
+          }),
           explain: action({
             params: z.object({ what: z.string() }),
             description: "Say in a notice what a device feature (system, tasks, overlay) is and how to get it.",

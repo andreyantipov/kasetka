@@ -33,6 +33,41 @@ class Bridge(
     private val storage: File get() = Environment.getExternalStorageDirectory()
     private val configDir: File get() = File(storage, "kasetka")
 
+    private val installer by lazy { Installer(context, onNet) }
+
+    /** A file under /sdcard (relative path) that kasetka may change: not in kasetka/ (config, extensions) or Android/. */
+    private fun shared(path: String): File? {
+        val target = File(storage, path.trimStart('/')).canonicalFile
+        val under = { dir: File -> target.path.startsWith(dir.canonicalPath + File.separator) }
+        return target.takeIf { under(storage) && !under(configDir) && !under(File(storage, "Android")) }
+    }
+
+    /** Deletes a file (not a folder) under /sdcard, relative path; never in kasetka/ or Android/. */
+    @JavascriptInterface
+    fun deleteFile(path: String): Boolean {
+        val file = shared(path) ?: return false
+        return file.isFile && file.delete()
+    }
+
+    /**
+     * Installs an APK that kasetka downloaded (a path relative to /sdcard, under kasetka/data/). Android asks the user
+     * to confirm; the result comes through [onNet] with the package name.
+     */
+    @JavascriptInterface
+    fun installApk(path: String, id: String) {
+        val apk = File(storage, path.trimStart('/')).canonicalFile
+        val data = File(configDir, "data").canonicalPath + File.separator
+        if (!apk.path.startsWith(data) || !apk.name.endsWith(".apk") || !apk.isFile) return onNet(id, false, "")
+        net.execute { installer.install(apk, id) }
+    }
+
+    /** Uninstalls an app; Android asks the user to confirm. The result comes through [onNet]. */
+    @JavascriptInterface
+    fun uninstallApp(packageName: String, id: String) {
+        if (!PACKAGE_NAME.matches(packageName) || packageName == context.packageName) return onNet(id, false, "")
+        installer.uninstall(packageName, id)
+    }
+
     /**
      * Launchable apps with what Android knows about them:
      * `[{ package, label, category, system, icon }]`. `category` is the app's declared
@@ -220,12 +255,10 @@ class Bridge(
      */
     @JavascriptInterface
     fun download(url: String, dest: String, id: String) {
-        val shared = dest.startsWith("/")
-        val target = (if (shared) File(storage, dest.trimStart('/')) else File(configDir, dest)).canonicalFile
-        val under = { dir: File -> target.path.startsWith(dir.canonicalPath + File.separator) }
-        val allowed = if (shared) under(storage) && !under(configDir) && !under(File(storage, "Android"))
-        else listOf("covers", "data").any { under(File(configDir, it)) }
-        if (!allowed) return onNet(id, false, "")
+        val target = if (dest.startsWith("/")) shared(dest) else File(configDir, dest).canonicalFile.takeIf { t ->
+            listOf("covers", "data").any { t.path.startsWith(File(configDir, it).canonicalPath + File.separator) }
+        }
+        if (target == null) return onNet(id, false, "")
         net.execute {
             val ok = try {
                 request(url)?.use { conn ->

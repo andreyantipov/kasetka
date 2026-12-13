@@ -26,6 +26,12 @@ export interface NativeApi {
   httpGet(url: string, id: string): void;
   /** HTTPS download to a path under /sdcard/kasetka/{covers,data}/, or "/…" under /sdcard; answers onNet(id, ok, savedPath). */
   download(url: string, dest: string, id: string): void;
+  /** Deletes a file under /sdcard (relative path), never in kasetka/ or Android/. */
+  deleteFile?(path: string): boolean;
+  /** Installs a downloaded APK (under /sdcard/kasetka/data/); Android asks to confirm; answers onNet(id, ok, package). */
+  installApk?(path: string, id: string): void;
+  /** Uninstalls an app; Android asks to confirm; answers onNet(id, ok, package). */
+  uninstallApp?(packageName: string, id: string): void;
 }
 
 declare global {
@@ -82,6 +88,10 @@ export class NativeBridge extends Context.Service<NativeBridge, {
   httpGet(url: string): Effect.Effect<string, RequestFailed>;
   /** `dest` relative to /sdcard/kasetka/; returns the saved path relative to /sdcard. */
   download(url: string, dest: string): Effect.Effect<string, RequestFailed>;
+  deleteFile(path: string): Effect.Effect<boolean>;
+  /** Resolves with the installed package name once the user confirmed and Android installed it. */
+  installApk(path: string): Effect.Effect<string, RequestFailed>;
+  uninstallApp(packageName: string): Effect.Effect<void, RequestFailed>;
 }>()("kasetka/shared/native/NativeBridge") {
   static fromApi(api: NativeApi) {
     return NativeBridge.of({
@@ -110,6 +120,9 @@ export class NativeBridge extends Context.Service<NativeBridge, {
       readConfig: (name) => Effect.sync(() => Option.fromNullishOr(api.readConfig(name))),
       httpGet: (url) => netCall((id) => api.httpGet(url, id), url),
       download: (url, dest) => netCall((id) => api.download(url, dest, id), url),
+      deleteFile: (path) => Effect.sync(() => api.deleteFile?.(path) ?? false),
+      installApk: (path) => netCall((id) => (api.installApk ? api.installApk(path, id) : window.kasetka?.onNet?.(id, false, "")), path),
+      uninstallApp: (pkg) => Effect.asVoid(netCall((id) => (api.uninstallApp ? api.uninstallApp(pkg, id) : window.kasetka?.onNet?.(id, false, "")), pkg)),
     });
   }
 

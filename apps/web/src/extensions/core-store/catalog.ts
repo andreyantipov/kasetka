@@ -16,6 +16,8 @@ export const game = z.object({
   licenseUrl: z.string().nullable(),
   homepage: z.string().nullable(),
   fileName: z.string(),
+  /** Android games: the app's package, installed from the APK at `file`; ROMs have none. */
+  package: z.string().nullish(),
   size: z.number().nullable(),
   sha256: z.string().nullable(),
   cover: z.string(),

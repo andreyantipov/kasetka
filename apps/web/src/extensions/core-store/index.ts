@@ -1,15 +1,16 @@
-import { action, Config, defineExtension, FRESH_KEY, type Item, keyAt, Keyboard, keyMoved, Library, Net, Shell, State, typed } from "@kasetka/sdk";
+import { itemId } from "@kasetka/schema";
+import { action, Apps, Config, defineExtension, FRESH_KEY, type Item, keyAt, Keyboard, keyMoved, Library, Net, Shell, State, typed } from "@kasetka/sdk";
 import { Effect, Option } from "effect";
 import { z } from "zod";
-import { apiRoot, apiUrl, type Front, front as frontSchema, type Results, results as resultsSchema } from "./catalog";
-import { focusedEntry, freshUi, gameById, moveFront, owns, rowsOf, type Ui, withGenre } from "./model";
+import { apiRoot, apiUrl, type Front, front as frontSchema, type Game, type Results, results as resultsSchema } from "./catalog";
+import { focusedEntry, freshUi, gameById, moveFront, type Owned, ownedAs, pageActions, rowsOf, stepGenre, type Ui, withGenre } from "./model";
 import { Storefront } from "./widgets";
 
 /**
  * The Store tab: a store of games, like a console's — a front page (featured, new, a row per genre), genres to narrow
- * it, search, and a page per game whose Get downloads it into its console's ROM folder (core.roms/install), so it
- * shows up in Games. The store's address is the device's own setting, /sdcard/kasetka/store.json
- * ({ "api": "https://…/" }); nothing about a particular store is built in.
+ * it, search, and a page per game. Get downloads a ROM into its console's folder (core.roms/install) or installs an
+ * Android game's APK; then the page offers Play, Show in Games and Delete. The store's address is the device's own
+ * setting, /sdcard/kasetka/store.json ({ "api": "https://…/" }); nothing about a particular store is built in.
  */
 const S = "/ext/core.store";
 const read = <T>(key: string) => Effect.flatMap(State, (s) => s.read<T>(`${S}/${key}`));
@@ -28,18 +29,18 @@ const fetchJson = (url: string) =>
     }
   });
 
-/** File names (lower case, with and without extension) of the ROMs in the library, to tell which games are there. */
+/** What is on the device (ROM files by name, app packages), to tell which games are there. */
 const refreshOwned = Effect.gen(function* () {
-  const shelves = yield* (yield* Library).shelves;
-  const names = new Set<string>();
-  for (const s of shelves)
+  const roms: Record<string, string> = {};
+  for (const s of yield* (yield* Library).shelves)
     for (const i of s.items)
       if (i.kind === "rom") {
         const name = i.path.split("/").pop()!.toLowerCase();
-        names.add(name);
-        names.add(name.replace(/\.[^.]+$/, "")); // and without the extension, to match a game by its title
+        roms[name] ??= i.path;
+        roms[name.replace(/\.[^.]+$/, "")] ??= i.path; // and without the extension, to match a game by its title
       }
-  yield* write("owned", [...names]);
+  const apps = (yield* (yield* Apps).list).map((a) => a.package);
+  yield* write("owned", { roms, apps } satisfies Owned);
 });
 
 /** Reads store.json and the front page; the screen shows what went wrong, if anything. */
@@ -72,24 +73,74 @@ const runSearch = (query: string) =>
 
 const openGame = (ui: Ui, id: string, from: Ui["from"]) =>
   Effect.gen(function* () {
-    yield* setUi({ ...ui, view: "game", game: id, from });
+    yield* setUi({ ...ui, view: "game", game: id, from, action: 0, confirm: false });
     yield* refreshOwned;
   });
 
-/** Get on a game's page: into its console's ROM folder, or to Games when it is already there. */
-const get = (ui: Ui) =>
+const notify = (title: string, text: string, tone: "info" | "warn" = "info") =>
+  Effect.flatMap(Shell, (s) => s.notify({ tone, icon: tone === "info" ? "✓" : "!", title, text }));
+
+/** Get: a ROM into its console's folder; an Android game's APK installed (Android asks to confirm). */
+const get = (g: Game, api: string) =>
+  Effect.gen(function* () {
+    yield* write("downloading", g.id);
+    yield* fetchGame(g, api).pipe(Effect.ensuring(write("downloading", null)));
+    yield* refreshOwned;
+  });
+
+const fetchGame = (g: Game, api: string) =>
+  Effect.gen(function* () {
+    if (g.package) {
+      const saved = yield* (yield* Net).download(apiUrl(api, g.file), `data/core.store/apk/${g.id}.apk`).pipe(Effect.option);
+      if (Option.isNone(saved)) yield* notify(g.title, "Download failed", "warn");
+      else {
+        const installed = yield* (yield* Apps).install(saved.value).pipe(Effect.option);
+        yield* (yield* Library).reload;
+        yield* Option.isSome(installed) ? notify(g.title, "Installed") : notify(g.title, "Not installed", "warn");
+      }
+    } else {
+      yield* (yield* Shell).run("core.roms/install", { platform: g.platform, url: apiUrl(api, g.file), fileName: g.fileName, title: g.title });
+    }
+  });
+
+/** The library item a game is on the device as, and the bar shelf showing it (Games first). */
+const itemFor = (g: Game) =>
+  Effect.gen(function* () {
+    const at = ownedAs(yield* read<Owned>("owned"), g);
+    if (!at) return undefined;
+    const shelves = yield* (yield* Library).shelves;
+    const id = at.kind === "app" ? `app:${at.package}` : `rom:${at.path}`;
+    const holding = shelves.filter((s) => s.items.some((i) => itemId(i) === id));
+    const shelf = holding.find((s) => s.id === "games") ?? holding.find((s) => s.bar !== false) ?? holding[0];
+    const item: Item | undefined = shelf?.items.find((i) => itemId(i) === id) ?? (at.kind === "app" ? { kind: "app", package: at.package, title: g.title } : undefined);
+    return item ? { at, id, item, shelf: shelf?.id } : undefined;
+  });
+
+/** A on a game's page: the focused button. */
+const pageAction = (ui: Ui) =>
   Effect.gen(function* () {
     const front = yield* read<Front>("front");
     const results = yield* read<Results>("results");
     const g = gameById(front, results?.games ?? [], ui.game);
     const api = yield* read<string>("api");
     if (!g || !api || (yield* read<string>("downloading"))) return;
-    const shell = yield* Shell;
-    if (owns((yield* read<string[]>("owned")) ?? [], g)) return yield* shell.run("kasetka/openShelf", { id: "games" });
-    yield* write("downloading", g.id);
-    yield* shell.run("core.roms/install", { platform: g.platform, url: apiUrl(api, g.file), fileName: g.fileName, title: g.title });
+    const found = yield* itemFor(g);
+    const actions = pageActions(!!found);
+    const what = actions[Math.min(ui.action, actions.length - 1)];
+    if (what === "get") return yield* get(g, api);
+    if (!found) return;
+    if (what === "play") return yield* (yield* Library).launch(found.item);
+    if (what === "show") return found.shelf ? yield* (yield* Shell).run("kasetka/openShelf", { id: found.shelf, item: found.id }) : undefined;
+    // Delete asks for a second press.
+    if (!ui.confirm) return yield* setUi({ ...ui, confirm: true });
+    yield* setUi({ ...ui, confirm: false, action: 0 });
+    if (found.at.kind === "rom") yield* (yield* Shell).run("core.roms/remove", { path: found.at.path, title: g.title });
+    else {
+      const gone = yield* (yield* Apps).uninstall(found.at.package).pipe(Effect.option);
+      yield* (yield* Library).reload;
+      if (Option.isSome(gone)) yield* notify(g.title, "Deleted");
+    }
     yield* refreshOwned;
-    yield* write("downloading", null);
   });
 
 const typeKey = (ui: Ui) =>
@@ -115,7 +166,7 @@ const showResults = (ui: Ui) =>
     if (results?.query === ui.query && results.games.length) yield* setUi({ ...ui, onResults: true, result: Math.min(ui.result, results.games.length - 1) });
   });
 
-const button = z.enum(["up", "down", "left", "right", "a", "b", "x", "y", "start"]);
+const button = z.enum(["up", "down", "left", "right", "a", "b", "x", "y", "start", "l1", "r1"]);
 const DIR: Record<string, [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 /** Every button on the store screen, by view. */
@@ -125,10 +176,17 @@ const pad = (b: z.infer<typeof button>) =>
     const front = yield* read<Front>("front");
     const dir = DIR[b];
     if (ui.view === "game") {
-      if (b === "a") return yield* get(ui);
-      if (b === "b") return yield* setUi({ ...ui, view: ui.from });
+      if (b === "a") return yield* pageAction(ui);
+      if (b === "left" || b === "right") {
+        const g = gameById(front, (yield* read<Results>("results"))?.games ?? [], ui.game);
+        const n = pageActions(!!g && !!ownedAs(yield* read<Owned>("owned"), g)).length;
+        return yield* setUi({ ...ui, action: Math.max(0, Math.min(n - 1, ui.action + dir[0])), confirm: false });
+      }
+      if (b === "b") return yield* setUi(ui.confirm ? { ...ui, confirm: false } : { ...ui, view: ui.from, confirm: false });
       return;
     }
+    // A tap of L1/R1 changes genre on the front page; held, they switch tabs (the screen's l1Hold/r1Hold).
+    if (b === "l1" || b === "r1") return ui.view === "front" ? yield* setUi(stepGenre(ui, front, b === "l1" ? -1 : 1)) : undefined;
     if (ui.view === "search") {
       const results = yield* read<Results>("results");
       const found = results?.query === ui.query ? results.games : [];
@@ -171,7 +229,7 @@ const storeItem: Item = { kind: "custom", type: "store-front", id: "front", titl
 export default defineExtension({
   id: "core.store",
   name: "Store",
-  permissions: ["net", "config", "shell", "library"],
+  permissions: ["net", "config", "shell", "library", "apps"],
   widgets: { Storefront, Keyboard },
   screens: {
     front: {
@@ -192,8 +250,10 @@ export default defineExtension({
             y: press("y"),
             start: press("start"),
             select: run("core.store/refresh"),
-            l1: run("kasetka/stepShelf", { delta: -1 }),
-            r1: run("kasetka/stepShelf", { delta: 1 }),
+            l1: press("l1"),
+            r1: press("r1"),
+            l1Hold: run("kasetka/stepShelf", { delta: -1 }),
+            r1Hold: run("kasetka/stepShelf", { delta: 1 }),
             l2: run("kasetka/stepShelf", { delta: -1 }),
             r2: run("kasetka/stepShelf", { delta: 1 }),
             swipeUp: run("kasetka/stepShelf", { delta: 1 }),

@@ -28,14 +28,23 @@ export class Apps extends Context.Service<Apps, {
   readonly running: Effect.Effect<ReadonlyArray<{ package: string; item: string }>>;
   /** Stops a running app (its unsaved state is lost). */
   stop(packageName: string): Effect.Effect<void>;
+  /**
+   * Installs an APK the extension downloaded (Net.download into its data folder; the saved path). Android asks the
+   * user to confirm (and, the first time, to let kasetka install apps). Resolves with the package name once installed.
+   */
+  install(apkPath: string): Effect.Effect<string, NetError>;
+  /** Uninstalls an app; Android asks the user to confirm. Fails if it was not uninstalled. */
+  uninstall(packageName: string): Effect.Effect<void, NetError>;
 }>()("kasetka/Apps") {}
 
-/** permission "files" — shared storage (/sdcard), read-only. */
+/** permission "files" — shared storage (/sdcard): listing, and deleting a file (never in kasetka/ or Android/). */
 export class Files extends Context.Service<Files, {
   /** Files under `dir` (relative to /sdcard, recursive) with one of `extensions`; paths relative to /sdcard. */
   list(dir: string, extensions: ReadonlyArray<string>): Effect.Effect<ReadonlyArray<string>>;
   /** URL the UI can show an image under /sdcard by (png, jpg, webp, gif). */
   url(path: string): string;
+  /** Deletes a file (relative to /sdcard); false if it could not. */
+  remove(path: string): Effect.Effect<boolean>;
 }>()("kasetka/Files") {}
 
 /** permission "launch" — start apps and arbitrary Android intents. */
@@ -92,8 +101,8 @@ export class Library extends Context.Service<Library, {
   readonly platforms: Effect.Effect<Readonly<Record<string, Platform>>>;
   /** The item in focus on the open shelf. */
   readonly focused: Effect.Effect<Option.Option<Item>>;
-  /** Opens a shelf (any, including ones not in the bar). */
-  open(shelfId: string): Effect.Effect<void>;
+  /** Opens a shelf (any, including ones not in the bar), and focuses the item with this itemId if it is there. */
+  open(shelfId: string, itemId?: string): Effect.Effect<void>;
   /** Moves focus within the open shelf, wrapping around. Layouts pass ±1, or ±columns for a grid. */
   step(delta: number): Effect.Effect<void>;
   /** Opens the previous (-1) or next (+1) shelf of the bar, wrapping around. */

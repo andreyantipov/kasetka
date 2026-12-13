@@ -65,6 +65,11 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
   Set up 2026-12-13: store.json points at the store's prod Worker (workers.dev), deployed from the private infra repo.
   The Store is a screen of its own (front page, genres, search, game pages); Get downloads into the console's ROM
   folder (core.roms/install), so store games sit with the rest in Games. store.json is now `{ "api": "https://…/" }`.
+  Android games (platform "android") are APKs: Get installs through Android's installer, which asks to confirm and,
+  the first time, to allow kasetka to install apps (REQUEST_INSTALL_PACKAGES; not privileged, so the privapp allowlist
+  is unchanged). A game on the device gets Play, Show in Games and Delete (ROM file removed, saves kept; an app
+  uninstalled after Android's confirmation). L1/R1 tapped step genres; held, they switch tabs, as on the home screen.
+  The ROMs that came preloaded were removed on 2026-12-13; the store's catalog has the ones that may be passed on.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the
   bottom edge — never easing to a stop in view) and new ones arrive from above.
 - Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):

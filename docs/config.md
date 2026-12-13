@@ -64,7 +64,8 @@ Where the Store tab (`core.store`) finds its store: `{ "api": "https://…/" }`,
 for the front page — featured game, genres, rows —, `/v1/search?q=…`, and per game `/v1/covers/<id>` and
 `/v1/games/<id>/file`). The tab is a screen of its own: Search and the genres on top, then the rows; a game's page has
 Get, which downloads the file into that console's ROM folder from systems.json (`core.roms/install`), so the game
-shows up in Games. Without the file the tab says where to put it. On the desktop,
+shows up in Games; a game with a `package` (platform `android`) is an APK, installed through Android's installer.
+Once a game is on the device its page has Play, Show in Games and Delete. Without the file the tab says where to put it. On the desktop,
 `localStorage["kasetka:config:store.json"]` stands in for the file.
 
 ## ui.json, systems.json, covers/

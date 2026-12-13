@@ -97,6 +97,18 @@ export default defineExtension({
           yield* shell.notify({ tone: "info", icon: "✓", title: title ?? romTitle(name), text: "Added to Games" });
         }),
     }),
+    remove: action({
+      params: z.object({ path: z.string(), title: z.string().optional() }),
+      description: "Delete a game's file (a path relative to /sdcard, as a ROM item has it), then reload. Saves are kept.",
+      run: ({ path, title }) =>
+        Effect.gen(function* () {
+          const shell = yield* Shell;
+          const name = title ?? romTitle(path.split("/").pop() ?? path);
+          if (!(yield* (yield* Files).remove(path))) return yield* shell.notify({ tone: "warn", icon: "!", title: "Can't delete", text: name });
+          yield* (yield* Library).reload;
+          yield* shell.notify({ tone: "info", icon: "✓", title: name, text: "Deleted" });
+        }),
+    }),
     openEmulator: action({
       params: z.object({ emulator: z.string() }),
       description: "Open an emulator app by its key in emulators.json (for its settings, controls, cores).",
