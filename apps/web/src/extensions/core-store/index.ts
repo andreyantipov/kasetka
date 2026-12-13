@@ -218,7 +218,8 @@ const pad = (b: z.infer<typeof button>) =>
     }
     const rows = rowsOf(front, ui.genre);
     if (dir) return yield* setUi(moveFront(ui, rows, dir[0], dir[1]));
-    if (b === "b") return ui.genre ? yield* setUi(withGenre(ui, null, front)) : yield* (yield* Shell).run("kasetka/openShelf", { id: "games" });
+    // B leaves a genre; on the front page itself there is nothing to go back to (tabs are L1/R1 held).
+    if (b === "b") return ui.genre ? yield* setUi(withGenre(ui, null, front)) : undefined;
     if (b !== "a") return;
     const at = focusedEntry(ui, rows);
     if (!at) return;

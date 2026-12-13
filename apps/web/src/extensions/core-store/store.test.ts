@@ -1,0 +1,195 @@
+import { Effect, Layer } from "effect";
+import { describe, expect, it } from "vitest";
+import { DeviceConfig } from "../../shared/config/DeviceConfig";
+import { NativeBridge } from "../../shared/native/NativeBridge";
+import { type Candidate, Host } from "../../host/Host";
+import { focusedItem, store } from "../../host/view";
+import android from "../core-android";
+import storeExt from "./index";
+import type { Front, Game } from "./catalog";
+import { freshUi, type Ui } from "./model";
+
+/**
+ * The Store end to end: the real host with core.store and core.android, a scripted device (store.json, the store's
+ * API, downloads, Android's installer) — every button as kasetka sends it (core.store/pad, the screen's bindings).
+ */
+
+const memory = new Map<string, string>();
+Object.assign(globalThis, {
+  window: globalThis,
+  localStorage: { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v) },
+});
+
+const game = (id: string, title: string, genres: string[]): Game => ({
+  id, title, author: "kasetka team", year: 2026, platform: "android", genres, summary: `${title}.`, license: "Free", licenseUrl: null,
+  homepage: null, fileName: `${id}.apk`, package: `app.test.${id}`, size: 1, sha256: null, cover: `v1/covers/${id}`, file: `v1/games/${id}/file`, added: "2026-12-13",
+});
+const games = [game("misha", "Misha", ["platformer", "action"]), game("iskra", "Iskra", ["platformer"])];
+const front: Front = {
+  version: 1,
+  featured: "misha",
+  genres: [{ id: "action", title: "Action", count: 1 }, { id: "platformer", title: "Platformer", count: 2 }],
+  rows: [{ id: "new", title: "New", games: ["iskra", "misha"] }],
+  games,
+};
+
+/** The device: what is installed, what the store answers, and what kasetka asked of it. */
+const device = {
+  online: true,
+  installed: new Set<string>(["org.chess"]),
+  downloads: [] as string[],
+  installs: [] as string[],
+  uninstalls: [] as string[],
+  launched: [] as string[],
+};
+const answer = (id: string, ok: boolean, payload: string) => setTimeout(() => window.kasetka?.onNet?.(id, ok, payload));
+
+const layer = Host.layer.pipe(
+  Layer.provideMerge(DeviceConfig.layer),
+  Layer.provideMerge(
+    NativeBridge.layerTest({
+      listApps: () => JSON.stringify([...device.installed].map((p) => ({ package: p, label: p, category: "game", system: false, icon: "" }))),
+      launchApp: (pkg) => (device.launched.push(pkg), true),
+      readConfig: (name) =>
+        name === "store.json"
+          ? JSON.stringify({ api: "https://store.test/" })
+          : name === "library.json"
+            ? JSON.stringify({ version: 1, shelves: [{ id: "games", title: "Games", apps: { rest: true } }] })
+            : null,
+      httpGet: (url, id) => answer(id, device.online && url === "https://store.test/v1/front", JSON.stringify(front)),
+      download: (url, dest, id) => (device.downloads.push(`${url} -> ${dest}`), answer(id, true, `kasetka/${dest}`)),
+      installApk: (path, id) => {
+        device.installs.push(path);
+        const pkg = `app.test.${path.split("/").pop()!.replace(/\.apk$/, "")}`;
+        device.installed.add(pkg);
+        answer(id, true, pkg);
+      },
+      uninstallApp: (pkg, id) => (device.uninstalls.push(pkg), device.installed.delete(pkg), answer(id, true, pkg)),
+    }),
+  ),
+);
+
+const builtin = (extension: Candidate["extension"]): Candidate => ({ extension, permissions: extension.permissions ?? [], builtin: true });
+
+/** Runs a test against a host with the store open. */
+const withStore = (f: (press: (b: string) => Effect.Effect<void>, host: Host["Service"]) => Effect.Effect<void>) =>
+  Effect.runPromise(
+    Effect.gen(function* () {
+      const host = yield* Host;
+      yield* host.install([builtin(android), builtin(storeExt)]);
+      yield* host.reload;
+      yield* host.runAction("kasetka/openShelf", { id: "store" });
+      yield* f((button) => host.runAction("core.store/pad", { button }), host);
+    }).pipe(Effect.provide(layer)),
+  );
+
+const S = "/ext/core.store";
+const ui = (): Ui => ({ ...freshUi, ...(store.get(`${S}/ui`) as Partial<Ui> | undefined) });
+const shelf = () => store.get("/focus/shelf");
+/** The front's focus on the featured game, as a fresh store has it. */
+const reset = Effect.sync(() => store.set(`${S}/ui`, undefined));
+
+describe("Store", () => {
+  it("loads the front page from store.json's API", async () => {
+    await withStore(() =>
+      Effect.sync(() => {
+        expect(store.get(`${S}/status`)).toEqual({ state: "ok" });
+        expect((store.get(`${S}/front`) as Front).featured).toBe("misha");
+        expect(shelf()).toBe("store");
+      }),
+    );
+  });
+
+  it("B on the front page stays in the store; B in a genre goes back to every game", async () => {
+    await withStore((press) =>
+      Effect.gen(function* () {
+        yield* reset;
+        yield* press("b");
+        expect(shelf()).toBe("store");
+        expect(ui().view).toBe("front");
+        yield* press("r1");
+        expect(ui().genre).toBe("action");
+        yield* press("b");
+        expect(ui().genre).toBeNull();
+        expect(shelf()).toBe("store");
+      }),
+    );
+  });
+
+  it("L1/R1 tapped step genres; held they switch tabs (the screen's bindings)", async () => {
+    const on = storeExt.screens!.front.elements.screen.on as Record<string, { action: string }>;
+    expect(on.l1.action).toBe("core.store/pad");
+    expect(on.r1.action).toBe("core.store/pad");
+    expect(on.l1Hold.action).toBe("kasetka/stepShelf");
+    expect(on.r1Hold.action).toBe("kasetka/stepShelf");
+    await withStore((press) =>
+      Effect.gen(function* () {
+        yield* reset;
+        yield* press("r1");
+        yield* press("r1");
+        expect(ui().genre).toBe("platformer");
+        yield* press("r1");
+        expect(ui().genre).toBeNull();
+        yield* press("l1");
+        expect(ui().genre).toBe("platformer");
+        expect(shelf()).toBe("store");
+      }),
+    );
+  });
+
+  it("a game's page: Get installs the APK; then Play, Show in Games and Delete (asked twice)", async () => {
+    await withStore((press, host) =>
+      Effect.gen(function* () {
+        yield* reset;
+        yield* press("a"); // the featured game
+        expect(ui()).toMatchObject({ view: "game", game: "misha" });
+        // L1/R1 tapped on a game's page do nothing (held, they would switch tabs).
+        yield* press("r1");
+        expect(ui()).toMatchObject({ view: "game", genre: null });
+
+        yield* press("a"); // Get
+        expect(device.downloads).toEqual(["https://store.test/v1/games/misha/file -> data/core.store/apk/misha.apk"]);
+        expect(device.installs).toEqual(["kasetka/data/core.store/apk/misha.apk"]);
+        expect(store.get(`${S}/owned`)).toMatchObject({ apps: expect.arrayContaining(["app.test.misha"]) });
+        expect(store.get(`${S}/downloading`)).toBeNull();
+
+        yield* press("a"); // Play
+        expect(device.launched).toEqual(["app.test.misha"]);
+
+        yield* press("right"); // Show in Games
+        yield* press("a");
+        expect(shelf()).toBe("games");
+        expect(focusedItem()).toMatchObject({ kind: "app", package: "app.test.misha" });
+
+        yield* host.runAction("kasetka/openShelf", { id: "store" });
+        yield* press("right"); // Delete
+        yield* press("a");
+        expect(ui().confirm).toBe(true);
+        yield* press("b"); // cancel
+        expect(ui()).toMatchObject({ view: "game", confirm: false });
+        expect(device.uninstalls).toEqual([]);
+        yield* press("a");
+        yield* press("a");
+        expect(device.uninstalls).toEqual(["app.test.misha"]);
+        expect(store.get(`${S}/owned`)).toMatchObject({ apps: ["org.chess"] });
+        expect(ui()).toMatchObject({ view: "game", action: 0, confirm: false });
+
+        yield* press("b");
+        expect(ui().view).toBe("front");
+        expect(shelf()).toBe("store");
+      }),
+    );
+  });
+
+  it("offline: says so, and A tries again", async () => {
+    device.online = false;
+    await withStore((press) =>
+      Effect.gen(function* () {
+        expect(store.get(`${S}/status`)).toMatchObject({ state: "offline" });
+        device.online = true;
+        yield* press("a");
+        expect(store.get(`${S}/status`)).toEqual({ state: "ok" });
+      }),
+    );
+  });
+});
