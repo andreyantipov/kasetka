@@ -274,14 +274,26 @@
       "type": "Pill",
       "props": {
         "text": {
-          "$state": "/library/current/item/label"
+          "$cond": {
+            "$state": "/focus/search"
+          },
+          "$then": "Search",
+          "$else": {
+            "$state": "/library/current/item/label"
+          }
         },
         "button": "a",
         "tone": "light",
         "size": "md",
         "maxWidth": "70vw",
         "note": {
-          "$state": "/library/current/item/verb"
+          "$cond": {
+            "$state": "/focus/search"
+          },
+          "$then": "",
+          "$else": {
+            "$state": "/library/current/item/verb"
+          }
         }
       }
     },
