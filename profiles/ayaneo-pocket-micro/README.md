@@ -62,6 +62,7 @@ Layout grid (`apps/web/src/app/index.css`): 24px top bar, 12px edge gap, 20px ro
 - Bar: Games, Apps, Store, Settings. Store (core.store) lists what kasetka's store sells — homebrew games and
   Android apps — in their systems' media, filters by system and Free; A opens a listing (Get says sales are not
   open yet). The catalog's address is only on the device (/sdcard/kasetka/store.json), not in this repo.
+  Set up 2026-12-13: store.json points at the store's prod Worker (workers.dev), deployed from the private infra repo.
 - Animations: cards glide when browsing; on filter/shelf change leaving cards fall (accelerating, out past the
   bottom edge — never easing to a stop in view) and new ones arrive from above.
 - Idle show-off: after ~1 s in focus the item moves on its own, per media (`idle` in the platform's media):
