@@ -429,7 +429,7 @@ export const Storefront = widget(
 
     return (
       <div style={{ position: "absolute", inset: 0, background: "var(--k-bg)", color: "var(--k-fg)", fontSize: "var(--k-text-body)", display: "flex", flexDirection: "column" }}>
-        <div ref={root} style={{ flex: 1, minHeight: 0, marginTop: "var(--k-bar-h)", overflowY: "auto", scrollbarWidth: "none", paddingBottom: HINT_FOOTER_SPACE }}>
+        <div ref={root} style={{ flex: 1, minHeight: 0, marginTop: "var(--k-bar-h)", overflowY: "auto", scrollbarWidth: "none", paddingBottom: HINT_FOOTER_SPACE, scrollPaddingBottom: HINT_FOOTER_SPACE }}>
           {body}
         </div>
         {overlay}
