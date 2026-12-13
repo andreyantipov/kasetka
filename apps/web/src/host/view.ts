@@ -20,6 +20,13 @@ const marks = new Map<string, ReadonlySet<string>>();
 const filters = new Map<string, string>();
 /** Text search per shelf ("" = none). */
 const queries = new Map<string, string>();
+/** The Search chip has the focus instead of the items (paths.searchFocus). */
+let searchFocus = false;
+export const searchFocused = () => searchFocus;
+export function focusSearch(on: boolean): void {
+  searchFocus = on;
+  store.set(paths.searchFocus, on);
+}
 
 export interface Nav {
   /** The home screen ("<extension>/<name>"). */
@@ -142,6 +149,7 @@ export function openShelf(id: string, item?: string): void {
     }
     focus.set(focusKey(shelf), item);
   }
+  focusSearch(false);
   store.set(paths.shelf, id);
   derive();
 }
@@ -165,6 +173,7 @@ export function stepShelf(delta: number): StepResult {
   const at = bar.findIndex((s) => s.id === currentShelf()?.id);
   // From a shelf outside the bar (opened from the menu), L/R lands on the bar's ends.
   const next = at < 0 ? (delta > 0 ? 0 : bar.length - 1) : (at + delta + bar.length) % bar.length;
+  focusSearch(false);
   store.set(paths.shelf, bar[next].id);
   return at >= 0 && (at + delta < 0 || at + delta >= bar.length) ? "wrapped" : "moved";
 }
@@ -199,7 +208,7 @@ export const nav = (): Nav => (store.get("/nav") as Nav | undefined) ?? noNav;
 export function setNav(next: Nav): void {
   // The open shelf's own screen stays at the bottom whatever is pushed or popped above it.
   const stack = shelfScreen && !next.stack.includes(shelfScreen) ? [shelfScreen, ...next.stack] : next.stack;
-  store.set("/nav", { ...next, stack, overlay: stack.some((s) => s !== shelfScreen) });
+  store.set("/nav", { ...next, stack, overlay: stack.some((s) => s !== shelfScreen), menu: stack.includes("core.ui/menu") });
   derive();
 }
 

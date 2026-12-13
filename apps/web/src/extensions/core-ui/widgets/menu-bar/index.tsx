@@ -17,7 +17,7 @@ export const MenuBar = widget(
       label: z.string(),
       prevButton: button.nullable(),
       nextButton: button.nullable(),
-      /** Highlights the logo while the menu is open (bind to /nav/overlay). */
+      /** Highlights the logo while the menu is open (bind to /nav/menu). */
       menuOpen: z.boolean().nullable(),
     }),
     slots: ["default"],

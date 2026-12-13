@@ -75,8 +75,8 @@ Platform filter: a shelf mixing platforms publishes `/library/current/filters` (
 `/focus/filter` (writable); `kasetka/stepFilter {delta}` and `kasetka/setFilter {platform}` change it, the core.ui
 `FilterBar` widget shows it. Carousel: ▲/▼ (or L2/R2), grid: L2/R2, or tap a chip. Focus is remembered per filter.
 
-Search: the same everywhere — X, the Search chip leading the `FilterBar`, or ▲ from the first filter
-(`kasetka/stepFilter {searchAbove: true}`) run `kasetka/search`. On a shelf drawn by its own screen (Shelf.screen) that
+Search: the same everywhere — X or the Search chip leading the `FilterBar` run `kasetka/search`; ▲ from the first
+filter (`kasetka/stepFilter {searchAbove: true}`) focuses the chip (`/focus/search`), where A searches and ▼ goes back. On a shelf drawn by its own screen (Shelf.screen) that
 runs the screen extension's `search` action (core.store/search); otherwise core.ui/search opens a keyboard over the
 shelf and `kasetka/setQuery {text}` filters it by title as you type (`/library/current/query`); closing keeps it.
 
@@ -95,7 +95,7 @@ the item's options. Built-in options: Play/Open (kernel), App info and Uninstall
 | `/library/platforms` | platform id → `{ title, short, media }` |
 | `/focus/shelf` | open shelf id (writable: bind tabs with `$bindState`) |
 | `/focus/index` | focused item index (writable: a tapped item binds it with `$bindState`) |
-| `/menu/sections`, `/nav/overlay` | the menu; whether a screen is open over home |
+| `/menu/sections`, `/nav/overlay`, `/nav/menu` | the menu; whether a screen is open over home; whether that is the main menu |
 | `/notices` | notifications on screen now (Shell.notify: text, or title/tone/icon/ttl/key) |
 | `/battery` | `{ level, charging }`, or null where the platform does not report it |
 | `/bluetooth` | `{ available, enabled, scanning, devices: [{ address, name, kind, paired, pairing, connected }] }` |

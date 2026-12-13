@@ -12,6 +12,8 @@ export const FilterBar = widget(
       value: z.string().nullable(),
       /** The open shelf's search (bind to /library/current/query); shown in the Search chip. */
       query: z.string().nullable().optional(),
+      /** The Search chip has the gamepad's focus (bind to /focus/search). */
+      searchFocused: z.boolean().nullable().optional(),
     }),
     events: ["search"],
     description:
@@ -32,7 +34,7 @@ export const FilterBar = widget(
     );
     return (
       <div ref={row} data-gesture-owner="x" style={{ ...CHIP_ROW, touchAction: "pan-x" }}>
-        <Chip active={!!props.query} icon={<Icon name="search" size={12} />} onClick={() => emit("search")}>
+        <Chip active={!!props.query} focused={!!props.searchFocused} icon={<Icon name="search" size={12} />} onClick={() => emit("search")}>
           {props.query || "Search"}
         </Chip>
         {props.filters.map((f) => (

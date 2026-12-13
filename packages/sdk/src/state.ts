@@ -26,6 +26,10 @@ export const paths = {
   menu: "/menu/sections",
   /** boolean — a screen is open over home (e.g. the menu). */
   overlay: "/nav/overlay",
+  /** boolean — the main menu (core.ui/menu) is open: the logo is lit only then. */
+  menuOpen: "/nav/menu",
+  /** boolean — the Search chip has the focus (▲ from the first filter); A opens the search, ▼ goes back to the items. */
+  searchFocus: "/focus/search",
   /** Notice[] — notifications on screen now, oldest first (Shell.notify). */
   notices: "/notices",
   /** BatteryState | null — null where the platform does not report it. */

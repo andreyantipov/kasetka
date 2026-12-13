@@ -294,7 +294,7 @@ export default defineExtension({
         },
         menubar: {
           type: "MenuBar",
-          props: { shelves: { $state: "/library/bar" }, value: { $bindState: "/focus/shelf" }, label: "Shelves", prevButton: null, nextButton: null, menuOpen: { $state: "/nav/overlay" } },
+          props: { shelves: { $state: "/library/bar" }, value: { $bindState: "/focus/shelf" }, label: "Shelves", prevButton: null, nextButton: null, menuOpen: { $state: "/nav/menu" } },
           children: ["battery", "clock"],
           on: { menu: run("kasetka/open", { screen: "core.ui/menu" }) },
         },

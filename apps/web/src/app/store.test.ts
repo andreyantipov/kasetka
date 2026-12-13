@@ -275,10 +275,19 @@ describe("Store", () => {
         expect(titles()).toEqual(["org.chess"]);
         yield* host.runAction("kasetka/setQuery", { text: "" });
         expect(titles().length).toBeGreaterThan(1);
-        // Up from the first filter goes to the search, as in the store.
+        // Up from the first filter focuses the Search chip, as in the store: A searches, down goes back to the items.
         yield* host.runAction("kasetka/stepFilter", { delta: -1, searchAbove: true });
+        expect(store.get("/focus/search")).toBe(true);
+        expect(nav()).not.toContain("core.ui/search");
+        const launched = device.launched.length;
+        expect(store.get("/nav/menu")).toBe(false);
+        yield* host.runAction("kasetka/launch", {});
         expect(nav()).toContain("core.ui/search");
+        expect(store.get("/nav/menu")).toBe(false); // the logo stays unlit: this is not the menu
         yield* host.runAction("core.ui/searchPad", { button: "start" });
+        yield* host.runAction("kasetka/stepFilter", { delta: 1, searchAbove: true });
+        expect(store.get("/focus/search")).toBe(false);
+        expect(device.launched.length).toBe(launched); // A searched, it did not start the game
       }),
     );
   });

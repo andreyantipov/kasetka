@@ -218,7 +218,7 @@
         "prevButton": null,
         "nextButton": null,
         "menuOpen": {
-          "$state": "/nav/overlay"
+          "$state": "/nav/menu"
         }
       },
       "children": [
@@ -296,6 +296,9 @@
         },
         "query": {
           "$state": "/library/current/query"
+        },
+        "searchFocused": {
+          "$state": "/focus/search"
         }
       },
       "on": {

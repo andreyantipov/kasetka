@@ -334,7 +334,11 @@ export class Host extends Context.Service<Host, {
           entries: (item) => Effect.succeed([{ title: item.kind === "app" ? "Open" : "Play", action: `${KERNEL}/launch` }]),
         },
         actions: {
-          step: action({ params: z.object({ delta: z.number() }), description: "Move focus within the open shelf by delta (±1, or ±columns in a grid).", run: ({ delta }) => library.step(delta) }),
+          step: action({
+            params: z.object({ delta: z.number() }),
+            description: "Move focus within the open shelf by delta (±1, or ±columns in a grid); nothing while the Search chip has the focus.",
+            run: ({ delta }) => (view.searchFocused() ? Effect.void : library.step(delta)),
+          }),
           stepShelf: action({
             params: z.object({ delta: z.number(), hint: z.string().optional() }),
             description: "Open the previous (-1) or next (+1) shelf of the bar (with a vibration; `hint` is shown the first few times it wraps or cannot move).",
@@ -362,9 +366,14 @@ export class Host extends Context.Service<Host, {
           stepFilter: action({
             params: z.object({ delta: z.number(), hint: z.string().optional(), searchAbove: z.boolean().optional() }),
             description:
-              "With `searchAbove`, a step up (-1) from the first filter opens the search (kasetka/search) instead of wrapping. Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…), with a vibration; `hint` is shown the first few times it wraps or there is nothing to step to (e.g. how to switch category).",
+              "With `searchAbove`, a step up (-1) from the first filter focuses the Search chip (/focus/search; A then searches, a step down goes back) instead of wrapping. Previous (-1) or next (+1) platform filter of the open shelf (All, Android, GB…), with a vibration; `hint` is shown the first few times it wraps or there is nothing to step to (e.g. how to switch category).",
             // Up from the first filter goes to the search above the filters, as in the store.
-            run: ({ delta, hint, searchAbove }) => (searchAbove && delta < 0 && view.atFirstFilter() ? search : Effect.sync(() => stepWithFeedback("filter", delta, hint))),
+            run: ({ delta, hint, searchAbove }) =>
+              Effect.sync(() => {
+                if (view.searchFocused()) return delta > 0 ? view.focusSearch(false) : undefined;
+                if (searchAbove && delta < 0 && view.atFirstFilter()) return view.focusSearch(true);
+                stepWithFeedback("filter", delta, hint);
+              }),
           }),
           search: action({
             params: z.object({}),
@@ -384,8 +393,8 @@ export class Host extends Context.Service<Host, {
           }),
           launch: action({
             params: z.object({}),
-            description: "Start the focused item.",
-            run: () => Effect.flatMap(library.focused, Option.match({ onNone: () => Effect.void, onSome: launchItem })),
+            description: "Start the focused item (or search, when the Search chip has the focus).",
+            run: () => (view.searchFocused() ? search : Effect.flatMap(library.focused, Option.match({ onNone: () => Effect.void, onSome: launchItem }))),
           }),
           reload: action({ params: z.object({}), description: "Re-read the library, sources and covers from the device.", run: () => library.reload }),
           open: action({ params: z.object({ screen: z.string() }), description: "Open a screen over home, e.g. core.ui/menu.", run: ({ screen }) => shell.open(screen) }),
