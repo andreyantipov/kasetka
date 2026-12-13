@@ -136,9 +136,10 @@ const pageAction = (ui: Ui) =>
     if (!found) return;
     if (what === "play") return yield* (yield* Library).launch(found.item);
     if (what === "show") return found.shelf ? yield* (yield* Shell).run("kasetka/openShelf", { id: found.shelf, item: found.id }) : undefined;
-    // Delete asks for a second press.
-    if (!ui.confirm) return yield* setUi({ ...ui, confirm: true });
-    yield* setUi({ ...ui, confirm: false, action: 0 });
+    // Delete opens the dialog (focus on Cancel); its Delete button deletes.
+    if (!ui.confirm) return yield* setUi({ ...ui, confirm: true, confirmAt: 0 });
+    if (ui.confirmAt !== 1) return yield* setUi({ ...ui, confirm: false });
+    yield* setUi({ ...ui, confirm: false, confirmAt: 0, action: 0 });
     if (found.at.kind === "rom") yield* (yield* Shell).run("core.roms/remove", { path: found.at.path, title: g.title });
     else {
       const gone = yield* (yield* Apps).uninstall(found.at.package).pipe(Effect.option);
@@ -182,14 +183,21 @@ const pad = (b: z.infer<typeof button>) =>
     const ui = yield* readUi;
     const front = yield* read<Front>("front");
     const dir = DIR[b];
+    if (ui.view === "game" && ui.confirm) {
+      // The Delete dialog has the buttons to itself: left/right between Cancel and Delete, A picks, B cancels.
+      if (b === "left" || b === "right") return yield* setUi({ ...ui, confirmAt: b === "right" ? 1 : 0 });
+      if (b === "a") return yield* pageAction(ui);
+      if (b === "b") return yield* setUi({ ...ui, confirm: false });
+      return;
+    }
     if (ui.view === "game") {
       if (b === "a") return yield* pageAction(ui);
       if (b === "left" || b === "right") {
         const g = gameById(front, (yield* read<Results>("results"))?.games ?? [], ui.game);
         const n = pageActions(!!g && !!ownedAs(yield* read<Owned>("owned"), g)).length;
-        return yield* setUi({ ...ui, action: Math.max(0, Math.min(n - 1, ui.action + dir[0])), confirm: false });
+        return yield* setUi({ ...ui, action: Math.max(0, Math.min(n - 1, ui.action + dir[0])) });
       }
-      if (b === "b") return yield* setUi(ui.confirm ? { ...ui, confirm: false } : { ...ui, view: ui.from, confirm: false });
+      if (b === "b") return yield* setUi({ ...ui, view: ui.from });
       return;
     }
     // A tap of L1/R1 changes genre on the front page; held, they switch tabs (the screen's l1Hold/r1Hold).

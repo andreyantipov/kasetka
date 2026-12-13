@@ -23,9 +23,10 @@ export interface Ui {
   /** In search: on the keyboard or on the results. */
   onResults: boolean;
   result: number;
-  /** On a game's page: the focused button (pageActions), and whether Delete asks to be pressed again. */
+  /** On a game's page: the focused button (pageActions); whether the Delete dialog is open, and its focused button. */
   action: number;
   confirm: boolean;
+  confirmAt: ConfirmButton;
 }
 
 export const freshUi: Ui = {
@@ -41,7 +42,12 @@ export const freshUi: Ui = {
   result: 0,
   action: 0,
   confirm: false,
+  confirmAt: 0,
 };
+
+/** The Delete dialog's buttons: Cancel (focused when it opens), Delete. */
+export const CONFIRM = ["cancel", "delete"] as const;
+export type ConfirmButton = 0 | 1;
 
 /** A row of the front page: the strip (Search, All, genres), the featured game, or games. */
 export interface FrontRow {

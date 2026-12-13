@@ -162,13 +162,19 @@ describe("Store", () => {
         expect(focusedItem()).toMatchObject({ kind: "app", package: "app.test.misha" });
 
         yield* host.runAction("kasetka/openShelf", { id: "store" });
-        yield* press("right"); // Delete
+        yield* press("right"); // Delete: opens the dialog, Cancel focused
         yield* press("a");
-        expect(ui().confirm).toBe(true);
-        yield* press("b"); // cancel
+        expect(ui()).toMatchObject({ confirm: true, confirmAt: 0 });
+        yield* press("a"); // Cancel
+        expect(ui()).toMatchObject({ view: "game", confirm: false });
+        yield* press("a");
+        yield* press("right");
+        yield* press("b"); // B cancels too, whatever is focused
         expect(ui()).toMatchObject({ view: "game", confirm: false });
         expect(device.uninstalls).toEqual([]);
         yield* press("a");
+        yield* press("right"); // Delete in the dialog
+        expect(ui().confirmAt).toBe(1);
         yield* press("a");
         expect(device.uninstalls).toEqual(["app.test.misha"]);
         expect(store.get(`${S}/owned`)).toMatchObject({ apps: ["org.chess"] });
@@ -177,6 +183,29 @@ describe("Store", () => {
         yield* press("b");
         expect(ui().view).toBe("front");
         expect(shelf()).toBe("store");
+      }),
+    );
+  });
+
+  it("in the store every button stays in the store (only L1/R1 held leave it)", async () => {
+    const buttons = ["up", "down", "left", "right", "b", "x", "y", "start", "l1", "r1"];
+    await withStore((press, host) =>
+      Effect.gen(function* () {
+        const views: Array<Partial<Ui>> = [
+          { view: "front" },
+          { view: "front", genre: "platformer", row: 1 },
+          { view: "game", game: "iskra", from: "front" },
+          { view: "search", query: "is" },
+        ];
+        for (const start of views)
+          for (const b of buttons) {
+            store.set(`${S}/ui`, { ...freshUi, ...start });
+            yield* press(b);
+            expect([start.view, b, shelf()]).toEqual([start.view, b, "store"]);
+          }
+        // Held, L1/R1 switch tabs (what the screen binds them to).
+        yield* host.runAction("kasetka/stepShelf", { delta: 1 });
+        expect(shelf()).not.toBe("store");
       }),
     );
   });

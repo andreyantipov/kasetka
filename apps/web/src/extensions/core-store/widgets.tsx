@@ -3,7 +3,7 @@ import { ButtonHint, type Button, Icon, type IconName, KeyboardPanel, Surface, w
 import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { z } from "zod";
 import { apiUrl, front as frontSchema, type Game, results as resultsSchema, sizeOf } from "./catalog";
-import { colOf, type FrontRow, freshUi, gameById, noneOwned, type Owned, owns, type PageAction, pageActions, rowsOf, type Ui } from "./model";
+import { colOf, CONFIRM, type FrontRow, freshUi, gameById, noneOwned, type Owned, owns, type PageAction, pageActions, rowsOf, type Ui } from "./model";
 
 const anyState = z.any().nullable();
 
@@ -155,7 +155,11 @@ const ACTIONS: Record<PageAction, { label: string; icon: IconName }> = {
   delete: { label: "Delete", icon: "close" },
 };
 
+/** Delete is destructive: red, always. */
+const DANGER: CSSProperties = { background: "var(--k-critical)", color: "#fff" };
+
 function PageButton(p: { what: PageAction; focused: boolean; primary: boolean; label: string; busy: boolean; onClick: () => void }) {
+  const danger = p.what === "delete";
   return (
     <div
       data-focused={p.focused}
@@ -172,6 +176,7 @@ function PageButton(p: { what: PageAction; focused: boolean; primary: boolean; l
         background: p.focused ? "var(--k-accent)" : p.primary ? "var(--k-fg)" : "var(--k-highlight)",
         color: p.focused ? "var(--k-on-accent)" : p.primary ? "var(--k-bg)" : undefined,
         opacity: p.busy ? 0.7 : 1,
+        ...(danger ? DANGER : {}),
         ...ring(p.focused),
       }}
     >
@@ -202,7 +207,7 @@ function GamePage(p: {
   const actions = pageActions(p.owned);
   const at = Math.min(p.action, actions.length - 1);
   const label = (what: PageAction) =>
-    what === "get" && p.downloading ? (g.package ? "Installing…" : "Downloading…") : what === "delete" && p.confirm ? "Press A again to delete" : ACTIONS[what].label;
+    what === "get" && p.downloading ? (g.package ? "Installing…" : "Downloading…") : ACTIONS[what].label;
   return (
     <div style={{ display: "flex", gap: "var(--k-space-lg)", padding: "var(--k-space-lg) var(--k-edge)" }}>
       <div style={{ position: "relative", flex: "none" }}>
@@ -240,6 +245,41 @@ function GamePage(p: {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** "Delete <game>?" over the page: Cancel (focused first) and a red Delete. */
+function ConfirmDelete(p: { g: Game; at: number; onPick: (i: number) => void }) {
+  return (
+    <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", background: "rgba(0,0,0,0.55)", zIndex: 2 }}>
+      <Surface variant="solid" style={{ padding: "var(--k-space-lg)", borderRadius: "var(--k-radius-lg)", minWidth: 360, maxWidth: "70%" }}>
+        <div style={{ fontSize: "var(--k-text-title)", fontWeight: 700 }}>Delete {p.g.title}?</div>
+        <div style={{ color: "var(--k-muted)", marginTop: 6 }}>It will be removed from this device. You can get it again from the store.</div>
+        <div style={{ display: "flex", gap: "var(--k-space-xs)", justifyContent: "flex-end", marginTop: "var(--k-space-lg)" }}>
+          {CONFIRM.map((b, i) => {
+            const on = i === p.at;
+            return (
+              <div
+                key={b}
+                data-focused={on}
+                onClick={() => p.onPick(i)}
+                style={{
+                  padding: "8px 18px",
+                  borderRadius: 999,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: "var(--k-highlight)",
+                  ...(b === "delete" ? DANGER : {}),
+                  ...ring(on),
+                }}
+              >
+                {b === "delete" ? "Delete" : "Cancel"}
+              </div>
+            );
+          })}
+        </div>
+      </Surface>
     </div>
   );
 }
@@ -305,6 +345,7 @@ export const Storefront = widget(
     const status = props.status as { state: string; text?: string } | null;
 
     let body: ReactNode;
+    let overlay: ReactNode = null;
     let hints: Array<[Button, string]> = [];
     if (!front || status?.state !== "ok") {
       const s = status?.state ?? "loading";
@@ -328,11 +369,14 @@ export const Storefront = widget(
           confirm={ui.confirm}
           platforms={platforms}
           genres={genres}
-          onAction={(i) => tap({ action: i, confirm: i === ui.action && ui.confirm })}
+          onAction={(i) => tap({ action: i })}
         />
       ) : null;
+      if (g && ui.confirm) overlay = <ConfirmDelete g={g} at={ui.confirmAt} onPick={(i) => tap({ confirmAt: i as Ui["confirmAt"] })} />;
       const what = pageActions(mine)[Math.min(ui.action, pageActions(mine).length - 1)];
-      hints = [["a", what === "get" ? "Get" : ui.confirm ? "Delete" : (ACTIONS[what]?.label ?? "OK")], ["b", ui.confirm ? "Cancel" : "Back"]];
+      hints = ui.confirm
+        ? [["a", CONFIRM[ui.confirmAt] === "delete" ? "Delete" : "Cancel"], ["b", "Cancel"]]
+        : [["a", what === "get" ? "Get" : (ACTIONS[what]?.label ?? "OK")], ["b", "Back"]];
     } else if (ui.view === "search") {
       const found = results?.query === ui.query ? results.games : [];
       body = (
@@ -387,6 +431,7 @@ export const Storefront = widget(
         <div ref={root} style={{ flex: 1, minHeight: 0, marginTop: "var(--k-bar-h)", overflowY: "auto", scrollbarWidth: "none", paddingBottom: "var(--k-space-md)" }}>
           {body}
         </div>
+        {overlay}
         <Surface variant="solid" radius="none" style={{ display: "flex", gap: "var(--k-space-xs)", padding: "6px var(--k-edge)" }}>
           <ButtonHint button="l1" label="Hold: tabs" />
           <span style={{ flex: 1 }} />
